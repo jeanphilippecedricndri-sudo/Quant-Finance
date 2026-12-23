@@ -1,0 +1,883 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=18mm,top=20mm,bottom=19mm,headheight=15pt]{geometry}
+\usepackage[T1]{fontenc}\usepackage[utf8]{inputenc}
+\usepackage{lmodern,amsmath,amssymb,mathtools,booktabs,tabularx,array,xcolor,enumitem,fancyhdr,microtype,hyperref,pgfplots,needspace}
+\pgfplotsset{compat=1.18}
+\pgfplotsset{revision/.style={width=.92\linewidth,height=5.1cm,axis lines=left,grid=major,grid style={gray!15},tick label style={font=\scriptsize},label style={font=\small},title style={font=\small\bfseries\color{navy}},legend style={font=\scriptsize,draw=none,fill=white},legend cell align=left,no markers}}
+\newcommand{\sub}[1]{\par\Needspace{4\baselineskip}\vspace{4pt}{\bfseries\color{navy}#1}\par}\allowdisplaybreaks[1]
+\definecolor{navy}{HTML}{18334D}\definecolor{teal}{HTML}{087F82}\definecolor{muted}{HTML}{536579}\definecolor{pale}{HTML}{EDF5F5}\definecolor{gold}{HTML}{B66A25}\definecolor{purple}{HTML}{74569A}
+\hypersetup{colorlinks=true,linkcolor=teal,urlcolor=teal,pdfauthor={Jean Philippe N'DRI, QIS Quant},pdftitle={Volume 06 - Fixed Income, Interest Rates and Credit}}
+\pagestyle{fancy}\fancyhf{}\fancyhead[L]{\small\bfseries\color{navy}QUANT FINANCE / VOLUME 06}\fancyhead[R]{\small\color{muted}INTERVIEW HANDBOOK}\fancyfoot[L]{\footnotesize\color{muted}English edition}\fancyfoot[R]{\small\bfseries\thepage}\renewcommand{\headrulewidth}{0.4pt}
+\setlength{\parindent}{0pt}\setlength{\parskip}{6pt}\setlength{\abovedisplayskip}{7pt}\setlength{\belowdisplayskip}{7pt}
+\setlist[itemize]{leftmargin=*,nosep,topsep=3pt}\renewcommand{\arraystretch}{1.2}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcommand{\E}{\mathbb E}\newcommand{\Var}{\operatorname{Var}}\newcommand{\Cov}{\operatorname{Cov}}\newcommand{\R}{\mathbb R}\newcommand{\Q}{\mathbb Q}\newcommand{\Pp}{\mathbb P}\newcommand{\F}{\mathcal F}\newcommand{\ind}{\mathbf 1}\newcommand{\dd}{\mathrm d}\newcommand{\VaR}{\operatorname{VaR}}\newcommand{\ES}{\operatorname{ES}}\newcommand{\argmin}{\operatorname*{arg\,min}}\newcommand{\argmax}{\operatorname*{arg\,max}}
+\newcommand{\key}[1]{\par\smallskip\noindent\colorbox{pale}{\parbox{\dimexpr\linewidth-2\fboxsep\relax}{\textbf{\color{teal}Key takeaway.} #1}}\par\smallskip}
+\newcommand{\qa}[2]{\par\Needspace{4\baselineskip}\textbf{#1}\par #2\par\smallskip}
+\emergencystretch=2em
+\setcounter{tocdepth}{1}
+\usepackage{tocloft}\setlength{\cftbeforesecskip}{0pt}
+\usepackage{titlesec}\titleformat{\section}{\Large\bfseries\color{navy}}{\color{teal}\thesection}{.8em}{}[\vspace{2pt}\titlerule]\titleformat{\subsection}{\large\bfseries\color{navy}}{\thesubsection}{.7em}{}
+\providecommand{\N}{\mathcal N}\providecommand{\G}{\mathcal G}\providecommand{\HH}{\mathcal H}\providecommand{\step}[1]{\par\smallskip\textbf{\color{teal}#1}\par}\providecommand{\refnote}[1]{\par\smallskip{\footnotesize\color{muted}#1.}\par}
+\begin{document}
+{\color{teal}\small\bfseries QUANTITATIVE FINANCE INTERVIEW HANDBOOK / 06}\par
+{\Huge\bfseries\color{navy}Fixed Income, Interest Rates and Credit}\par
+{\large\color{muted}Front Office / QIS / Quantitative Research}\par\vspace{4pt}{\normalsize\color{navy}\textbf{Author :} Jean Philippe N'DRI, QIS Quant}\par\vspace{5pt}\hrule height .7pt\vspace{6pt}
+\textbf{Expanded V2 edition.} Quantitative finance handbook: instruments, curves, models, risk and strategies. All example data are synthetic. Simplified conventions are stated; this is not a production specification.
+\begingroup\small\setlength{\parskip}{0pt}\setlength{\cftbeforesecskip}{0pt}\renewcommand{\baselinestretch}{.95}\selectfont\renewcommand{\contentsname}{Contents}\tableofcontents\endgroup\clearpage
+\Needspace{6\baselineskip}\section{Market conventions and time value}
+\subsection{Purpose and instruments}
+Rates markets transfer funding risk and convert future cash flows into present value. A bond is a claim on an issuer; a swap exchanges cash flows without necessarily exchanging principal. A reference rate, projection curve, discount curve and yield to maturity are four different objects.
+
+Let $N$ denote notional, $t$ valuation time, $T$ maturity, $D(t,T)$ the discount factor and $\alpha$ the coupon year fraction. One basis point (bp) is $10^{-4}$ in decimal rate. A 25 bp rise turns 3\% into 3.25\%, not 28\%.
+
+\subsection{Compounding and equivalence}
+\[
+D(0,T)=\frac1{1+r_sT}=\left(1+\frac{r_m}{m}\right)^{-mT}=e^{-r_cT}.
+\]
+These equalities define equivalent rates, not numerically identical rates. Taking logs of the second and third expressions gives $r_c=m\log(1+r_m/m)$. For 4\% nominal compounded monthly, $r_c=3.99335\%$. Future wealth is $N/D$. At 5\% simple over 90 ACT/360 days, interest on one million is 12,500; ACT/365F gives 12,328.77.
+
+A schedule distinguishes fixing, accrual start/end, payment and settlement. Modified following moves to the next business day unless this crosses a month, in which case it moves backward. ACT/ACT and 30/360 have multiple variants: the exact name matters. A stub uses the contractual accrual convention.
+
+\key{Never infer a year fraction from date counts without the contractual convention.}
+
+\subsection{From contract to discounted cash flow: systematic method}
+Pricing compares cash flows occurring on different dates in a common unit, money available today. The discount factor $D(t,T)$ is the price at $t$ of one certain unit payable at $T$, not a rate. With deterministic short rates, continuous reinvestment satisfies $dB_s=r_sB_sds$. Dividing by $B_s$, integrating and exponentiating gives
+\[B_T/B_t=e^{\int_t^T r_sds},\qquad D(t,T)=e^{-\int_t^T r_sds}.\]
+With stochastic rates, the latter factor is random; the zero-coupon price is its risk-neutral expectation, not the exponential of the mean rate. Exponential convexity implies $\E[e^{-I}]\ge e^{-\E[I]}$. This distinction explains part of the convexity adjustments.
+\sub{Workshop: simple-interest loan and conventions}
+A 2 million loan at 3.6\% for 92 ACT/360 days produces $2\,000\,000\times .036\times92/360=18\,400$. Final debt is 2,018,400. Under ACT/365F the coupon becomes 18,147.95. The 252.05 difference reflects the contract, not rounding. To convert a simple rate over accrual $\alpha$ to an annual continuous rate over time $T$, equate growth factors: $r_c=\log(1+\alpha r_s)/T$. Do not confuse $T$ and $\alpha$ when bases differ.
+\sub{Desk workflow} Identify currency, notional, contractual dates, calendar, business-day adjustment, day count and payments; generate cash flows; identify the collateral-consistent curve; discount; verify units and signs. A sophisticated model cannot repair an incorrect schedule.
+
+\Needspace{6\baselineskip}\section{Bonds: price, accrued interest and yield}
+\subsection{Default-free price and replication}
+A zero-coupon bond pays one unit at maturity. A deterministic bond is a portfolio of zeros: buying $CF_i$ units of each zero replicates each cash flow. If prices differ, buying the cheaper and selling the dearer locks a gain under frictionless markets and feasible borrowing.
+
+\[
+P_{dirty}=\sum_{i=1}^{n}CF_iD(t,T_i),\quad CF_i=Nc\alpha_i+N\mathbf1_{i=n}.
+\]
+Accrued interest is the portion of the coupon accrued under market convention. Apart from ex-coupon details, clean equals dirty less accrued. Example: face 100, annual coupon 6, 90 days into a 180-day semiannual period, coupon 3, accrued 1.5. Clean 99.2 implies dirty 100.7.
+
+\subsection{Yield to maturity: solving}
+\[
+g(y)=\sum_i\frac{CF_i}{(1+y/m)^{m\tau_i}}-P_{dirty}=0,\qquad y>-m.
+\]
+For strictly positive cash flows, the derivative $g^{\prime}(y)=-\sum_i\tau_i CF_i(1+y/m)^{-m\tau_i-1}$ is negative. The function is continuous and strictly decreasing; across the domain the PV ranges from infinity to zero. A unique root exists for a positive price. Newton uses $y_{k+1}=y_k-g(y_k)/g^{\prime}(y_k)$; bracketed bisection is more robust. Actual yield conventions can differ for irregular coupons.
+
+\[
+P(4\%)=\frac5{1.04}+\frac5{1.04^2}+\frac{105}{1.04^3}=102.7751.
+\]
+A 5\% coupon and 4\% yield produce a premium bond. Current yield is $5/102.7751=4.865\%$, unlike YTM. YTM only equals realized compound return under particular coupon reinvestment and no-default assumptions.
+
+\key{Coupon = contractual cash flow; YTM = internal rate of the price; zero rate = rate for a cash flow at a specific maturity.}
+
+\subsection{Fixed coupons, floating-rate notes and realised return}
+A fixed-rate bond locks coupons, not its price. A floating-rate note (FRN) pays a resettable index plus contractual margin $m$. In a default-free single-curve setting, on a reset date with zero margin and no payment lag, $\alpha_i F_iD_i=D_{i-1}-D_i$. Coupons and principal sum to $N(D_0-D_n+D_n)=N$. A zero-margin FRN is therefore at par at reset in this model. Between resets the known coupon and discount factors evolve; credit risk, separate projection or non-zero margins change the result.
+\sub{Deriving holding-period return}
+If the bond is sold at $H$, terminal wealth includes the dirty sale price and reinvested coupons. With growth factors $G(T_i,H)$,
+\[R_H=\frac{P_H+\sum_{T_i\le H}CF_iG(T_i,H)}{P_0}-1.\]
+Here $P_H$ is the ex-cash-flow value after payments at $H$. If $H=T_n$, $P_H=0$. If all coupons are reinvested at the annual YTM $y$, multiplying the pricing equation by $(1+y)^H$ gives terminal wealth $P_0(1+y)^H$. This is why YTM and realised return need not coincide.
+\sub{Detailed example: price and reinvestment}
+Two-year bond, face 100, coupon 5, priced at par. Reinvest the first coupon at 2\%: terminal wealth is $5(1.02)+105=110.10$. Annual return $\sqrt{1.101}-1\simeq4.9285\%$ is below the 5\% YTM. Reinvestment at 5\% gives 110.25 and exactly 5\%. Early sale introduces market-price risk as well.
+\sub{Benefits and risks} Fixed coupons provide predictable contractual flows but expose the holder to duration and default; FRNs generally reduce rate duration near reset but retain spread risk. A zero-coupon bond removes intermediate reinvestment risk at the cost of high duration.
+
+\Needspace{6\baselineskip}\section{Zero, forward and par curves}
+A curve is a function of maturity at a fixed market date. Continuous zeros $z(T)$, discount factors $D(T)$ and instantaneous forwards $f(T)$ represent the same differentiable curve. A forward is not automatically a forecast under the physical measure.
+
+\[
+D(T)=e^{-Tz(T)},\quad f(T)=-\partial_T\log D(T)=z(T)+Tz^{\prime}(T).
+\]
+\[
+z(T)=\frac1T\int_0^T f(u)\,du.
+\]
+\subsection{Deriving the simple forward rate}
+Investing one unit until $T_2$ yields $1/D(T_2)$. Investing to $T_1$ then locking today the rate for $T_1,T_2$ yields $(1+\alpha F)/D(T_1)$. Replication equates both in the single-curve setting.
+
+\[
+F(T_1,T_2)=\frac{D(T_1)/D(T_2)-1}{\alpha}.
+\]
+If $D(1)=0.97,D(2)=0.93$, the annual 1y1y forward is 4.3011\%. The two-year continuous zero rate is 3.6285\%. The par rate is the coupon making a unit-face bond worth one.
+
+\[
+1=c\sum_i\alpha_iD(T_i)+D(T_n)\quad\Rightarrow\quad c=\frac{1-D(T_n)}{\sum_i\alpha_iD(T_i)}.
+\]
+With these factors the two-year par rate is $0.07/1.90=3.6842\%$. An increasing zero curve implies forwards above zeros where the slope is positive, but forward slope depends on derivatives. Negative rates can make $D(T)>1$; positivity remains mandatory.
+
+\key{Forwards are relative prices across maturities; they embed risk premia and conventions, not just expectations.}
+\begin{center}\begin{tikzpicture}\begin{axis}[revision,xlabel={T (years)},ylabel={Rate (\%)},legend pos=north west,domain=0:10,samples=60]\addplot[teal,thick]{2+0.2*x};\addlegendentry{Zero}\addplot[gold,thick]{2+0.4*x};\addlegendentry{Instantaneous forward}\end{axis}\end{tikzpicture}\end{center}
+
+\subsection{Why three curves? Consistent example and arbitrage}
+Consider $D_1=.97,D_2=.93,D_3=.88$. Continuous zero rates $-\log(D_i)/i$ are approximately 3.046, 3.629 and 4.261\%. Annual simple forwards are $1/.97-1=3.093\%$, $.97/.93-1=4.301\%$, $.93/.88-1=5.682\%$. The three-year par rate is $.12/(.97+.93+.88)=4.317\%$. All three describe the same prices but answer different questions: the cost of a single flow, the rate lockable for a future period, and the coupon required for par.
+\sub{Replicating a forward loan with two zeros}
+At $t=0$, buy $N$ units of the $T_2$ zero and sell $ND_2/D_1$ units of the $T_1$ zero. Initial cost is zero; flows are $-ND_2/D_1$ at $T_1$ and $+N$ at $T_2$. The growth factor is $D_1/D_2$. If an otherwise identical contract offered a different rate at zero initial cost, combining opposite positions would lock a gain. This proof assumes identical credit quality, currency, collateral and ability to short.
+\sub{Curve shapes and risks} An inverted curve may reflect expected rate cuts or term premia. A high forward does not mechanically imply a high realised rate. In a stochastic model the measure under which a forward is a martingale depends on its numeraire. A multi-curve projection curve is not a collection of tradable zero-coupon prices.
+
+\Needspace{6\baselineskip}\section{Bootstrapping and interpolation}
+\subsection{Objective: reproduce market quotes}
+Bootstrapping infers factors from liquid instrument prices. For annual single-curve par swaps, the first factor is $D_1=1/(1+S_1)$. Isolating the last factor in the par-rate equation yields a triangular recursion.
+
+\[
+D_n=\frac{1-S_n\sum_{i<n}\alpha_iD_i}{1+S_n\alpha_n}.
+\]
+Example: $S_1=3\%$, $S_2=3.5\%$, $S_3=4\%$. This gives $D_1=0.970874$, $D_2=(1-.035D_1)/1.035=0.933352$ and $D_3=(1-.04(D_1+D_2))/1.04=0.888299$ approximately. Repricing each par rate is an independent calibration check.
+
+\subsection{Interpolation and stability}
+\[
+\log D(T)=(1-u)\log D(T_i)+u\log D(T_{i+1}),\quad u=\frac{T-T_i}{T_{i+1}-T_i}.
+\]
+Log-linear interpolation guarantees $D>0$ for positive nodes; the derivative of log D is constant per segment, hence piecewise constant forwards. Linear zero interpolation instead gives $f=z+Tz^{\prime}$ with possible jumps at nodes. Splines smooth but may oscillate and create implausible forwards. No choice is universal: test risk stability and repricing.
+
+
+\Needspace{7\baselineskip}\begin{center}\begin{tikzpicture}
+\begin{axis}[revision,height=5.4cm,xlabel={Maturity (years)},ylabel={Rate (\%)},legend pos=south east,ymin=1.8,ymax=3.8]
+\addplot[teal,thick] coordinates {(0.2500,2.0000)(0.5000,2.0000)(0.7500,2.0000)(1.0000,2.0000)(1.2500,2.0750)(1.5000,2.1500)(1.7500,2.2250)(2.0000,2.3000)(2.2500,2.3500)(2.5000,2.4000)(2.7500,2.4500)(3.0000,2.5000)(3.2500,2.5312)(3.5000,2.5625)(3.7500,2.5938)(4.0000,2.6250)(4.2500,2.6562)(4.5000,2.6875)(4.7500,2.7188)(5.0000,2.7500)(5.2500,2.7687)(5.5000,2.7875)(5.7500,2.8062)(6.0000,2.8250)(6.2500,2.8438)(6.5000,2.8625)(6.7500,2.8813)(7.0000,2.9000)(7.2500,2.9083)(7.5000,2.9167)(7.7500,2.9250)(8.0000,2.9333)(8.2500,2.9417)(8.5000,2.9500)(8.7500,2.9583)(9.0000,2.9667)(9.2500,2.9750)(9.5000,2.9833)(9.7500,2.9917)(10.0000,3.0000)};\addlegendentry{Zero curve (linear on zero rates)}
+\addplot[navy,only marks,mark=*,mark size=1.6pt] coordinates {(1.0000,2.0000)(2.0000,2.3000)(3.0000,2.5000)(5.0000,2.7500)(7.0000,2.9000)(10.0000,3.0000)};\addlegendentry{Market nodes}
+\addplot[gold,thick] coordinates {(0.5000,2.0000)(0.7500,2.0000)(1.0000,2.0000)(1.2500,2.3750)(1.5000,2.5250)(1.7500,2.6750)(2.0000,2.8250)(2.2500,2.7500)(2.5000,2.8500)(2.7500,2.9500)(3.0000,3.0500)(3.2500,2.9062)(3.5000,2.9687)(3.7500,3.0313)(4.0000,3.0938)(4.2500,3.1562)(4.5000,3.2188)(4.7500,3.2813)(5.0000,3.3438)(5.2500,3.1437)(5.5000,3.1813)(5.7500,3.2188)(6.0000,3.2563)(6.2500,3.2937)(6.5000,3.3312)(6.7500,3.3688)(7.0000,3.4062)(7.2500,3.1417)(7.5000,3.1583)(7.7500,3.1750)(8.0000,3.1917)(8.2500,3.2083)(8.5000,3.2250)(8.7500,3.2417)(9.0000,3.2583)(9.2500,3.2750)(9.5000,3.2917)(9.7500,3.3083)(10.0000,3.3250)};\addlegendentry{Implied 3m forward, linear on zero rates}
+\addplot[purple,thick,dashed] coordinates {(0.5000,2.0000)(0.7500,2.0000)(1.0000,2.0000)(1.2500,2.6000)(1.5000,2.6000)(1.7500,2.6000)(2.0000,2.6000)(2.2500,2.9000)(2.5000,2.9000)(2.7500,2.9000)(3.0000,2.9000)(3.2500,3.1250)(3.5000,3.1250)(3.7500,3.1250)(4.0000,3.1250)(4.2500,3.1250)(4.5000,3.1250)(4.7500,3.1250)(5.0000,3.1250)(5.2500,3.2750)(5.5000,3.2750)(5.7500,3.2750)(6.0000,3.2750)(6.2500,3.2750)(6.5000,3.2750)(6.7500,3.2750)(7.0000,3.2750)(7.2500,3.2333)(7.5000,3.2333)(7.7500,3.2333)(8.0000,3.2333)(8.2500,3.2333)(8.5000,3.2333)(8.7500,3.2333)(9.0000,3.2333)(9.2500,3.2333)(9.5000,3.2333)(9.7500,3.2333)(10.0000,3.2333)};\addlegendentry{Implied 3m forward, log-linear on discount factors}
+\end{axis}\end{tikzpicture}\end{center}
+\textbf{Reading.} Both schemes reprice every market node exactly. They disagree on what lies \emph{between} the nodes: linear interpolation of zero rates produces a kinked, sawtooth forward curve, while log-linear interpolation of discount factors produces piecewise-constant forwards. A bootstrap is not defined by its instruments alone; the interpolation rule is part of the model, and it is what the forwards, and therefore every FRA and swaption, actually see.
+
+\subsection{Global calibration and Jacobian}
+\[
+\min_\theta\ \frac12\sum_j w_j(q_j^{model}(\theta)-q_j^{mkt})^2+\lambda\|L\theta\|^2.
+\]
+The aim is to match model and observed quotes, potentially subject to positive discount factors and smoothness. Weights can reflect bid-ask; smoothing reduces instability but may prevent an exact fit. Bootstrap suits triangular dependencies; global solving handles coupled instruments and curves at greater optimization complexity.
+
+\key{Workflow: conventions, instruments, solver, repricing, forward checks, quote bumps, snapshot version.}
+
+\subsection{Multi-curve bootstrap: separate projection and discounting}
+Suppose an OIS curve is already available, with $D_d(1)=.98,D_d(2)=.95$. Annual par swaps on a given index quote $S_1=.035,S_2=.04$. At one year, $F_1=S_1$. At two years, par requires $S_2(D_1+D_2)=D_1 F_1+D_2 F_2$. Isolate the unknown:
+\[F_2=\frac{.04(1.93)-.98(.035)}{.95}=.0451579.\]
+Define pseudo-discount factors $P^p_0=1$, $P^p_i=P^p_{i-1}/(1+\alpha_iF_i)$ to parameterise projection. These factors do not discount the floating leg. Using $D_d$ to project would produce different forwards and fail to reprice the IBOR quotes. In practice deposits, FRAs, convexity-adjusted futures, OIS, swaps and basis may form a coupled system.
+\sub{Calibration, Newton and market-quote sensitivity}
+Let $g(\theta,q)=q^{model}(\theta)-q=0$ be a square exactly calibrated system. First-order expansion gives $g(\theta+\delta\theta,q)\approx g+J\delta\theta$. Newton solves $J\delta\theta=-g$. Perturbing market quotes yields $Jd\theta=dq$, hence
+\[\frac{dV}{dq}=V_\theta J^{-1},\quad J^T u=V_\theta^T.\]
+The adjoint solve gives $u^T=dV/dq$ without explicitly inverting. For overdetermined calibration, differentiate the optimality conditions instead. Linear example: one quote $q=2\theta$, price $V=100-50\theta$; $dV/dq=-25$. A 1 bp quote bump changes value by $-.0025$. Confusing a node bump with a quote bump doubles the sensitivity.
+\sub{Method selection and validation} Bootstrap is fast and interpretable but sensitive to ordering and interdependent instruments. Global fitting is flexible and regularisable but depends on solver, weights and identifiability. Nelson--Siegel uses $z(T)=\beta_0+\beta_1 A(T)+\beta_2[A(T)-e^{-T/\tau}]$, $A(T)=(1-e^{-T/\tau})/(T/\tau)$; level, slope and curvature are represented by few coefficients. A smooth fit need not exactly reprice swaps. Check residuals in bp, forward sensitivity, Jacobian conditioning, extrapolation and stability after perturbations.
+
+\Needspace{6\baselineskip}\section{Duration, convexity, DV01 and P\&L}
+Duration measures first-order yield sensitivity. For fixed cash flows and yield compounded $m$ times a year, differentiate price with respect to $y$. Macaulay duration is a PV-weighted average of payment times; modified duration converts it to sensitivity.
+
+\[
+D_{Mac}=\frac{\sum_i\tau_iPV_i}{P},\quad D_{mod}=-\frac{P^{\prime}(y)}P=\frac{D_{Mac}}{1+y/m}.
+\]
+\[
+C=\frac{P^{\prime\prime}(y)}P=\frac1P\sum_i\frac{\tau_i(\tau_i+1/m)PV_i}{(1+y/m)^2}.
+\]
+Expand Taylor around the initial yield: the linear term is negative for rising yields and a conventional bond; the quadratic term is positive if cash flows remain fixed. Convexity corrects asymmetry.
+
+\[
+\frac{\Delta P}{P}\approx-D_{mod}\Delta y+\frac12 C(\Delta y)^2,\qquad DV01=P D_{mod}10^{-4}.
+\]
+For a five-year zero of face 100 and annual yield 4\%, $P=82.1927$, $D_{mod}=5/1.04=4.8077$, $C=30/1.04^2=27.7367$. DV01 is 0.03952 per 100 face. For +100 bp the relative approximation is $-4.8077\%+0.1387\%=-4.6690\%$, versus exact change $(1.04/1.05)^5-1=-4.6721\%$ approximately.
+
+
+\Needspace{7\baselineskip}\begin{center}\begin{tikzpicture}
+\begin{axis}[revision,height=5.0cm,ybar,bar width=10pt,xtick={0,1,2,3},xticklabels={2y,5y,10y,30y},xlabel={Key-rate bucket},ylabel={DV01 per 10\,000 (currency units)},legend pos=south west,xmin=-.6,xmax=3.6]
+\addplot[draw=teal,fill=teal!30] coordinates {(0.0000,0.35)(1.0000,1.10)(2.0000,6.40)(3.0000,0.00)};\addlegendentry{Position}
+\addplot[draw=gold,fill=gold!30] coordinates {(0.0000,-0.30)(1.0000,-1.05)(2.0000,-6.30)(3.0000,0.00)};\addlegendentry{Hedge (futures and swaps)}
+\addplot[draw=navy,fill=navy!65] coordinates {(0.0000,0.050)(1.0000,0.050)(2.0000,0.100)(3.0000,0.000)};\addlegendentry{Net}
+\end{axis}\end{tikzpicture}\end{center}
+\textbf{Reading.} Total DV01 is nearly flat after hedging, yet the residual is not zero bucket by bucket. A single-duration hedge neutralises a \emph{parallel} shift only; it leaves the position exposed to steepening and to curvature. Key-rate durations are what tell you which part of the curve you are still long or short.
+
+\subsection{Key-rate duration and hedging}
+Parallel curve shifts are uncommon. Bump nodes independently and reprice. Market-quote sensitivities require recalibration; they are not internal zero-rate derivatives. For callable instruments, cash flows depend on rates; use effective duration via bump-and-revalue, with potentially negative convexity.
+
+\[
+KRD_j=-\frac{P(z+h e_j)-P(z-h e_j)}{2hP(z)}.
+\]
+Portfolio DV01 +450 EUR/bp, payer swap signed DV01 -75 EUR/bp per million: 6 million of swap neutralizes parallel DV01. A twist can still cause losses. Across buckets minimize residual risk.
+
+\[
+\min_x (d+Hx)^\top W(d+Hx)+\lambda\|x\|^2.
+\]
+Choose notionals $x$ to reduce exposure vector $d+Hx$; $W$ weights scenarios or their covariance. With no active constraints, setting the gradient to zero gives $(H^\top WH+\lambda I)x=-H^\top Wd$. Notional caps, liquidity and costs may be imposed.
+
+\begin{center}\begin{tikzpicture}\begin{axis}[revision,xlabel={Yield (\%)},ylabel={Price per 100},legend pos=north east,domain=0:10,samples=70]\addplot[teal,thick]{100/(1+x/100)^5};\addlegendentry{Exact}\addplot[gold,dashed,thick]{82.19271*(1-4.807692*(x/100-.04))};\addlegendentry{Duration}\addplot[navy,dotted,thick]{82.19271*(1-4.807692*(x/100-.04)+.5*27.736686*(x/100-.04)^2)};\addlegendentry{Duration + convexity}\end{axis}\end{tikzpicture}\end{center}
+
+\subsection{Step-by-step derivatives and portfolio duration}
+Set $PV_i=CF_i(1+y/m)^{-m\tau_i}$. The chain rule gives $PV_i'=-m\tau_i(1+y/m)^{-m\tau_i-1}CF_i/m=-\tau_iPV_i/(1+y/m)$. Differentiating again yields $PV_i''=\tau_i(\tau_i+1/m)PV_i/(1+y/m)^2$. Summing and dividing by $P$ gives the earlier formulas. For a continuous zero curve, parallel bump $z_i\mapsto z_i+h$ multiplies each discounted flow by $e^{-h\tau_i}$; duration is $\sum\tau_iPV_i/P$ and convexity $\sum\tau_i^2PV_i/P$. The conventions are not interchangeable.
+\sub{Immunisation: match present value and duration}
+A certain 1 million liability at 5 years is hedged with 2- and 10-year zeros on a flat 3\% continuous curve. Its value is $L_0=10^6e^{-.15}$. Find present values $x_2,x_{10}$ satisfying $x_2+x_{10}=L_0$ and $2x_2+10x_{10}=5L_0$. Subtract twice the first equation from the second: $8x_{10}=3L_0$. Thus $x_2=5L_0/8$, $x_{10}=3L_0/8$. Face values are $x_i e^{.03i}$. Surplus has zero first derivative under a parallel shift, but convexity $(4\cdot5/8+100\cdot3/8-25)L_0=15L_0>0$. Local immunisation requires rebalancing and does not hedge twists.
+\sub{P\&L attribution and controls} Signed bucket DV01s $(300,500,-200)$ euros/bp and shocks $(+10,-5,+20)$ bp give linear P\&L $-[300(10)+500(-5)-200(20)]=3500$. Total DV01 of 600 alone cannot reproduce it. Add rate gamma (Hessian), carry, roll, spread, FX and residual. Effective duration using central bumps must reprice callable exercise decisions; Macaulay duration on fixed cash flows is unsuitable.
+
+\Needspace{6\baselineskip}\section{FRAs, rate futures and bond futures}
+An FRA locks today the rate $K$ of a future borrowing. A floating receiver gets $N\alpha(L-K)$ at period end under arrears settlement. If paid at fixing, divide by $1+\alpha L$ according to contract. Short-rate futures are marked daily and often quoted as $100-100L$ (L decimal), reversing price/rate direction.
+
+\[
+V_t=N\alpha D(t,T_2)(F_t-K).
+\]
+This formula is for linear arrears cash flow with projection consistent with payment measure. For a standard advance-settled FRA, the nonlinear payoff requires appropriate conventions and model. Arrears example: $N=10$ million, $\alpha=.25$, $F=.045$, $K=.04$, $D=.98$, PV 12,250.
+
+\subsection{Convexity adjustment}
+A forward is tied to a forward measure; futures, under idealized margin and rate assumptions, to a money-market measure expectation. Changing numeraire introduces covariance. For payoff $L$, $F=\E^{T_2}[L]=\E^Q[D_{path}L]/\E^Q[D_{path}]$.
+
+\[
+F=\E^Q[L]+\frac{\Cov^Q(D_{path},L)}{\E^Q[D_{path}]}.
+\]
+High rates tend to lower discount factors: covariance is often negative and futures rate above forward, but sign and size depend on model and contract. Bond futures have a deliverable basket and conversion factors. Cheapest-to-deliver depends on carry, cash price, futures price and delivery value; it can change under rate shocks.
+
+\key{Do not equate rate futures, FRAs and bond forwards: margin conventions and delivery options matter.}
+
+\subsection{FRA replication and futures hedging}
+To hedge future floating borrowing, the client receives $L$ and pays $K$ on the FRA. At period end, the loan incurs $N\alpha L$ and the FRA pays $N\alpha(L-K)$; the net charge is $N\alpha K$. If the FRA settles at period start, its payment is $N\alpha(L-K)/(1+\alpha L)$; invested at $L$, it reproduces the final payment. This identity explains the denominator independently of its pre-fixing valuation.
+\sub{Margin example} For a short-rate future with notional 1 million and accrual .25, one basis point represents 25 currency units. Short 40 contracts gains approximately $40\times25\times15=15\,000$ if the rate increases by 15 bp. Quoted price decreases by .15 point. Gains are transferred to cash daily; notional is not the value of the future. Hedging a FRA also requires checking expiry, convexity, index and calendar differences.
+\sub{Bond futures: delivery and CTD} At delivery the invoice per 100 face is $F\times CF+AI$, with conversion factor $CF$ and accrued interest $AI$. For each deliverable, compare financed holding cost through delivery net of coupons with invoice; the bond minimising net cost is a CTD candidate. At delivery: A dirty 102, CF .90, AI 1, future 110; net cost $102-100=2$. B dirty 110, CF 1.01, AI .5; net cost $110-111.6=-1.6$. B is preferable among these two, ignoring other clauses. Before delivery, repo, calendar and delivery options also matter. Futures DV01 depends on CTD and conversion factor; a CTD switch can abruptly change the hedge.
+
+
+\subsection{Repo, funding and bond forward price}
+A repo is a sale of a security with a commitment to repurchase. Economically, the holder borrows cash against collateral; the cash lender receives a security and remuneration. If collateral value is P and haircut h, cash borrowed equals $(1-h)P$. Haircut is not an immediate P\&L cost but a requirement for own funding. Example: 10 million portfolio, 2\% haircut, 3\% simple repo for 30/360. Cash received 9.8 million, interest $9.8m\times .03/12=24\,500$. Remaining 200,000 requires separate funding. If collateral value falls 3\% to 9.7 million, at unchanged haircut the target loan is 9.506 million, implying an adjustment of 294,000, excluding interest and contractual details. This liquidity risk differs from price risk.
+\sub{Cash-and-carry proof} In a deterministic common-funding-rate model, buy a bond today at dirty price $P_0$; finance the purchase; use intermediate coupons to reduce debt; deliver bond at H. Final debt equals $P_0G(0,H)-\sum_{T_i\le H}CF_iG(T_i,H)$. By no-arbitrage with a feasible reverse strategy,
+\[K_H=P_0G(0,H)-\sum_{T_i\le H}CF_iG(T_i,H).\]
+K is the dirty forward delivery price, ex-flow at H. With $G(0,H)=1.03$, price 102 and coupon 4 at H before delivery, $K=102(1.03)-4=101.06$. For a clean forward quote subtract contractual accrued at H. With specific repo and different borrowing/lending rates, adapt replication to available securities financing; a symmetric frictionless formula may not hold. Cash-futures basis depends on funding and CTD optionality.
+
+\Needspace{6\baselineskip}\section{Interest rate swaps, OIS and multi-curve pricing}
+A payer IRS receives floating. Legs can have different schedules and day counts. In collateralized pricing, discounting is consistent with collateral remuneration; index forwards are projected separately. Already fixed coupons use known fixings, not a forward.
+
+\[
+A_d=\sum_j\beta_jD_d(t,U_j),\quad V_{float}=N\sum_i\alpha_iD_d(t,T_i)F_i^p.
+\]
+\[
+S=\frac{\sum_i\alpha_iD_d(t,T_i)F_i^p}{A_d},\qquad V_{payer}=NA_d(S-K).
+\]
+In a single curve, $\alpha_iF_i=D(t,T_{i-1})/D(t,T_i)-1$. Multiplication by $D(t,T_i)$ gives $D(t,T_{i-1})-D(t,T_i)$; the sum telescopes. For a spot-start swap beginning today, $S=(1-D(t,T_n))/A_d$. In multi-curve pricing projection factors are not discount factors: the simplification no longer holds.
+
+Example two annual periods, $D=(.97,.93)$, forwards $(.04,.045)$. Floating PV per notional = .08065, annuity 1.90, par rate 4.2447\%. For a 4\% fixed payer on 10 million, value is 46,500. A fixed receiver has opposite value.
+
+
+\Needspace{7\baselineskip}\begin{center}\begin{tikzpicture}
+\begin{axis}[revision,height=5.2cm,xlabel={Maturity (years)},ylabel={Zero rate (\%)},legend pos=south east,ymin=1.9]
+\addplot[navy,thick] coordinates {(0.5000,2.1302)(0.7500,2.1880)(1.0000,2.2415)(1.2500,2.2910)(1.5000,2.3368)(1.7500,2.3791)(2.0000,2.4183)(2.2500,2.4545)(2.5000,2.4879)(2.7500,2.5189)(3.0000,2.5476)(3.2500,2.5740)(3.5000,2.5985)(3.7500,2.6212)(4.0000,2.6421)(4.2500,2.6615)(4.5000,2.6794)(4.7500,2.6960)(5.0000,2.7113)(5.2500,2.7255)(5.5000,2.7386)(5.7500,2.7508)(6.0000,2.7620)(6.2500,2.7724)(6.5000,2.7819)(6.7500,2.7908)(7.0000,2.7990)(7.2500,2.8066)(7.5000,2.8136)(7.7500,2.8201)(8.0000,2.8261)(8.2500,2.8317)(8.5000,2.8368)(8.7500,2.8416)(9.0000,2.8460)(9.2500,2.8500)(9.5000,2.8538)(9.7500,2.8572)(10.0000,2.8605)};\addlegendentry{OIS discounting curve}
+\addplot[teal,thick] coordinates {(0.5000,2.2561)(0.7500,2.3166)(1.0000,2.3726)(1.2500,2.4244)(1.5000,2.4724)(1.7500,2.5168)(2.0000,2.5579)(2.2500,2.5960)(2.5000,2.6312)(2.7500,2.6638)(3.0000,2.6939)(3.2500,2.7219)(3.5000,2.7477)(3.7500,2.7716)(4.0000,2.7938)(4.2500,2.8142)(4.5000,2.8332)(4.7500,2.8508)(5.0000,2.8670)(5.2500,2.8821)(5.5000,2.8960)(5.7500,2.9089)(6.0000,2.9208)(6.2500,2.9319)(6.5000,2.9421)(6.7500,2.9516)(7.0000,2.9603)(7.2500,2.9684)(7.5000,2.9760)(7.7500,2.9829)(8.0000,2.9894)(8.2500,2.9953)(8.5000,3.0008)(8.7500,3.0059)(9.0000,3.0107)(9.2500,3.0151)(9.5000,3.0191)(9.7500,3.0229)(10.0000,3.0264)};\addlegendentry{3m projection curve}
+\addplot[gold,thick,dashed] coordinates {(0.5000,2.3508)(0.7500,2.4134)(1.0000,2.4715)(1.2500,2.5252)(1.5000,2.5749)(1.7500,2.6210)(2.0000,2.6637)(2.2500,2.7032)(2.5000,2.7398)(2.7500,2.7737)(3.0000,2.8050)(3.2500,2.8341)(3.5000,2.8610)(3.7500,2.8859)(4.0000,2.9090)(4.2500,2.9304)(4.5000,2.9502)(4.7500,2.9686)(5.0000,2.9856)(5.2500,3.0013)(5.5000,3.0159)(5.7500,3.0294)(6.0000,3.0419)(6.2500,3.0535)(6.5000,3.0642)(6.7500,3.0742)(7.0000,3.0834)(7.2500,3.0919)(7.5000,3.0998)(7.7500,3.1072)(8.0000,3.1139)(8.2500,3.1202)(8.5000,3.1261)(8.7500,3.1315)(9.0000,3.1365)(9.2500,3.1411)(9.5000,3.1454)(9.7500,3.1494)(10.0000,3.1531)};\addlegendentry{6m projection curve}
+\end{axis}\end{tikzpicture}\end{center}
+\textbf{Reading.} Three curves, one currency. Discounting follows the collateral (OIS); projection follows the tenor actually fixed. The gap between the 3m and 6m curves is the \emph{tenor basis}, here 9 to 15 bp: it is a traded price, not a numerical artefact. Discounting a 6m-fixing swap on its own projection curve double-counts that basis, and the error grows with maturity.
+
+\subsection{OIS: overnight compounding}
+\[
+R_{comp}=\frac{\prod_{k=1}^{M}(1+r_k\delta_k)-1}{\alpha},\qquad \alpha=\sum_k\delta_k.
+\]
+The OIS coupon is $N\alpha R_{comp}$. For two days at 4\% and 5\% with 1/360 fractions, the factor is $(1+.04/360)(1+.05/360)$; annualized rate 4.50028\%. Lookback, observation shift, lockout, payment lag and non-business-day rules change the calculation. A basis swap exchanges two floating indices and calibrates their spread.
+
+\key{OIS curve, IBOR projection, basis and CSA are distinct dependencies. See R. White, Multiple Curve Construction (OpenGamma).}
+
+\subsection{Existing swap: reconstruct every leg}
+A 20 million swap pays 3\% fixed annually and receives floating. Two coupons remain, discount .98 and .95, first floating already fixed at 3.2\%, second projected at 4.1\%. Fixed flows are 600,000 each. Floating PV is $20m(.98\cdot.032+.95\cdot.041)=1,406,200$; fixed PV is $600000(1.93)=1,158,000$. Payer value is 248,200. The first fixing is no longer sensitive to projection but its present value is discount-sensitive. Reprojecting the first coupon changes the economic contract.
+\sub{Why OIS and projection are separate} A collateralised swap has future flows whose effective funding depends on collateral remuneration; in an ideal fully collateralised same-currency setting, discounting is consistent with that rate. A term index incorporates other premia; its projection is calibrated from instruments referencing that index. A basis swap may exchange index A versus index B plus spread $b$. At par, $b=(PV_A-PV_B)/(NA_B)$ when the spread is paid on B. The curves must jointly reprice calibration instruments.
+\sub{OIS: weekend coupon example} If Friday's 4\% fixing covers three ACT/360 days and Monday's 5\% covers one, the factor is $(1+.04\cdot3/360)(1+.05/360)$. For 10 million, coupon is $10m$ times the factor less one, approximately 4,722.69. Multiplying four daily observations does not necessarily reproduce this convention. Fixing publication time limits information available in backtesting.
+\sub{Risk workflow} Build separate schedules; tag fixed and future coupons; compute PV per leg; bump OIS and projection quotes separately and recalibrate; aggregate bucket exposures and verify via finite differences. Distinguish fixed annuity (sensitivity to contractual coupon) from market DV01 (sensitivity to the entire curve).
+
+
+\subsection{Cross-currency swaps and inflation: extending the framework}
+A cross-currency swap exchanges cash flows in two currencies, sometimes principals at inception and maturity, possibly with FX resets. In a simplified model under domestic collateral and consistent curves, convert each certain foreign flow using its dated FX forward and discount domestically. With spot $S_0$ in domestic currency per foreign unit and consistent factors $D_d,D_f$, replicate one foreign unit at T by buying $D_f(T)$ foreign units today. Domestic cost $S_0D_f(T)$ equals present value of domestic payment $F(0,T)$:
+\[F(0,T)=S_0\frac{D_f(T)}{D_d(T)}.\]
+If $S_0=.90$, $D_f=.96,D_d=.98$, forward .881632. A payment of 1 million foreign at T is worth $.881632m\times.98=.864m$ domestically. With basis, foreign curves must be consistent with domestic collateral, not simply local OIS curves. Floating coupons, principal exchanges, resets and fixings require a multicurrency ledger. Domestic DV01 neutrality does not neutralise FX delta or basis.
+\sub{Zero-coupon inflation swap} An inflation contract compares price index growth $I_T/I_0$ with fixed growth $(1+K)^T$. Inflation receiver payoff $N[I_T/I_0-(1+K)^T]$ at T. Under T measure, with $I_0$ known and nominal discount $D_n$, par rate satisfies $(1+K)^T=\E^T[I_T/I_0]$. For cumulative forward growth 1.12 over five years, $K=1.12^{1/5}-1\approx2.292\%$. An indexed bond pays indexed coupons and principal, possibly with a deflation floor; handle publication lag, index interpolation, seasonality and known fixings. Breakeven inflation between nominal and real yields also incorporates risk and liquidity premia, hence is not a pure expectation.
+
+\Needspace{6\baselineskip}\section{Pricing measures and numeraires}
+The money-market account $B_t=\exp(\int_0^t r_s ds)$ is a strictly positive numeraire. Under its risk-neutral measure, discounted tradable prices are martingales under usual integrability and no-arbitrage assumptions. A payoff at $T$ is priced as a stochastically discounted expectation.
+
+\[
+V_t=B_t\E^Q[H_T/B_T\mid\mathcal F_t].
+\]
+Choosing the zero-coupon bond $P(t,T)$ as numeraire defines the $T$-forward measure. Its Radon--Nikodym density at $t$ is $P(t,T)/(B_tP(0,T))$ for $B_0=1$. Apply conditional Bayes to the preceding valuation formula.
+
+\[
+V_t=P(t,T)\E^{T}[H_T\mid\mathcal F_t].
+\]
+The ratio of tradable prices is a martingale under the denominator measure. For a single-curve simple forward, $1+\alpha F=P(t,T_1)/P(t,T_2)$; hence $F$ is a martingale under $T_2$. For a single-curve swaption, annuity $A(t)=\sum_i\alpha_iP(t,T_i)$ is a positive tradable portfolio; swap rate is the ratio of floating-leg value and annuity, so it is a martingale under annuity measure before exercise.
+
+\key{Changing numeraire simplifies the expectation but changes drift. Physical measure is not the pricing measure.}
+
+\subsection{Full change-of-numeraire derivation}
+Let $N_t$ and $M_t$ be two positive tradable numeraires, with measures $\Q^N,\Q^M$. Under $\Q^N$, $M_t/N_t$ is a martingale (a true one under suitable assumptions). The normalised density is $Z_t=(M_t/N_t)/(M_0/N_0)$. Conditional Bayes gives
+\[\E^{M}_t[X]=\frac{\E^{N}_t[Z_TX]}{Z_t}.\]
+For $X=H_T/M_T$, substitute $Z_T$ and simplify: $M_t\E^M_t[H_T/M_T]=N_t\E^N_t[H_T/N_T]$. Price is invariant; the probability law is not. If $dZ_t/Z_t=\eta_t\cdot dW^N_t$, Girsanov gives $dW^M=dW^N-\eta dt$. A process $dX=\mu_Ndt+\sigma_X\cdot dW^N$ acquires drift $\mu_M=\mu_N+\sigma_X\cdot\eta$. This rule explains LMM drift and convexity adjustments.
+\sub{Two-state example} At maturity under money-market Q, two equally likely states have discount .95 or .85 and payoff 0 or 100 respectively. Price is $42.5$; zero price $P=.90$. Under the forward measure probabilities are $.95/(2\cdot.90)$ and $.85/(2\cdot.90)$, hence expectation $47.2222$. Multiplied by .90 it reproduces 42.5. Shortcut $\E[D]\E[H]=45$ is wrong: discount and payoff are correlated.
+
+\Needspace{6\baselineskip}\section{Caps, floors and swaptions}
+A cap protects a borrower against rising rates. Each caplet pays $N\alpha(L-K)^+$ on payment date. A floor is a sum of opposite-payoff floorlets. A payer swaption grants the right to pay fixed at strike K; physical exercise value is $NA(T)(S_T-K)^+$.
+
+\subsection{Black 76: derivation}
+Under the relevant measure assume $dF=\sigma FdW$ with $F,K>0$. Ito on log F gives $F_T=F_0\exp(-\sigma^2T/2+\sigma\sqrt T Z)$. The event $F_T>K$ is equivalent to $Z>-d_2$. Split $\E[F_T\mathbf1]-K\Pr(F_T>K)$; completing the square in the normal density turns the first integral into $F_0\Phi(d_1)$.
+
+\[
+c(F,K)=F\Phi(d_1)-K\Phi(d_2),\quad d_{1,2}=\frac{\log(F/K)\pm\sigma^2T/2}{\sigma\sqrt T}.
+\]
+\[
+V_{caplet}=N\alpha D(0,T_p)c(F,K),\quad V_{payer}=NA(0)c(S,K).
+\]
+ATM caplet: $F=K=.04$, $\sigma=.20$, $T=1$, $N=10$ million, $\alpha=.5$, $D=.95$. $d_1=.1,d_2=-.1$, price about 15,134. Vega is $N\alpha D F\phi(d_1)\sqrt T$ per unit of vol; divide by 100 for one vol point.
+
+\subsection{Bachelier and shifted Black}
+\[
+c_N=(F-K)\Phi(d)+\sigma_N\sqrt T\,\phi(d),\quad d=\frac{F-K}{\sigma_N\sqrt T}.
+\]
+The normal formula follows from $F_T=F+\sigma_N\sqrt T Z$ and $\int_a^\infty z\phi(z)dz=\phi(a)$. It permits negative rates. ATM unit price is $\sigma_N\sqrt T/\sqrt{2\pi}$. Normal vol of 80 bp is .008, giving .0031915 at one year before annuity. Shifted Black replaces F,K by positive F+s,K+s. Vol quotes are comparable only after conversion to price.
+
+\[
+C-P=NA(0)(S-K).
+\]
+Payer-receiver parity follows from $(x)^+-(-x)^+=x$ and the martingale property of S under the annuity measure. Cash-settled swaptions may have a different settlement annuity: do not blindly use the physical formula.
+
+
+\subsection{Black and Bachelier integrals, Greeks and stripping}
+Set $v=\sigma\sqrt T$ and $a=(\log(K/F)+v^2/2)/v=-d_2$. Normal density is $\phi(z)=e^{-z^2/2}/\sqrt{2\pi}$. The truncated lognormal first moment is
+\begin{align*}
+\E[F_T\ind_{Z>a}]&=F\int_a^\infty e^{vz-v^2/2}\phi(z)dz\\
+&=F\int_a^\infty\phi(z-v)dz=F\Phi(v-a)=F\Phi(d_1).
+\end{align*}
+The second payoff term is $K\Phi(d_2)$, giving Black. For Bachelier, set $b=(K-F)/(\sigma_N\sqrt T)$ and integrate $(F-K+\sigma_N\sqrt T z)\phi(z)$ above b. Since $\phi'=-z\phi$, the second term integrates to $\sigma_N\sqrt T\phi(b)$. Normal delta is $\Phi(d)$, gamma $\phi(d)/(\sigma_N\sqrt T)$ and vega $\sqrt T\phi(d)$ before annuity. Black gives $\Delta=\Phi(d_1)$, $\Gamma=\phi(d_1)/(Fv)$, vega $F\sqrt T\phi(d_1)$; use $F\phi(d_1)=K\phi(d_2)$ to cancel chain-rule terms. Market Greeks also include curve and smile changes.
+\sub{Caplet stripping} A cap is a sum of caplets, but a quoted cap vol often means a flat vol applied to all its caplets to match its price. For consecutive caps with common strike and compatible schedules, $C_n-C_{n-1}$ gives the last caplet price. Invert Black or Bachelier using bisection or Newton with positive vega. Example cap prices 12,000 and 32,000: last caplet 20,000. If the difference lies below discounted intrinsic value, no admissible vol reproduces it. Nonconsecutive maturities or differing strikes require coherent interpolation/calibration. A swaption cube requires expiry, tenor and strike, not just an expiry/tenor matrix.
+\sub{Hedging strategies} A long cap protects a borrower while preserving gains from falling rates; a payer swap fixes the rate but sacrifices those gains; a collar partly funds a cap by selling a floor, imposing a borrowing-rate floor. Test intrinsic value, cap-floor parity, zero-vol limit, Black/normal conversion and each curve sensitivity.
+
+\Needspace{6\baselineskip}\section{Vasicek model}
+Purpose: model a mean-reverting short rate and obtain analytical affine bonds. Under Q, $a>0$, $b$ is the long-run level and $\sigma>0$ is constant. Historical parameters are not automatically pricing parameters.
+
+\[
+dr_t=a(b-r_t)dt+\sigma dW_t^Q.
+\]
+\subsection{Exact solution}
+Multiply the SDE by $e^{at}$; the product rule with deterministic factor gives $d(e^{at}r_t)=ab e^{at}dt+\sigma e^{at}dW_t$. Integrate from t to T then divide by $e^{aT}$.
+
+\[
+r_T=b+(r_t-b)e^{-a\tau}+\sigma\int_t^Te^{-a(T-u)}dW_u.
+\]
+\[
+\E_t[r_T]=b+(r_t-b)e^{-a\tau},\quad\Var_t(r_T)=\frac{\sigma^2}{2a}(1-e^{-2a\tau}).
+\]
+Variance follows from Ito isometry. Half-life is $\ln2/a$. With $a=.5,b=.04,r_t=.02,\sigma=.01,\tau=1$, mean 2.7869\%, standard deviation 79.51 bp. The law is Gaussian and allows negative rates.
+
+\subsection{Zero-coupon price: Gaussian integral}
+\[
+B(\tau)=\frac{1-e^{-a\tau}}a,\quad I=\int_t^T r_s ds.
+\]
+Integrate the preceding solution and exchange integrals under integrability conditions. I is normal with mean $b\tau+(r_t-b)B$ and variance $\sigma^2\int_0^\tau B(u)^2du$. Use $\E[e^{-I}]=\exp(-\E I+\Var I/2)$.
+
+\[
+P(t,T)=\exp\left[-b\tau-(r_t-b)B+\frac{\sigma^2}{2a^2}\left(\tau-2B+\frac{1-e^{-2a\tau}}{2a}\right)\right].
+\]
+Advantages: exact simulation, analytical prices, intuition. Limits: rigid initial curve, constant volatility, single factor, possible negative rates. Calibration to bonds alone does not ensure swaption prices.
+
+
+\subsection{Vasicek: second derivation via PDE and estimation}
+The affine formula also follows from Feynman--Kac. Price satisfies $P_t+a(b-r)P_r+\sigma^2P_{rr}/2-rP=0$. With $P=\exp(A(\tau)-B(\tau)r)$, $P_t/P=-A'+B'r$, $P_r/P=-B$, $P_{rr}/P=B^2$. Matching constant and coefficient of r gives
+\[B'=1-aB,\quad A'=-abB+\tfrac12\sigma^2B^2.\]
+Conditions $A(0)=B(0)=0$ yield $B=(1-e^{-a\tau})/a$ and $A=-b(\tau-B)+\sigma^2\int_0^\tau B(u)^2du/2$. The integral is $(\tau-2B+(1-e^{-2a\tau})/(2a))/a^2$. This recovers the Gaussian price, an independent implementation test. As $\sigma\to0$, recover the deterministic-path discount; as $\tau\to0$, price is 1 and short forward is $r$.
+\sub{Statistical estimation versus pricing calibration} At step $\Delta$, exact transition is $r_{k+1}=c+\rho r_k+\epsilon_k$, $\rho=e^{-a\Delta}$, $c=b(1-\rho)$, variance $s^2=\sigma^2(1-\rho^2)/(2a)$. Under P, maximising Gaussian likelihood with free variance amounts to minimising squared residuals; recover $a=-\log\rho/\Delta$, $b=c/(1-\rho)$ and $\sigma=\sqrt{2as^2/(1-\rho^2)}$ when $0<\rho<1$. Under Q, calibrate market prices rather than imposing historical parameters. A $\rho$ near 1 poorly identifies $b$. Exact simulation of rates at dates does not automatically give exact integrated discount; simulate rate and integral jointly or control quadrature error.
+
+
+\Needspace{7\baselineskip}\begin{center}\begin{tikzpicture}
+\begin{axis}[revision,height=5.2cm,xlabel={$t$ (years)},ylabel={Short rate (\%)},legend pos=south east]
+\addplot[muted,very thin,opacity=.75,forget plot] coordinates {(0.0000,2.0000)(0.0238,1.8783)(0.0476,1.9745)(0.0714,1.8754)(0.0952,1.5087)(0.1190,1.3490)(0.1429,1.1589)(0.1667,1.2132)(0.1905,1.2241)(0.2143,1.3555)(0.2381,1.5033)(0.2619,1.4013)(0.2857,1.3422)(0.3095,1.4169)(0.3333,1.4958)(0.3571,1.5294)(0.3810,1.6801)(0.4048,1.3395)(0.4286,1.4742)(0.4524,1.4869)(0.4762,1.4887)(0.5000,1.3060)(0.5238,1.1921)(0.5476,1.2848)(0.5714,1.2276)(0.5952,1.2721)(0.6190,1.1637)(0.6429,1.0773)(0.6667,0.9917)(0.6905,0.9688)(0.7143,0.9276)(0.7381,0.9172)(0.7619,1.0311)(0.7857,1.3110)(0.8095,1.4713)(0.8333,1.5209)(0.8571,1.3858)(0.8810,1.1833)(0.9048,1.0638)(0.9286,0.9877)(0.9524,1.0204)(0.9762,1.1279)(1.0000,0.6183)(1.0238,0.6931)(1.0476,0.8332)(1.0714,0.7748)(1.0952,0.9487)(1.1190,0.7943)(1.1429,0.9957)(1.1667,1.0754)(1.1905,1.1470)(1.2143,1.3308)(1.2381,1.3578)(1.2619,1.2285)(1.2857,1.3273)(1.3095,1.4269)(1.3333,1.2351)(1.3571,1.5056)(1.3810,1.6184)(1.4048,1.5678)(1.4286,1.6150)(1.4524,1.7506)(1.4762,1.5484)(1.5000,1.6580)(1.5238,1.4607)(1.5476,1.6888)(1.5714,1.5366)(1.5952,1.5199)(1.6190,1.5193)(1.6429,1.6412)(1.6667,1.7872)(1.6905,1.7457)(1.7143,1.6311)(1.7381,1.4959)(1.7619,1.3494)(1.7857,1.4251)(1.8095,1.4094)(1.8333,1.3055)(1.8571,1.0795)(1.8810,0.9606)(1.9048,0.8686)(1.9286,0.9867)(1.9524,0.8163)(1.9762,0.6206)(2.0000,0.5717)(2.0238,0.4383)(2.0476,0.4739)(2.0714,0.4865)(2.0952,0.4949)(2.1190,0.3969)(2.1429,0.0868)(2.1667,0.0268)(2.1905,-0.0235)(2.2143,-0.0377)(2.2381,0.0618)(2.2619,0.2119)(2.2857,-0.0198)(2.3095,0.0908)(2.3333,0.1190)(2.3571,0.2529)(2.3810,0.3657)(2.4048,0.2290)(2.4286,0.1004)(2.4524,0.0088)(2.4762,0.3641)(2.5000,0.5375)(2.5238,0.6927)(2.5476,0.7031)(2.5714,0.7030)(2.5952,0.7619)(2.6190,0.7395)(2.6429,1.1108)(2.6667,1.1969)(2.6905,1.0073)(2.7143,1.0402)(2.7381,0.9892)(2.7619,1.0256)(2.7857,1.2493)(2.8095,1.6272)(2.8333,1.6616)(2.8571,1.5603)(2.8810,1.5479)(2.9048,1.4254)(2.9286,1.2742)(2.9524,1.1025)(2.9762,1.5511)(3.0000,1.5272)(3.0238,1.6224)(3.0476,1.6945)(3.0714,1.7196)(3.0952,1.7399)(3.1190,1.5987)(3.1429,1.6127)(3.1667,1.3785)(3.1905,1.3115)(3.2143,1.5396)(3.2381,1.4819)(3.2619,1.2670)(3.2857,1.3134)(3.3095,1.3379)(3.3333,1.0538)(3.3571,0.8296)(3.3810,0.8943)(3.4048,0.9552)(3.4286,1.1750)(3.4524,1.1416)(3.4762,1.2673)(3.5000,1.6714)(3.5238,1.7016)(3.5476,1.6930)(3.5714,1.5642)(3.5952,1.9754)(3.6190,2.1717)(3.6429,2.2595)(3.6667,2.2281)(3.6905,2.2165)(3.7143,2.1941)(3.7381,2.3697)(3.7619,2.3086)(3.7857,2.4076)(3.8095,2.6594)(3.8333,2.8057)(3.8571,2.9906)(3.8810,2.8263)(3.9048,2.6807)(3.9286,2.8483)(3.9524,2.8297)(3.9762,2.9071)(4.0000,3.1734)(4.0238,3.0616)(4.0476,2.8390)(4.0714,2.4146)(4.0952,2.4199)(4.1190,2.5392)(4.1429,2.6114)(4.1667,2.4891)(4.1905,2.5887)(4.2143,2.6598)(4.2381,2.3328)(4.2619,2.6282)(4.2857,2.3719)(4.3095,2.3051)(4.3333,2.2398)(4.3571,2.3210)(4.3810,2.6330)(4.4048,2.5763)(4.4286,2.4856)(4.4524,2.5565)(4.4762,2.5614)(4.5000,2.3806)(4.5238,2.2491)(4.5476,2.5746)(4.5714,2.6368)(4.5952,2.6927)(4.6190,2.7009)(4.6429,2.5052)(4.6667,2.3166)(4.6905,2.2188)(4.7143,2.0497)(4.7381,2.1762)(4.7619,2.4610)(4.7857,2.1851)(4.8095,2.2536)(4.8333,2.3354)(4.8571,2.1357)(4.8810,2.2091)(4.9048,2.6217)(4.9286,2.5646)(4.9524,2.7948)(4.9762,2.5564)(5.0000,2.5677)(5.0238,2.5428)(5.0476,2.7724)(5.0714,2.9197)(5.0952,3.0294)(5.1190,3.2326)(5.1429,3.2391)(5.1667,3.4152)(5.1905,3.3401)(5.2143,3.4267)(5.2381,3.2504)(5.2619,3.5054)(5.2857,3.6684)(5.3095,3.7164)(5.3333,3.7135)(5.3571,3.3675)(5.3810,3.2577)(5.4048,3.3331)(5.4286,3.0785)(5.4524,3.0812)(5.4762,2.9581)(5.5000,3.1629)(5.5238,3.0062)(5.5476,3.4877)(5.5714,3.2573)(5.5952,3.3959)(5.6190,3.3848)(5.6429,3.3689)(5.6667,3.4414)(5.6905,3.5127)(5.7143,3.2694)(5.7381,3.1034)(5.7619,3.3325)(5.7857,3.3902)(5.8095,3.2004)(5.8333,3.4357)(5.8571,3.3178)(5.8810,3.2195)(5.9048,3.2528)(5.9286,3.3560)(5.9524,3.2587)(5.9762,3.5822)};
+\addplot[muted,very thin,opacity=.75,forget plot] coordinates {(0.0000,2.0000)(0.0238,2.2683)(0.0476,2.1801)(0.0714,2.3298)(0.0952,2.4194)(0.1190,2.5407)(0.1429,2.6909)(0.1667,2.4929)(0.1905,2.3716)(0.2143,2.5495)(0.2381,2.6644)(0.2619,2.7895)(0.2857,2.6133)(0.3095,2.8825)(0.3333,2.9387)(0.3571,2.6501)(0.3810,2.5363)(0.4048,2.5901)(0.4286,2.4087)(0.4524,2.2192)(0.4762,2.3125)(0.5000,2.2763)(0.5238,2.1966)(0.5476,2.2906)(0.5714,2.6110)(0.5952,2.4300)(0.6190,2.3123)(0.6429,2.1893)(0.6667,2.3347)(0.6905,2.0761)(0.7143,1.8394)(0.7381,1.6545)(0.7619,1.4479)(0.7857,1.5838)(0.8095,1.9260)(0.8333,1.8567)(0.8571,1.8576)(0.8810,1.7475)(0.9048,1.6412)(0.9286,1.7063)(0.9524,1.8839)(0.9762,1.8022)(1.0000,2.0569)(1.0238,2.0639)(1.0476,2.0373)(1.0714,2.1677)(1.0952,2.1795)(1.1190,1.8945)(1.1429,1.6766)(1.1667,1.6407)(1.1905,1.7730)(1.2143,1.9448)(1.2381,2.1233)(1.2619,2.0960)(1.2857,1.9761)(1.3095,1.7477)(1.3333,1.9705)(1.3571,2.0630)(1.3810,2.3295)(1.4048,2.5575)(1.4286,2.5361)(1.4524,2.6992)(1.4762,2.8180)(1.5000,2.7126)(1.5238,2.8731)(1.5476,2.9829)(1.5714,2.9092)(1.5952,3.0475)(1.6190,3.2546)(1.6429,3.4894)(1.6667,3.6594)(1.6905,3.4653)(1.7143,3.3650)(1.7381,3.2356)(1.7619,3.1940)(1.7857,3.3187)(1.8095,3.3029)(1.8333,3.0843)(1.8571,3.1201)(1.8810,3.2049)(1.9048,3.3243)(1.9286,3.3588)(1.9524,3.2287)(1.9762,3.0302)(2.0000,3.0133)(2.0238,2.9447)(2.0476,3.1719)(2.0714,3.1822)(2.0952,3.0002)(2.1190,3.0167)(2.1429,3.1010)(2.1667,3.4322)(2.1905,3.3797)(2.2143,3.2063)(2.2381,2.9238)(2.2619,3.0088)(2.2857,3.2037)(2.3095,3.3435)(2.3333,3.2951)(2.3571,3.5147)(2.3810,3.5326)(2.4048,3.6062)(2.4286,3.6201)(2.4524,3.5498)(2.4762,3.6432)(2.5000,3.7684)(2.5238,3.7733)(2.5476,3.8664)(2.5714,4.2247)(2.5952,3.9710)(2.6190,3.9503)(2.6429,3.7370)(2.6667,3.6955)(2.6905,3.4677)(2.7143,3.4419)(2.7381,3.2087)(2.7619,3.3337)(2.7857,3.1989)(2.8095,3.2908)(2.8333,3.5390)(2.8571,3.4854)(2.8810,3.2650)(2.9048,3.2297)(2.9286,3.3284)(2.9524,3.7055)(2.9762,3.6385)(3.0000,3.6779)(3.0238,3.6059)(3.0476,3.6021)(3.0714,3.5176)(3.0952,3.5339)(3.1190,3.4766)(3.1429,3.6692)(3.1667,3.5611)(3.1905,3.2065)(3.2143,3.2249)(3.2381,3.2577)(3.2619,3.3138)(3.2857,3.5018)(3.3095,3.7117)(3.3333,3.5047)(3.3571,3.6160)(3.3810,3.3186)(3.4048,3.6082)(3.4286,3.6614)(3.4524,3.6128)(3.4762,3.6081)(3.5000,3.6041)(3.5238,3.4159)(3.5476,3.3262)(3.5714,3.3151)(3.5952,3.2571)(3.6190,3.2930)(3.6429,3.2760)(3.6667,3.3202)(3.6905,3.7002)(3.7143,3.7060)(3.7381,3.3084)(3.7619,3.5661)(3.7857,3.6657)(3.8095,3.4443)(3.8333,3.2701)(3.8571,3.3433)(3.8810,3.4657)(3.9048,3.7593)(3.9286,3.6353)(3.9524,3.6577)(3.9762,3.5308)(4.0000,3.4523)(4.0238,3.6859)(4.0476,3.6571)(4.0714,3.4406)(4.0952,3.5024)(4.1190,3.4686)(4.1429,3.5164)(4.1667,3.4800)(4.1905,3.7237)(4.2143,3.9889)(4.2381,3.8260)(4.2619,4.1526)(4.2857,4.1119)(4.3095,3.8811)(4.3333,3.9134)(4.3571,3.9028)(4.3810,4.0431)(4.4048,3.9081)(4.4286,3.8611)(4.4524,3.9376)(4.4762,3.9905)(4.5000,4.2992)(4.5238,4.3728)(4.5476,4.5289)(4.5714,4.7628)(4.5952,4.7666)(4.6190,4.7300)(4.6429,4.8479)(4.6667,4.5297)(4.6905,4.5792)(4.7143,4.6553)(4.7381,4.5263)(4.7619,4.4770)(4.7857,4.5859)(4.8095,4.4673)(4.8333,4.4703)(4.8571,4.2515)(4.8810,4.1640)(4.9048,4.0685)(4.9286,4.1088)(4.9524,3.7592)(4.9762,3.6062)(5.0000,3.6852)(5.0238,3.9347)(5.0476,3.9860)(5.0714,4.0841)(5.0952,4.0412)(5.1190,4.1088)(5.1429,4.0923)(5.1667,3.8504)(5.1905,3.7780)(5.2143,3.8414)(5.2381,3.6498)(5.2619,3.5009)(5.2857,3.3421)(5.3095,3.4952)(5.3333,3.5419)(5.3571,3.7328)(5.3810,3.5781)(5.4048,3.4573)(5.4286,3.6697)(5.4524,3.7009)(5.4762,3.5525)(5.5000,3.5452)(5.5238,3.6425)(5.5476,3.5464)(5.5714,3.4543)(5.5952,3.3892)(5.6190,3.3989)(5.6429,3.6589)(5.6667,3.7708)(5.6905,3.8709)(5.7143,3.6458)(5.7381,3.5346)(5.7619,3.6508)(5.7857,3.7368)(5.8095,3.7751)(5.8333,3.7015)(5.8571,3.4783)(5.8810,3.2078)(5.9048,3.1318)(5.9286,3.1130)(5.9524,3.0428)(5.9762,2.9850)};
+\addplot[muted,very thin,opacity=.75,forget plot] coordinates {(0.0000,2.0000)(0.0238,2.1253)(0.0476,2.2255)(0.0714,2.2670)(0.0952,2.2450)(0.1190,2.2481)(0.1429,2.2372)(0.1667,2.3767)(0.1905,2.6053)(0.2143,2.6748)(0.2381,2.5989)(0.2619,3.0671)(0.2857,3.0237)(0.3095,2.9471)(0.3333,3.0181)(0.3571,3.0250)(0.3810,3.1478)(0.4048,3.1229)(0.4286,3.1509)(0.4524,3.2957)(0.4762,3.2253)(0.5000,3.3595)(0.5238,3.3816)(0.5476,3.5601)(0.5714,3.6064)(0.5952,3.7672)(0.6190,3.8810)(0.6429,3.8144)(0.6667,4.0449)(0.6905,4.2883)(0.7143,4.2323)(0.7381,4.5763)(0.7619,4.8370)(0.7857,5.0697)(0.8095,4.8112)(0.8333,4.8307)(0.8571,4.8249)(0.8810,4.5284)(0.9048,4.3919)(0.9286,4.6458)(0.9524,4.4912)(0.9762,4.5314)(1.0000,4.5209)(1.0238,4.5688)(1.0476,4.5052)(1.0714,4.5086)(1.0952,4.5688)(1.1190,4.2973)(1.1429,4.1913)(1.1667,4.1938)(1.1905,4.1790)(1.2143,4.2460)(1.2381,4.0265)(1.2619,4.0056)(1.2857,4.1024)(1.3095,4.2502)(1.3333,4.1850)(1.3571,4.3970)(1.3810,4.2582)(1.4048,4.5509)(1.4286,4.5499)(1.4524,4.6725)(1.4762,4.7067)(1.5000,4.3874)(1.5238,4.1603)(1.5476,4.2039)(1.5714,4.3139)(1.5952,4.1946)(1.6190,4.1227)(1.6429,4.2505)(1.6667,4.2347)(1.6905,4.1691)(1.7143,4.1571)(1.7381,4.0290)(1.7619,4.1771)(1.7857,4.4425)(1.8095,4.3328)(1.8333,4.4025)(1.8571,4.0353)(1.8810,4.1275)(1.9048,4.1010)(1.9286,4.0571)(1.9524,3.8948)(1.9762,3.8682)(2.0000,3.8429)(2.0238,3.7864)(2.0476,3.7089)(2.0714,3.7337)(2.0952,3.4908)(2.1190,3.4027)(2.1429,3.3452)(2.1667,3.3832)(2.1905,3.4949)(2.2143,3.5470)(2.2381,3.5397)(2.2619,3.5888)(2.2857,3.7312)(2.3095,3.7411)(2.3333,3.4583)(2.3571,3.3696)(2.3810,3.0804)(2.4048,3.2130)(2.4286,3.1347)(2.4524,3.1701)(2.4762,3.2690)(2.5000,3.1793)(2.5238,3.2587)(2.5476,3.4225)(2.5714,3.5106)(2.5952,3.8090)(2.6190,3.5735)(2.6429,3.6764)(2.6667,3.6729)(2.6905,3.7018)(2.7143,3.6798)(2.7381,3.8379)(2.7619,4.2407)(2.7857,4.2270)(2.8095,4.1246)(2.8333,3.9475)(2.8571,3.8478)(2.8810,3.9621)(2.9048,3.8318)(2.9286,3.5473)(2.9524,3.6352)(2.9762,3.5252)(3.0000,3.4022)(3.0238,3.4318)(3.0476,3.2223)(3.0714,3.4138)(3.0952,3.5145)(3.1190,3.4859)(3.1429,3.4714)(3.1667,3.5494)(3.1905,3.4087)(3.2143,3.4419)(3.2381,3.5165)(3.2619,3.8482)(3.2857,3.7883)(3.3095,3.4848)(3.3333,3.7318)(3.3571,3.6559)(3.3810,3.9062)(3.4048,3.9362)(3.4286,4.0924)(3.4524,4.0237)(3.4762,4.1577)(3.5000,4.1712)(3.5238,4.0675)(3.5476,3.9247)(3.5714,3.8450)(3.5952,3.9400)(3.6190,3.7297)(3.6429,3.7753)(3.6667,3.8859)(3.6905,3.9821)(3.7143,3.9980)(3.7381,3.7822)(3.7619,3.8046)(3.7857,3.8684)(3.8095,3.9942)(3.8333,4.0286)(3.8571,4.0707)(3.8810,4.0527)(3.9048,4.0889)(3.9286,4.0254)(3.9524,3.8364)(3.9762,3.6541)(4.0000,3.7829)(4.0238,3.7185)(4.0476,3.7129)(4.0714,3.8285)(4.0952,3.9405)(4.1190,4.0484)(4.1429,4.1217)(4.1667,4.2318)(4.1905,4.2778)(4.2143,4.0596)(4.2381,4.2473)(4.2619,4.5813)(4.2857,4.4952)(4.3095,4.7364)(4.3333,4.8904)(4.3571,4.8411)(4.3810,4.9844)(4.4048,5.2537)(4.4286,5.2649)(4.4524,5.2902)(4.4762,5.3328)(4.5000,5.3399)(4.5238,4.9578)(4.5476,4.9336)(4.5714,4.8344)(4.5952,5.0307)(4.6190,5.1727)(4.6429,5.2820)(4.6667,5.2055)(4.6905,5.1536)(4.7143,5.1647)(4.7381,4.8589)(4.7619,4.9438)(4.7857,4.8319)(4.8095,4.5472)(4.8333,4.2416)(4.8571,4.1394)(4.8810,3.8175)(4.9048,3.7072)(4.9286,3.7505)(4.9524,3.7288)(4.9762,3.7644)(5.0000,3.6146)(5.0238,3.4453)(5.0476,3.3510)(5.0714,3.2145)(5.0952,3.3313)(5.1190,3.4404)(5.1429,3.3706)(5.1667,3.6070)(5.1905,3.5700)(5.2143,3.5727)(5.2381,3.3736)(5.2619,3.1910)(5.2857,3.2063)(5.3095,3.3955)(5.3333,3.3901)(5.3571,3.2389)(5.3810,3.1045)(5.4048,3.2659)(5.4286,3.4769)(5.4524,3.3490)(5.4762,3.2774)(5.5000,3.2640)(5.5238,3.2443)(5.5476,3.0773)(5.5714,3.1272)(5.5952,3.0643)(5.6190,3.2822)(5.6429,3.4324)(5.6667,3.6487)(5.6905,3.6021)(5.7143,3.3508)(5.7381,3.4279)(5.7619,3.3680)(5.7857,3.0784)(5.8095,3.1322)(5.8333,2.9457)(5.8571,2.9901)(5.8810,3.0148)(5.9048,2.8859)(5.9286,3.1386)(5.9524,3.2030)(5.9762,3.0585)};
+\addplot[muted,very thin,opacity=.75,forget plot] coordinates {(0.0000,2.0000)(0.0238,1.8741)(0.0476,1.7509)(0.0714,1.9422)(0.0952,1.7866)(0.1190,1.8958)(0.1429,2.1162)(0.1667,1.9586)(0.1905,1.9666)(0.2143,2.0756)(0.2381,1.8431)(0.2619,1.6113)(0.2857,1.4356)(0.3095,1.6343)(0.3333,1.7159)(0.3571,1.8976)(0.3810,1.8733)(0.4048,1.6005)(0.4286,1.4847)(0.4524,1.5676)(0.4762,1.6157)(0.5000,1.9461)(0.5238,1.8293)(0.5476,1.7733)(0.5714,1.7650)(0.5952,1.8519)(0.6190,1.9315)(0.6429,2.1611)(0.6667,2.1908)(0.6905,1.7938)(0.7143,1.7232)(0.7381,1.6673)(0.7619,1.4276)(0.7857,1.3807)(0.8095,1.1804)(0.8333,1.1003)(0.8571,1.2024)(0.8810,1.1151)(0.9048,1.2245)(0.9286,1.2798)(0.9524,1.4324)(0.9762,1.3341)(1.0000,1.6438)(1.0238,1.8968)(1.0476,1.8781)(1.0714,2.1612)(1.0952,2.2708)(1.1190,2.1337)(1.1429,2.0967)(1.1667,2.0391)(1.1905,2.0620)(1.2143,2.1051)(1.2381,1.8910)(1.2619,2.1580)(1.2857,2.4468)(1.3095,2.2314)(1.3333,2.4708)(1.3571,2.5864)(1.3810,2.7593)(1.4048,2.9984)(1.4286,3.1023)(1.4524,2.9420)(1.4762,3.0413)(1.5000,3.1344)(1.5238,3.2155)(1.5476,3.3277)(1.5714,3.2365)(1.5952,3.1919)(1.6190,3.1565)(1.6429,2.9385)(1.6667,3.0186)(1.6905,2.7661)(1.7143,2.8453)(1.7381,2.8091)(1.7619,2.9197)(1.7857,3.1090)(1.8095,3.0673)(1.8333,3.1442)(1.8571,3.2029)(1.8810,3.2195)(1.9048,3.1986)(1.9286,3.0135)(1.9524,3.0242)(1.9762,3.0751)(2.0000,3.3176)(2.0238,3.5252)(2.0476,3.7351)(2.0714,3.7525)(2.0952,3.8410)(2.1190,3.8556)(2.1429,3.7466)(2.1667,3.9523)(2.1905,4.0463)(2.2143,3.9502)(2.2381,3.7254)(2.2619,3.7735)(2.2857,4.0422)(2.3095,4.0186)(2.3333,4.0005)(2.3571,3.6409)(2.3810,3.7597)(2.4048,3.8886)(2.4286,3.4519)(2.4524,3.2972)(2.4762,3.3858)(2.5000,3.6219)(2.5238,3.4665)(2.5476,3.7477)(2.5714,3.8900)(2.5952,3.8654)(2.6190,3.9404)(2.6429,3.8661)(2.6667,3.9358)(2.6905,4.0456)(2.7143,4.1451)(2.7381,4.3669)(2.7619,4.4219)(2.7857,4.2842)(2.8095,4.2357)(2.8333,4.0575)(2.8571,3.9846)(2.8810,3.8709)(2.9048,3.7749)(2.9286,3.9563)(2.9524,3.9904)(2.9762,4.1530)(3.0000,4.3961)(3.0238,4.2887)(3.0476,4.6600)(3.0714,4.7232)(3.0952,4.7906)(3.1190,4.5048)(3.1429,4.2475)(3.1667,4.1883)(3.1905,3.8028)(3.2143,3.8117)(3.2381,3.9364)(3.2619,3.8966)(3.2857,3.8310)(3.3095,3.7918)(3.3333,3.6476)(3.3571,3.6704)(3.3810,3.8979)(3.4048,3.6253)(3.4286,3.7803)(3.4524,3.7775)(3.4762,4.0594)(3.5000,3.7681)(3.5238,3.9440)(3.5476,4.0114)(3.5714,3.8193)(3.5952,3.7280)(3.6190,3.5169)(3.6429,3.4340)(3.6667,3.3701)(3.6905,3.2775)(3.7143,3.2172)(3.7381,3.0225)(3.7619,3.0891)(3.7857,3.4055)(3.8095,3.3871)(3.8333,3.2951)(3.8571,3.4765)(3.8810,3.3456)(3.9048,3.4474)(3.9286,3.4579)(3.9524,3.6385)(3.9762,3.6944)(4.0000,3.7620)(4.0238,3.7946)(4.0476,3.9084)(4.0714,3.8736)(4.0952,3.9675)(4.1190,3.9531)(4.1429,3.8945)(4.1667,3.6981)(4.1905,3.7399)(4.2143,3.8133)(4.2381,3.7960)(4.2619,3.6397)(4.2857,3.3093)(4.3095,3.3146)(4.3333,3.1909)(4.3571,3.5168)(4.3810,3.7674)(4.4048,3.5500)(4.4286,3.6761)(4.4524,3.4172)(4.4762,3.4074)(4.5000,3.4129)(4.5238,3.3967)(4.5476,3.4832)(4.5714,3.3192)(4.5952,3.1342)(4.6190,2.8045)(4.6429,2.9376)(4.6667,3.1051)(4.6905,3.0712)(4.7143,3.0553)(4.7381,3.4522)(4.7619,3.8762)(4.7857,4.0355)(4.8095,4.0293)(4.8333,4.2470)(4.8571,4.5032)(4.8810,4.3675)(4.9048,4.3912)(4.9286,4.0373)(4.9524,4.5273)(4.9762,4.3576)(5.0000,4.4166)(5.0238,4.3284)(5.0476,4.4514)(5.0714,4.4696)(5.0952,4.4843)(5.1190,4.3846)(5.1429,4.2151)(5.1667,4.0727)(5.1905,4.2766)(5.2143,4.4849)(5.2381,4.2304)(5.2619,3.8926)(5.2857,3.9569)(5.3095,3.7919)(5.3333,3.8087)(5.3571,3.9023)(5.3810,3.8204)(5.4048,4.0764)(5.4286,4.0877)(5.4524,4.1149)(5.4762,4.2505)(5.5000,4.0937)(5.5238,4.2512)(5.5476,4.2378)(5.5714,4.3517)(5.5952,4.3767)(5.6190,4.5971)(5.6429,4.5935)(5.6667,4.5563)(5.6905,4.2091)(5.7143,4.2688)(5.7381,4.1112)(5.7619,4.0885)(5.7857,3.9302)(5.8095,4.0044)(5.8333,4.1555)(5.8571,4.0684)(5.8810,4.1905)(5.9048,4.4490)(5.9286,4.6978)(5.9524,4.4781)(5.9762,4.6018)};
+\addplot[muted,very thin,opacity=.75,forget plot] coordinates {(0.0000,2.0000)(0.0238,2.0250)(0.0476,2.1902)(0.0714,2.0761)(0.0952,2.2663)(0.1190,2.2791)(0.1429,2.2581)(0.1667,2.3185)(0.1905,2.3219)(0.2143,2.5227)(0.2381,2.4077)(0.2619,2.5613)(0.2857,2.6610)(0.3095,2.4540)(0.3333,2.4698)(0.3571,2.5452)(0.3810,2.6822)(0.4048,2.4214)(0.4286,2.6223)(0.4524,2.6950)(0.4762,2.7188)(0.5000,2.8519)(0.5238,2.8257)(0.5476,2.7108)(0.5714,2.3281)(0.5952,2.1774)(0.6190,2.2519)(0.6429,2.2365)(0.6667,2.2646)(0.6905,2.1181)(0.7143,2.1392)(0.7381,2.0706)(0.7619,1.8380)(0.7857,1.4881)(0.8095,1.7424)(0.8333,1.5158)(0.8571,1.7628)(0.8810,1.7454)(0.9048,1.4407)(0.9286,1.7859)(0.9524,1.8201)(0.9762,1.7046)(1.0000,1.6056)(1.0238,1.4990)(1.0476,1.4534)(1.0714,1.5467)(1.0952,1.5551)(1.1190,1.6674)(1.1429,1.5177)(1.1667,1.3642)(1.1905,1.7118)(1.2143,1.6893)(1.2381,1.6649)(1.2619,1.7879)(1.2857,1.7341)(1.3095,1.5898)(1.3333,1.3057)(1.3571,1.3476)(1.3810,1.2841)(1.4048,1.1436)(1.4286,1.2977)(1.4524,1.3994)(1.4762,1.4069)(1.5000,1.2721)(1.5238,1.2551)(1.5476,1.5425)(1.5714,1.6631)(1.5952,1.7339)(1.6190,1.6972)(1.6429,1.7171)(1.6667,1.6878)(1.6905,1.6079)(1.7143,1.7194)(1.7381,1.8756)(1.7619,2.0203)(1.7857,1.9814)(1.8095,2.1118)(1.8333,2.1644)(1.8571,2.1354)(1.8810,2.2001)(1.9048,2.1753)(1.9286,2.0825)(1.9524,2.0823)(1.9762,2.1061)(2.0000,2.0457)(2.0238,1.9497)(2.0476,1.7447)(2.0714,1.8159)(2.0952,1.6773)(2.1190,1.6997)(2.1429,1.6738)(2.1667,1.9026)(2.1905,2.1061)(2.2143,2.1099)(2.2381,2.2633)(2.2619,2.3208)(2.2857,2.2438)(2.3095,2.4304)(2.3333,2.2044)(2.3571,1.9826)(2.3810,1.8301)(2.4048,2.0943)(2.4286,2.0477)(2.4524,2.0000)(2.4762,2.0835)(2.5000,2.0503)(2.5238,1.8835)(2.5476,2.0106)(2.5714,1.8789)(2.5952,2.3169)(2.6190,2.4936)(2.6429,2.3412)(2.6667,2.3108)(2.6905,2.1065)(2.7143,2.2013)(2.7381,1.9505)(2.7619,1.7933)(2.7857,1.8943)(2.8095,1.9309)(2.8333,2.1107)(2.8571,2.1739)(2.8810,2.0950)(2.9048,2.1938)(2.9286,2.2388)(2.9524,2.1528)(2.9762,1.9193)(3.0000,2.1950)(3.0238,2.2578)(3.0476,2.2850)(3.0714,2.1279)(3.0952,2.2369)(3.1190,2.2035)(3.1429,2.2808)(3.1667,2.2420)(3.1905,2.4156)(3.2143,2.2630)(3.2381,2.3228)(3.2619,2.2753)(3.2857,2.2453)(3.3095,2.3617)(3.3333,2.3523)(3.3571,2.3721)(3.3810,2.5704)(3.4048,2.2433)(3.4286,2.2461)(3.4524,2.0879)(3.4762,2.1263)(3.5000,2.4151)(3.5238,2.3927)(3.5476,2.2399)(3.5714,2.2437)(3.5952,2.1435)(3.6190,2.1035)(3.6429,2.1529)(3.6667,2.3687)(3.6905,2.1886)(3.7143,2.3536)(3.7381,2.5181)(3.7619,2.5010)(3.7857,2.6517)(3.8095,2.2893)(3.8333,2.2151)(3.8571,2.0015)(3.8810,2.2848)(3.9048,2.2462)(3.9286,2.3914)(3.9524,2.4698)(3.9762,2.4914)(4.0000,2.4173)(4.0238,2.5125)(4.0476,2.6252)(4.0714,2.5016)(4.0952,2.4110)(4.1190,2.0388)(4.1429,2.4059)(4.1667,2.5001)(4.1905,2.4441)(4.2143,2.4594)(4.2381,2.6074)(4.2619,2.5389)(4.2857,2.5756)(4.3095,2.5622)(4.3333,2.6309)(4.3571,2.7227)(4.3810,2.6904)(4.4048,2.5984)(4.4286,2.5340)(4.4524,2.6232)(4.4762,2.4911)(4.5000,2.3971)(4.5238,2.2559)(4.5476,2.1643)(4.5714,2.2781)(4.5952,2.0134)(4.6190,1.8070)(4.6429,1.7234)(4.6667,1.7911)(4.6905,1.7033)(4.7143,1.6897)(4.7381,1.5747)(4.7619,1.6465)(4.7857,1.4997)(4.8095,1.3243)(4.8333,1.0729)(4.8571,1.1468)(4.8810,1.2836)(4.9048,1.4257)(4.9286,1.2497)(4.9524,1.3215)(4.9762,1.4235)(5.0000,1.3198)(5.0238,1.4785)(5.0476,1.2598)(5.0714,1.4191)(5.0952,1.5278)(5.1190,1.6139)(5.1429,1.4239)(5.1667,1.2799)(5.1905,1.2585)(5.2143,1.1529)(5.2381,1.0789)(5.2619,0.9807)(5.2857,0.7465)(5.3095,0.8829)(5.3333,0.9999)(5.3571,0.9383)(5.3810,0.7904)(5.4048,0.7562)(5.4286,0.6060)(5.4524,0.8143)(5.4762,1.0517)(5.5000,0.9702)(5.5238,1.1836)(5.5476,1.2647)(5.5714,1.2216)(5.5952,1.4419)(5.6190,1.4814)(5.6429,1.4088)(5.6667,1.2629)(5.6905,1.3758)(5.7143,1.3245)(5.7381,1.4918)(5.7619,1.6425)(5.7857,1.6734)(5.8095,1.7559)(5.8333,1.8535)(5.8571,1.7166)(5.8810,1.7592)(5.9048,1.6345)(5.9286,1.7037)(5.9524,1.6877)(5.9762,1.7083)};
+\addplot[navy,thick] coordinates {(0.0000,2.0000)(0.0238,2.0237)(0.0476,2.0471)(0.0714,2.0702)(0.0952,2.0930)(0.1190,2.1156)(0.1429,2.1379)(0.1667,2.1599)(0.1905,2.1817)(0.2143,2.2032)(0.2381,2.2245)(0.2619,2.2455)(0.2857,2.2662)(0.3095,2.2868)(0.3333,2.3070)(0.3571,2.3271)(0.3810,2.3469)(0.4048,2.3664)(0.4286,2.3858)(0.4524,2.4049)(0.4762,2.4237)(0.5000,2.4424)(0.5238,2.4608)(0.5476,2.4790)(0.5714,2.4970)(0.5952,2.5148)(0.6190,2.5324)(0.6429,2.5498)(0.6667,2.5669)(0.6905,2.5839)(0.7143,2.6007)(0.7381,2.6172)(0.7619,2.6336)(0.7857,2.6497)(0.8095,2.6657)(0.8333,2.6815)(0.8571,2.6971)(0.8810,2.7125)(0.9048,2.7278)(0.9286,2.7428)(0.9524,2.7577)(0.9762,2.7724)(1.0000,2.7869)(1.0238,2.8013)(1.0476,2.8155)(1.0714,2.8295)(1.0952,2.8433)(1.1190,2.8570)(1.1429,2.8706)(1.1667,2.8839)(1.1905,2.8971)(1.2143,2.9102)(1.2381,2.9231)(1.2619,2.9358)(1.2857,2.9484)(1.3095,2.9609)(1.3333,2.9732)(1.3571,2.9853)(1.3810,2.9973)(1.4048,3.0092)(1.4286,3.0209)(1.4524,3.0325)(1.4762,3.0440)(1.5000,3.0553)(1.5238,3.0664)(1.5476,3.0775)(1.5714,3.0884)(1.5952,3.0992)(1.6190,3.1099)(1.6429,3.1204)(1.6667,3.1308)(1.6905,3.1411)(1.7143,3.1513)(1.7381,3.1613)(1.7619,3.1712)(1.7857,3.1810)(1.8095,3.1907)(1.8333,3.2003)(1.8571,3.2098)(1.8810,3.2191)(1.9048,3.2284)(1.9286,3.2375)(1.9524,3.2465)(1.9762,3.2554)(2.0000,3.2642)(2.0238,3.2729)(2.0476,3.2816)(2.0714,3.2901)(2.0952,3.2985)(2.1190,3.3068)(2.1429,3.3150)(2.1667,3.3231)(2.1905,3.3311)(2.2143,3.3390)(2.2381,3.3468)(2.2619,3.3545)(2.2857,3.3622)(2.3095,3.3697)(2.3333,3.3772)(2.3571,3.3846)(2.3810,3.3918)(2.4048,3.3990)(2.4286,3.4062)(2.4524,3.4132)(2.4762,3.4201)(2.5000,3.4270)(2.5238,3.4338)(2.5476,3.4405)(2.5714,3.4471)(2.5952,3.4536)(2.6190,3.4601)(2.6429,3.4665)(2.6667,3.4728)(2.6905,3.4790)(2.7143,3.4852)(2.7381,3.4913)(2.7619,3.4973)(2.7857,3.5033)(2.8095,3.5091)(2.8333,3.5150)(2.8571,3.5207)(2.8810,3.5264)(2.9048,3.5320)(2.9286,3.5375)(2.9524,3.5430)(2.9762,3.5484)(3.0000,3.5537)(3.0238,3.5590)(3.0476,3.5642)(3.0714,3.5694)(3.0952,3.5745)(3.1190,3.5795)(3.1429,3.5845)(3.1667,3.5894)(3.1905,3.5943)(3.2143,3.5991)(3.2381,3.6038)(3.2619,3.6085)(3.2857,3.6131)(3.3095,3.6177)(3.3333,3.6222)(3.3571,3.6267)(3.3810,3.6311)(3.4048,3.6355)(3.4286,3.6398)(3.4524,3.6441)(3.4762,3.6483)(3.5000,3.6525)(3.5238,3.6566)(3.5476,3.6606)(3.5714,3.6646)(3.5952,3.6686)(3.6190,3.6725)(3.6429,3.6764)(3.6667,3.6802)(3.6905,3.6840)(3.7143,3.6878)(3.7381,3.6915)(3.7619,3.6951)(3.7857,3.6987)(3.8095,3.7023)(3.8333,3.7058)(3.8571,3.7093)(3.8810,3.7127)(3.9048,3.7161)(3.9286,3.7195)(3.9524,3.7228)(3.9762,3.7261)(4.0000,3.7293)(4.0238,3.7325)(4.0476,3.7357)(4.0714,3.7388)(4.0952,3.7419)(4.1190,3.7450)(4.1429,3.7480)(4.1667,3.7510)(4.1905,3.7539)(4.2143,3.7568)(4.2381,3.7597)(4.2619,3.7626)(4.2857,3.7654)(4.3095,3.7681)(4.3333,3.7709)(4.3571,3.7736)(4.3810,3.7763)(4.4048,3.7789)(4.4286,3.7815)(4.4524,3.7841)(4.4762,3.7867)(4.5000,3.7892)(4.5238,3.7917)(4.5476,3.7942)(4.5714,3.7966)(4.5952,3.7990)(4.6190,3.8014)(4.6429,3.8037)(4.6667,3.8061)(4.6905,3.8084)(4.7143,3.8106)(4.7381,3.8129)(4.7619,3.8151)(4.7857,3.8173)(4.8095,3.8194)(4.8333,3.8216)(4.8571,3.8237)(4.8810,3.8258)(4.9048,3.8278)(4.9286,3.8299)(4.9524,3.8319)(4.9762,3.8339)(5.0000,3.8358)(5.0238,3.8378)(5.0476,3.8397)(5.0714,3.8416)(5.0952,3.8435)(5.1190,3.8453)(5.1429,3.8471)(5.1667,3.8490)(5.1905,3.8507)(5.2143,3.8525)(5.2381,3.8543)(5.2619,3.8560)(5.2857,3.8577)(5.3095,3.8594)(5.3333,3.8610)(5.3571,3.8627)(5.3810,3.8643)(5.4048,3.8659)(5.4286,3.8675)(5.4524,3.8691)(5.4762,3.8706)(5.5000,3.8721)(5.5238,3.8737)(5.5476,3.8752)(5.5714,3.8766)(5.5952,3.8781)(5.6190,3.8795)(5.6429,3.8810)(5.6667,3.8824)(5.6905,3.8838)(5.7143,3.8851)(5.7381,3.8865)(5.7619,3.8878)(5.7857,3.8892)(5.8095,3.8905)(5.8333,3.8918)(5.8571,3.8931)(5.8810,3.8943)(5.9048,3.8956)(5.9286,3.8968)(5.9524,3.8980)(5.9762,3.8992)};\addlegendentry{$\E_0[r_t]=b+(r_0-b)e^{-at}$}
+\addplot[teal,thick,dashed] coordinates {(0.0000,2.0000)(0.0238,2.3304)(0.0476,2.4783)(0.0714,2.5953)(0.0952,2.6958)(0.1190,2.7856)(0.1429,2.8676)(0.1667,2.9435)(0.1905,3.0146)(0.2143,3.0816)(0.2381,3.1451)(0.2619,3.2055)(0.2857,3.2633)(0.3095,3.3187)(0.3333,3.3719)(0.3571,3.4231)(0.3810,3.4726)(0.4048,3.5203)(0.4286,3.5665)(0.4524,3.6113)(0.4762,3.6548)(0.5000,3.6969)(0.5238,3.7379)(0.5476,3.7778)(0.5714,3.8166)(0.5952,3.8543)(0.6190,3.8911)(0.6429,3.9270)(0.6667,3.9620)(0.6905,3.9962)(0.7143,4.0296)(0.7381,4.0622)(0.7619,4.0940)(0.7857,4.1252)(0.8095,4.1556)(0.8333,4.1854)(0.8571,4.2145)(0.8810,4.2430)(0.9048,4.2710)(0.9286,4.2983)(0.9524,4.3251)(0.9762,4.3513)(1.0000,4.3771)(1.0238,4.4023)(1.0476,4.4270)(1.0714,4.4512)(1.0952,4.4750)(1.1190,4.4983)(1.1429,4.5211)(1.1667,4.5436)(1.1905,4.5656)(1.2143,4.5872)(1.2381,4.6084)(1.2619,4.6292)(1.2857,4.6497)(1.3095,4.6697)(1.3333,4.6894)(1.3571,4.7088)(1.3810,4.7278)(1.4048,4.7465)(1.4286,4.7649)(1.4524,4.7829)(1.4762,4.8006)(1.5000,4.8181)(1.5238,4.8352)(1.5476,4.8520)(1.5714,4.8686)(1.5952,4.8849)(1.6190,4.9009)(1.6429,4.9166)(1.6667,4.9321)(1.6905,4.9473)(1.7143,4.9622)(1.7381,4.9769)(1.7619,4.9914)(1.7857,5.0057)(1.8095,5.0197)(1.8333,5.0335)(1.8571,5.0470)(1.8810,5.0604)(1.9048,5.0735)(1.9286,5.0864)(1.9524,5.0991)(1.9762,5.1117)(2.0000,5.1240)(2.0238,5.1361)(2.0476,5.1481)(2.0714,5.1598)(2.0952,5.1714)(2.1190,5.1828)(2.1429,5.1940)(2.1667,5.2050)(2.1905,5.2159)(2.2143,5.2266)(2.2381,5.2372)(2.2619,5.2475)(2.2857,5.2578)(2.3095,5.2678)(2.3333,5.2777)(2.3571,5.2875)(2.3810,5.2971)(2.4048,5.3066)(2.4286,5.3160)(2.4524,5.3252)(2.4762,5.3342)(2.5000,5.3431)(2.5238,5.3519)(2.5476,5.3606)(2.5714,5.3691)(2.5952,5.3776)(2.6190,5.3859)(2.6429,5.3940)(2.6667,5.4021)(2.6905,5.4100)(2.7143,5.4178)(2.7381,5.4255)(2.7619,5.4331)(2.7857,5.4406)(2.8095,5.4480)(2.8333,5.4553)(2.8571,5.4624)(2.8810,5.4695)(2.9048,5.4764)(2.9286,5.4833)(2.9524,5.4901)(2.9762,5.4967)(3.0000,5.5033)(3.0238,5.5098)(3.0476,5.5162)(3.0714,5.5225)(3.0952,5.5287)(3.1190,5.5348)(3.1429,5.5409)(3.1667,5.5468)(3.1905,5.5527)(3.2143,5.5585)(3.2381,5.5642)(3.2619,5.5698)(3.2857,5.5754)(3.3095,5.5809)(3.3333,5.5863)(3.3571,5.5916)(3.3810,5.5968)(3.4048,5.6020)(3.4286,5.6071)(3.4524,5.6122)(3.4762,5.6171)(3.5000,5.6220)(3.5238,5.6269)(3.5476,5.6316)(3.5714,5.6363)(3.5952,5.6410)(3.6190,5.6455)(3.6429,5.6501)(3.6667,5.6545)(3.6905,5.6589)(3.7143,5.6632)(3.7381,5.6675)(3.7619,5.6717)(3.7857,5.6759)(3.8095,5.6800)(3.8333,5.6841)(3.8571,5.6880)(3.8810,5.6920)(3.9048,5.6959)(3.9286,5.6997)(3.9524,5.7035)(3.9762,5.7072)(4.0000,5.7109)(4.0238,5.7146)(4.0476,5.7182)(4.0714,5.7217)(4.0952,5.7252)(4.1190,5.7286)(4.1429,5.7320)(4.1667,5.7354)(4.1905,5.7387)(4.2143,5.7420)(4.2381,5.7452)(4.2619,5.7484)(4.2857,5.7516)(4.3095,5.7547)(4.3333,5.7577)(4.3571,5.7607)(4.3810,5.7637)(4.4048,5.7667)(4.4286,5.7696)(4.4524,5.7724)(4.4762,5.7753)(4.5000,5.7781)(4.5238,5.7808)(4.5476,5.7835)(4.5714,5.7862)(4.5952,5.7889)(4.6190,5.7915)(4.6429,5.7941)(4.6667,5.7966)(4.6905,5.7991)(4.7143,5.8016)(4.7381,5.8041)(4.7619,5.8065)(4.7857,5.8089)(4.8095,5.8113)(4.8333,5.8136)(4.8571,5.8159)(4.8810,5.8182)(4.9048,5.8204)(4.9286,5.8226)(4.9524,5.8248)(4.9762,5.8270)(5.0000,5.8291)(5.0238,5.8312)(5.0476,5.8333)(5.0714,5.8353)(5.0952,5.8373)(5.1190,5.8393)(5.1429,5.8413)(5.1667,5.8432)(5.1905,5.8452)(5.2143,5.8471)(5.2381,5.8489)(5.2619,5.8508)(5.2857,5.8526)(5.3095,5.8544)(5.3333,5.8562)(5.3571,5.8580)(5.3810,5.8597)(5.4048,5.8614)(5.4286,5.8631)(5.4524,5.8648)(5.4762,5.8664)(5.5000,5.8681)(5.5238,5.8697)(5.5476,5.8713)(5.5714,5.8728)(5.5952,5.8744)(5.6190,5.8759)(5.6429,5.8774)(5.6667,5.8789)(5.6905,5.8804)(5.7143,5.8818)(5.7381,5.8833)(5.7619,5.8847)(5.7857,5.8861)(5.8095,5.8875)(5.8333,5.8888)(5.8571,5.8902)(5.8810,5.8915)(5.9048,5.8928)(5.9286,5.8941)(5.9524,5.8954)(5.9762,5.8967)};\addlegendentry{$\pm2$ standard deviations}
+\addplot[teal,thick,dashed,forget plot] coordinates {(0.0000,2.0000)(0.0238,1.7169)(0.0476,1.6158)(0.0714,1.5451)(0.0952,1.4902)(0.1190,1.4455)(0.1429,1.4082)(0.1667,1.3763)(0.1905,1.3488)(0.2143,1.3248)(0.2381,1.3039)(0.2619,1.2854)(0.2857,1.2692)(0.3095,1.2549)(0.3333,1.2422)(0.3571,1.2310)(0.3810,1.2212)(0.4048,1.2125)(0.4286,1.2050)(0.4524,1.1984)(0.4762,1.1927)(0.5000,1.1879)(0.5238,1.1837)(0.5476,1.1803)(0.5714,1.1775)(0.5952,1.1753)(0.6190,1.1737)(0.6429,1.1725)(0.6667,1.1718)(0.6905,1.1716)(0.7143,1.1717)(0.7381,1.1723)(0.7619,1.1731)(0.7857,1.1743)(0.8095,1.1759)(0.8333,1.1777)(0.8571,1.1797)(0.8810,1.1820)(0.9048,1.1846)(0.9286,1.1873)(0.9524,1.1903)(0.9762,1.1935)(1.0000,1.1968)(1.0238,1.2003)(1.0476,1.2040)(1.0714,1.2078)(1.0952,1.2117)(1.1190,1.2158)(1.1429,1.2200)(1.1667,1.2243)(1.1905,1.2287)(1.2143,1.2332)(1.2381,1.2378)(1.2619,1.2424)(1.2857,1.2472)(1.3095,1.2520)(1.3333,1.2569)(1.3571,1.2618)(1.3810,1.2668)(1.4048,1.2719)(1.4286,1.2770)(1.4524,1.2821)(1.4762,1.2873)(1.5000,1.2925)(1.5238,1.2977)(1.5476,1.3030)(1.5714,1.3082)(1.5952,1.3135)(1.6190,1.3189)(1.6429,1.3242)(1.6667,1.3296)(1.6905,1.3349)(1.7143,1.3403)(1.7381,1.3456)(1.7619,1.3510)(1.7857,1.3564)(1.8095,1.3618)(1.8333,1.3671)(1.8571,1.3725)(1.8810,1.3779)(1.9048,1.3832)(1.9286,1.3885)(1.9524,1.3939)(1.9762,1.3992)(2.0000,1.4045)(2.0238,1.4098)(2.0476,1.4150)(2.0714,1.4203)(2.0952,1.4255)(2.1190,1.4307)(2.1429,1.4359)(2.1667,1.4411)(2.1905,1.4463)(2.2143,1.4514)(2.2381,1.4565)(2.2619,1.4616)(2.2857,1.4666)(2.3095,1.4716)(2.3333,1.4766)(2.3571,1.4816)(2.3810,1.4866)(2.4048,1.4915)(2.4286,1.4964)(2.4524,1.5012)(2.4762,1.5060)(2.5000,1.5108)(2.5238,1.5156)(2.5476,1.5203)(2.5714,1.5250)(2.5952,1.5297)(2.6190,1.5344)(2.6429,1.5390)(2.6667,1.5435)(2.6905,1.5481)(2.7143,1.5526)(2.7381,1.5571)(2.7619,1.5615)(2.7857,1.5659)(2.8095,1.5703)(2.8333,1.5747)(2.8571,1.5790)(2.8810,1.5833)(2.9048,1.5875)(2.9286,1.5917)(2.9524,1.5959)(2.9762,1.6000)(3.0000,1.6042)(3.0238,1.6082)(3.0476,1.6123)(3.0714,1.6163)(3.0952,1.6203)(3.1190,1.6242)(3.1429,1.6281)(3.1667,1.6320)(3.1905,1.6359)(3.2143,1.6397)(3.2381,1.6435)(3.2619,1.6472)(3.2857,1.6509)(3.3095,1.6546)(3.3333,1.6582)(3.3571,1.6619)(3.3810,1.6654)(3.4048,1.6690)(3.4286,1.6725)(3.4524,1.6760)(3.4762,1.6795)(3.5000,1.6829)(3.5238,1.6863)(3.5476,1.6896)(3.5714,1.6930)(3.5952,1.6963)(3.6190,1.6995)(3.6429,1.7028)(3.6667,1.7060)(3.6905,1.7091)(3.7143,1.7123)(3.7381,1.7154)(3.7619,1.7185)(3.7857,1.7215)(3.8095,1.7246)(3.8333,1.7276)(3.8571,1.7305)(3.8810,1.7335)(3.9048,1.7364)(3.9286,1.7393)(3.9524,1.7421)(3.9762,1.7449)(4.0000,1.7477)(4.0238,1.7505)(4.0476,1.7532)(4.0714,1.7560)(4.0952,1.7586)(4.1190,1.7613)(4.1429,1.7639)(4.1667,1.7665)(4.1905,1.7691)(4.2143,1.7717)(4.2381,1.7742)(4.2619,1.7767)(4.2857,1.7792)(4.3095,1.7816)(4.3333,1.7840)(4.3571,1.7865)(4.3810,1.7888)(4.4048,1.7912)(4.4286,1.7935)(4.4524,1.7958)(4.4762,1.7981)(4.5000,1.8003)(4.5238,1.8026)(4.5476,1.8048)(4.5714,1.8070)(4.5952,1.8091)(4.6190,1.8113)(4.6429,1.8134)(4.6667,1.8155)(4.6905,1.8176)(4.7143,1.8196)(4.7381,1.8216)(4.7619,1.8236)(4.7857,1.8256)(4.8095,1.8276)(4.8333,1.8295)(4.8571,1.8315)(4.8810,1.8334)(4.9048,1.8352)(4.9286,1.8371)(4.9524,1.8390)(4.9762,1.8408)(5.0000,1.8426)(5.0238,1.8444)(5.0476,1.8461)(5.0714,1.8479)(5.0952,1.8496)(5.1190,1.8513)(5.1429,1.8530)(5.1667,1.8547)(5.1905,1.8563)(5.2143,1.8580)(5.2381,1.8596)(5.2619,1.8612)(5.2857,1.8628)(5.3095,1.8643)(5.3333,1.8659)(5.3571,1.8674)(5.3810,1.8689)(5.4048,1.8704)(5.4286,1.8719)(5.4524,1.8734)(5.4762,1.8748)(5.5000,1.8762)(5.5238,1.8777)(5.5476,1.8791)(5.5714,1.8804)(5.5952,1.8818)(5.6190,1.8832)(5.6429,1.8845)(5.6667,1.8858)(5.6905,1.8871)(5.7143,1.8884)(5.7381,1.8897)(5.7619,1.8910)(5.7857,1.8922)(5.8095,1.8935)(5.8333,1.8947)(5.8571,1.8959)(5.8810,1.8971)(5.9048,1.8983)(5.9286,1.8995)(5.9524,1.9006)(5.9762,1.9018)};
+\addplot[gold,dotted,thick] coordinates {(0,4.0)(6,4.0)};\addlegendentry{Long-run level $b$}
+\end{axis}\end{tikzpicture}\end{center}
+\textbf{Reading.} Five simulated paths with $a=0.5$, $b=4\%$, $\sigma=1\%$, $r_0=2\%$. The mean converges to $b$ with half-life $\ln2/a\simeq1.39$ years, while the standard deviation saturates at $\sigma/\sqrt{2a}$: the distribution stops widening, which is exactly what mean reversion means. The envelope crosses zero, which is the model's known limitation: the law is Gaussian and nothing prevents negative rates.
+
+\Needspace{6\baselineskip}\section{CIR: positive rates and Riccati equations}
+The Cox--Ingersoll--Ross model replaces constant volatility with volatility proportional to the square root of the rate. This reduces noise near zero. For positive initial rate and parameters the process is nonnegative; Feller condition $2ab\geq\sigma^2$ makes zero inaccessible. If it fails, zero can be reached without the process becoming negative.
+
+\[
+dr_t=a(b-r_t)dt+\sigma\sqrt{r_t}dW_t^Q.
+\]
+\subsection{PDE and affine form}
+\[
+\partial_tP+a(b-r)\partial_rP+\tfrac12\sigma^2r\partial_{rr}P-rP=0,\quad P(T,T)=1.
+\]
+Insert $P=A(\tau)e^{-B(\tau)r}$, with $\tau=T-t$. Divide by P and match the constant and linear-in-r terms. This gives two ODEs with initial conditions $A(0)=1,B(0)=0$.
+
+\[
+B^{\prime}=1-aB-\tfrac12\sigma^2 B^2,\qquad (\log A)^{\prime}=-abB.
+\]
+\[
+\gamma=\sqrt{a^2+2\sigma^2},\quad B=\frac{2(e^{\gamma\tau}-1)}{(\gamma+a)(e^{\gamma\tau}-1)+2\gamma}.
+\]
+\[
+A=\left[\frac{2\gamma e^{(a+\gamma)\tau/2}}{(a+\gamma)(e^{\gamma\tau}-1)+2\gamma}\right]^{2ab/\sigma^2}.
+\]
+Direct substitution verifies the ODEs and initial conditions. Example $a=.5,b=.04,\sigma=.10$: $2ab=.04>.01$, Feller holds. Naive Euler simulation can still generate negative rates; prefer exact noncentral chi-square transition or positivity-preserving schemes.
+
+Advantage: affine structure and positivity. Limits: negative rates impossible in classic CIR, restricted initial fit, limited volatility smile flexibility. A deterministic shift can fit the curve but changes positivity of the total rate.
+
+
+\subsection{Solving Riccati and simulating CIR}
+Matching PDE coefficients gives $B'=1-aB-\sigma^2B^2/2$. Factor the polynomial using roots $b_+=(-a+\gamma)/\sigma^2$, $b_-=(-a-\gamma)/\sigma^2$: $B'=-(\sigma^2/2)(B-b_+)(B-b_-)$. Separate variables and integrate using partial fractions:
+\[\log\frac{b_+-B}{B-b_-}-\log\frac{b_+}{-b_-}=-\gamma\tau.\]
+Solving for B gives the chapter's formula. Then $\log A=-ab\int_0^\tau B(u)du$; integrate the exponential fraction or verify the explicit A formula by differentiation. Long-run B tends to $2/(a+\gamma)$: relative short-rate sensitivity $-B$ does not grow indefinitely.
+\sub{Transition and moments} Set $c=\sigma^2(1-e^{-a\Delta})/(4a)$, $d=4ab/\sigma^2$, $\ell=r_te^{-a\Delta}/c$. Then $r_{t+\Delta}\sim c\chi'^2_d(\ell)$. The noncentral chi-square has mean $d+\ell$ and variance $2(d+2\ell)$, giving mean $b+(r_t-b)e^{-a\Delta}$ and variance $2c^2(d+2\ell)$. For $a=.5,b=.04,\sigma=.1,r=.02,\Delta=1$, mean .027869 and standard deviation about .0125. This law preserves non-negativity unlike raw Euler. For pricing, exact rate simulation still requires controlling integrated discount error.
+\sub{Calibration and model choice} Minimise instrument pricing residuals subject to $a,b,\sigma>0$; impose Feller only if strict positivity is required. Check parameter stability and off-calibration prices. CIR is useful for positive rates or default intensities; CIR++ fits a curve through a shift but positivity of the total process must be checked separately.
+
+
+\Needspace{7\baselineskip}\begin{center}\begin{tikzpicture}
+\begin{axis}[revision,height=5.2cm,xlabel={$t$ (years)},ylabel={Short rate (\%)},legend pos=north east]
+\addplot[gold,thick] coordinates {(0.0000,1.2000)(0.0238,1.6564)(0.0476,1.9722)(0.0714,2.4099)(0.0952,1.6768)(0.1190,-0.3238)(0.1429,-0.0356)(0.1667,0.3990)(0.1905,-0.7080)(0.2143,0.3808)(0.2381,0.2093)(0.2619,0.0819)(0.2857,0.8597)(0.3095,1.8520)(0.3333,1.8357)(0.3571,1.7954)(0.3810,2.6247)(0.4048,2.2738)(0.4286,2.0811)(0.4524,2.9199)(0.4762,3.0927)(0.5000,3.2354)(0.5238,2.2750)(0.5476,3.4730)(0.5714,2.7164)(0.5952,1.7739)(0.6190,2.6568)(0.6429,4.2845)(0.6667,4.1896)(0.6905,4.3955)(0.7143,4.2610)(0.7381,3.7714)(0.7619,2.7319)(0.7857,2.8764)(0.8095,2.6497)(0.8333,3.3516)(0.8571,3.0805)(0.8810,3.8452)(0.9048,2.0205)(0.9286,2.4125)(0.9524,1.8290)(0.9762,0.9588)(1.0000,2.5808)(1.0238,3.8203)(1.0476,4.4758)(1.0714,4.3404)(1.0952,3.7914)(1.1190,4.3925)(1.1429,4.6882)(1.1667,4.4734)(1.1905,3.4343)(1.2143,4.1415)(1.2381,3.2033)(1.2619,3.9980)(1.2857,4.0962)(1.3095,4.3204)(1.3333,5.5764)(1.3571,6.6638)(1.3810,5.2796)(1.4048,5.1424)(1.4286,6.4864)(1.4524,6.2472)(1.4762,5.9200)(1.5000,6.0166)(1.5238,6.5511)(1.5476,6.1588)(1.5714,5.7884)(1.5952,6.5437)(1.6190,6.4907)(1.6429,7.7287)(1.6667,7.2287)(1.6905,5.9083)(1.7143,6.3846)(1.7381,5.9843)(1.7619,4.6702)(1.7857,4.9517)(1.8095,5.8884)(1.8333,5.7762)(1.8571,5.9016)(1.8810,6.3459)(1.9048,6.4851)(1.9286,5.1091)(1.9524,4.8030)(1.9762,4.9759)(2.0000,4.1712)(2.0238,4.6992)(2.0476,5.3123)(2.0714,4.7391)(2.0952,4.8301)(2.1190,4.7561)(2.1429,4.9730)(2.1667,4.0339)(2.1905,4.9448)(2.2143,5.3478)(2.2381,4.9254)(2.2619,2.9645)(2.2857,3.7209)(2.3095,3.8029)(2.3333,3.3403)(2.3571,1.6212)(2.3810,2.6376)(2.4048,3.1542)(2.4286,4.5670)(2.4524,5.5162)(2.4762,4.6190)(2.5000,4.6709)(2.5238,4.2557)(2.5476,4.0737)(2.5714,4.6760)(2.5952,4.9963)(2.6190,3.2087)(2.6429,3.2953)(2.6667,3.3932)(2.6905,2.1215)(2.7143,2.4976)(2.7381,2.3548)(2.7619,3.4657)(2.7857,4.5759)(2.8095,4.6232)(2.8333,4.4076)(2.8571,5.4182)(2.8810,5.5846)(2.9048,6.4249)(2.9286,6.6064)(2.9524,5.6550)(2.9762,4.9818)(3.0000,5.0387)(3.0238,4.9944)(3.0476,4.7886)(3.0714,4.4498)(3.0952,2.6165)(3.1190,1.8873)(3.1429,1.0396)(3.1667,0.9870)(3.1905,2.0591)(3.2143,0.5019)(3.2381,0.8469)(3.2619,0.5462)(3.2857,1.1269)(3.3095,1.0182)(3.3333,2.9458)(3.3571,4.7705)(3.3810,4.1816)(3.4048,3.2330)(3.4286,3.9188)(3.4524,4.2373)(3.4762,4.9174)(3.5000,5.2375)(3.5238,4.6062)(3.5476,4.1892)(3.5714,6.1971)(3.5952,7.3334)(3.6190,6.8207)(3.6429,6.4916)(3.6667,5.3612)(3.6905,3.2477)(3.7143,3.7826)(3.7381,4.2280)(3.7619,4.9637)(3.7857,6.1027)(3.8095,7.0969)(3.8333,6.8172)(3.8571,6.2340)(3.8810,6.1718)(3.9048,5.1613)(3.9286,3.4709)(3.9524,2.6620)(3.9762,3.0533)(4.0000,3.4035)(4.0238,2.0830)(4.0476,1.3964)(4.0714,1.7186)(4.0952,2.4531)(4.1190,2.4859)(4.1429,2.4714)(4.1667,2.4808)(4.1905,2.2438)(4.2143,1.4520)(4.2381,1.9916)(4.2619,3.5287)(4.2857,3.3134)(4.3095,4.7297)(4.3333,4.1037)(4.3571,4.5122)(4.3810,4.7228)(4.4048,3.5783)(4.4286,3.4934)(4.4524,3.9979)(4.4762,4.0818)(4.5000,4.5845)(4.5238,5.8531)(4.5476,5.6764)(4.5714,4.4095)(4.5952,4.9313)(4.6190,3.9027)(4.6429,2.9633)(4.6667,3.1802)(4.6905,5.2512)(4.7143,4.4646)(4.7381,4.3014)(4.7619,3.0182)(4.7857,2.5028)(4.8095,0.8801)(4.8333,0.2392)(4.8571,0.6758)(4.8810,-0.7249)(4.9048,0.3543)(4.9286,0.3131)(4.9524,0.3000)(4.9762,0.6544)(5.0000,2.7883)(5.0238,2.7222)(5.0476,1.5700)(5.0714,1.8234)(5.0952,1.2794)(5.1190,1.2802)(5.1429,0.8265)(5.1667,-0.1141)(5.1905,-0.0393)(5.2143,0.1473)(5.2381,-0.2868)(5.2619,-0.2117)(5.2857,-0.7829)(5.3095,-2.0286)(5.3333,-2.0398)(5.3571,-2.0908)(5.3810,-2.6187)(5.4048,-2.4903)(5.4286,-1.8067)(5.4524,-1.9624)(5.4762,0.1572)(5.5000,-0.7958)(5.5238,-1.8047)(5.5476,-1.7085)(5.5714,-2.0555)(5.5952,-1.8480)(5.6190,-2.2186)(5.6429,-2.7911)(5.6667,-2.3952)(5.6905,-0.3233)(5.7143,-0.0898)(5.7381,0.1283)(5.7619,0.5331)(5.7857,0.8415)(5.8095,1.5233)(5.8333,2.0459)(5.8571,2.7263)(5.8810,2.4841)(5.9048,3.6682)(5.9286,2.0855)(5.9524,1.8314)(5.9762,2.5446)};\addlegendentry{Vasicek: constant $\sigma$}
+\addplot[teal,thick] coordinates {(0.0000,1.2000)(0.0238,1.2657)(0.0476,1.3157)(0.0714,1.3819)(0.0952,1.3113)(0.1190,1.1051)(0.1429,1.1505)(0.1667,1.2122)(0.1905,1.1060)(0.2143,1.2375)(0.2381,1.2310)(0.2619,1.2306)(0.2857,1.3321)(0.3095,1.4606)(0.3333,1.4709)(0.3571,1.4770)(0.3810,1.5898)(0.4048,1.5586)(0.4286,1.5465)(0.4524,1.6631)(0.4762,1.6947)(0.5000,1.7252)(0.5238,1.6111)(0.5476,1.7780)(0.5714,1.6893)(0.5952,1.5795)(0.6190,1.7024)(0.6429,1.9304)(0.6667,1.9279)(0.6905,1.9675)(0.7143,1.9598)(0.7381,1.9017)(0.7619,1.7710)(0.7857,1.7985)(0.8095,1.7771)(0.8333,1.8822)(0.8571,1.8545)(0.8810,1.9690)(0.9048,1.7285)(0.9286,1.7883)(0.9524,1.7198)(0.9762,1.6163)(1.0000,1.8371)(1.0238,2.0166)(1.0476,2.1185)(1.0714,2.1069)(1.0952,2.0358)(1.1190,2.1313)(1.1429,2.1825)(1.1667,2.1597)(1.1905,2.0163)(1.2143,2.1220)(1.2381,1.9947)(1.2619,2.1133)(1.2857,2.1358)(1.3095,2.1720)(1.3333,2.3682)(1.3571,2.5462)(1.3810,2.3354)(1.4048,2.3205)(1.4286,2.5354)(1.4524,2.5040)(1.4762,2.4599)(1.5000,2.4828)(1.5238,2.5746)(1.5476,2.5194)(1.5714,2.4661)(1.5952,2.5931)(1.6190,2.5920)(1.6429,2.8017)(1.6667,2.7256)(1.6905,2.5180)(1.7143,2.5976)(1.7381,2.5394)(1.7619,2.3394)(1.7857,2.3885)(1.8095,2.5413)(1.8333,2.5272)(1.8571,2.5512)(1.8810,2.6277)(1.9048,2.6562)(1.9286,2.4410)(1.9524,2.3989)(1.9762,2.4309)(2.0000,2.3123)(2.0238,2.3991)(2.0476,2.5008)(2.0714,2.4152)(2.0952,2.4336)(2.1190,2.4271)(2.1429,2.4661)(2.1667,2.3251)(2.1905,2.4709)(2.2143,2.5398)(2.2381,2.4776)(2.2619,2.1822)(2.2857,2.2992)(2.3095,2.3156)(2.3333,2.2476)(2.3571,1.9985)(2.3810,2.1481)(2.4048,2.2270)(2.4286,2.4452)(2.4524,2.5994)(2.4762,2.4604)(2.5000,2.4718)(2.5238,2.4113)(2.5476,2.3880)(2.5714,2.4835)(2.5952,2.5357)(2.6190,2.2598)(2.6429,2.2751)(2.6667,2.2934)(2.6905,2.1081)(2.7143,2.1654)(2.7381,2.1479)(2.7619,2.3176)(2.7857,2.4924)(2.8095,2.5026)(2.8333,2.4725)(2.8571,2.6359)(2.8810,2.6667)(2.9048,2.8086)(2.9286,2.8419)(2.9524,2.6873)(2.9762,2.5818)(3.0000,2.5950)(3.0238,2.5897)(3.0476,2.5598)(3.0714,2.5087)(3.0952,2.2284)(3.1190,2.1210)(3.1429,2.0008)(3.1667,1.9958)(3.1905,2.1510)(3.2143,1.9300)(3.2381,1.9817)(3.2619,1.9393)(3.2857,2.0245)(3.3095,2.0123)(3.3333,2.2963)(3.3571,2.5828)(3.3810,2.4912)(3.4048,2.3457)(3.4286,2.4541)(3.4524,2.5075)(3.4762,2.6187)(3.5000,2.6735)(3.5238,2.5733)(3.5476,2.5082)(3.5714,2.8352)(3.5952,3.0320)(3.6190,2.9466)(3.6429,2.8925)(3.6667,2.7053)(3.6905,2.3699)(3.7143,2.4556)(3.7381,2.5277)(3.7619,2.6479)(3.7857,2.8386)(3.8095,3.0116)(3.8333,2.9658)(3.8571,2.8669)(3.8810,2.8592)(3.9048,2.6923)(3.9286,2.4218)(3.9524,2.2999)(3.9762,2.3610)(4.0000,2.4181)(4.0238,2.2132)(4.0476,2.1119)(4.0714,2.1594)(4.0952,2.2699)(4.1190,2.2757)(4.1429,2.2758)(4.1667,2.2801)(4.1905,2.2458)(4.2143,2.1306)(4.2381,2.2111)(4.2619,2.4452)(4.2857,2.4136)(4.3095,2.6400)(4.3333,2.5418)(4.3571,2.6087)(4.3810,2.6455)(4.4048,2.4647)(4.4286,2.4537)(4.4524,2.5348)(4.4762,2.5504)(4.5000,2.6286)(4.5238,2.8391)(4.5476,2.8123)(4.5714,2.6047)(4.5952,2.6917)(4.6190,2.5268)(4.6429,2.3806)(4.6667,2.4150)(4.6905,2.7481)(4.7143,2.6185)(4.7381,2.5946)(4.7619,2.3929)(4.7857,2.3135)(4.8095,2.0735)(4.8333,1.9839)(4.8571,2.0480)(4.8810,1.8536)(4.9048,2.0022)(4.9286,1.9983)(4.9524,1.9983)(4.9762,2.0504)(5.0000,2.3669)(5.0238,2.3585)(5.0476,2.1857)(5.0714,2.2252)(5.0952,2.1448)(5.1190,2.1460)(5.1429,2.0814)(5.1667,1.9473)(5.1905,1.9586)(5.2143,1.9857)(5.2381,1.9253)(5.2619,1.9378)(5.2857,1.8604)(5.3095,1.6950)(5.3333,1.6952)(5.3571,1.6872)(5.3810,1.6207)(5.4048,1.6377)(5.4286,1.7260)(5.4524,1.7071)(5.4762,1.9955)(5.5000,1.8633)(5.5238,1.7298)(5.5476,1.7443)(5.5714,1.7011)(5.5952,1.7299)(5.6190,1.6827)(5.6429,1.6102)(5.6667,1.6617)(5.6905,1.9382)(5.7143,1.9688)(5.7381,2.0013)(5.7619,2.0601)(5.7857,2.1049)(5.8095,2.2060)(5.8333,2.2849)(5.8571,2.3884)(5.8810,2.3518)(5.9048,2.5378)(5.9286,2.2919)(5.9524,2.2551)(5.9762,2.3652)};\addlegendentry{CIR: diffusion $\sigma\sqrt{r_t}$}
+\addplot[purple,dashed,thick] coordinates {(0,0)(6,0)};\addlegendentry{Zero}
+\end{axis}\end{tikzpicture}\end{center}
+\textbf{Reading.} Same shocks, same $a$, $b$ and $\sigma$, one difference: CIR scales the diffusion by $\sqrt{r_t}$, so volatility vanishes as the rate approaches zero and the path is reflected upward. Vasicek, with constant volatility, goes through. Here $2ab=0.0300$ against $\sigma^2=0.0030$, so the Feller condition $2ab\ge\sigma^2$ fails and CIR can touch zero, but it cannot cross it.
+
+\Needspace{6\baselineskip}\section{Hull–White: exact initial curve fit}
+Hull–White extends Vasicek with time-dependent drift. Write $r_t=x_t+\phi(t)$, where $x_0=0$ and $dx=-axdt+\sigma dW$. The deterministic shift fits the initial curve without changing Gaussian component covariance.
+
+\[
+P(0,T)=\exp\left[-\int_0^T\phi(u)du+\frac12\sigma^2\int_0^T B(u)^2du\right].
+\]
+Take $-\partial_T\log P(0,T)$ and impose market instantaneous forward $f^m(0,T)$. The variance integral derivative equals $\sigma^2B(T)^2$. This gives the shift and, by differentiating $r=x+\phi$, total-rate drift.
+
+\[
+\phi(t)=f^m(0,t)+\frac{\sigma^2}{2a^2}(1-e^{-at})^2,\quad dr_t=[\theta(t)-ar_t]dt+\sigma dW_t.
+\]
+\[
+\theta(t)=\phi^{\prime}(t)+a\phi(t)=\partial_tf^m(0,t)+af^m(0,t)+\frac{\sigma^2}{2a}(1-e^{-2at}).
+\]
+\subsection{Zero-coupon bond option}
+For an option expiring at S on a bond maturing at T>S, the ratio $P(t,T)/P(t,S)$ is lognormal under S measure in the Gaussian model. Ratio volatility has magnitude $\sigma[B(T-u)-B(S-u)]$. Integrate its square up to S.
+
+\[
+v=\frac{\sigma^2}{2a}(1-e^{-2aS})B(T-S)^2,\quad F_B=P(0,T)/P(0,S).
+\]
+\[
+C=P(0,S)[F_B\Phi(d_1)-K\Phi(d_2)],\quad d_{1,2}=\frac{\log(F_B/K)\pm v/2}{\sqrt v}.
+\]
+Calibration: the curve sets $\phi$; parameters $a,\sigma$ match cap and swaption prices. Objective may sum squared price errors divided by squared vegas (approximate volatility errors). Constrain $a,\sigma>0$; use multiple starts and examine weakly identified parameters.
+
+\key{An exact initial curve fit does not validate future dynamics or the smile.}
+
+\subsection{Hull--White: conditional bond pricing and Jamshidian decomposition}
+With $r=x+\phi$, conditional on $x_t$, future integrated rate has mean $x_tB(T-t)+\int_t^T\phi(u)du$ and variance $\sigma^2\int_0^{T-t}B(u)^2du$. Therefore
+\[P(t,T)=\exp\left[-x_tB(T-t)-\int_t^T\phi(u)du+\frac{\sigma^2}{2}\int_0^{T-t}B(u)^2du\right].\]
+For a physically settled single-curve receiver swaption starting at exercise S, payoff per notional is $(\sum_i c_iP(S,T_i)-1)^+$, where $c_i=K\alpha_i$ and the last includes principal. With positive coupons, each bond strictly decreases with $x_S$. A unique root $x^*$ solves $\sum_i c_iP(S,T_i;x^*)=1$. Set $K_i=P(S,T_i;x^*)$. All terms $P(S,T_i;x)-K_i$ have the same sign. Hence
+\[\left(\sum_i c_iP(S,T_i)-1\right)^+=\sum_i c_i(P(S,T_i)-K_i)^+.\]
+Each term is an analytic zero-coupon bond option. The payer uses puts. This property is specific to a monotone one-factor structure and does not automatically extend to multi-curve, negative coupons or multifactor models.
+\sub{Calibration workshop} For a flat 3\% curve, $a=.1,\sigma=.01$, the shift at 5 years is $.03+.01^2(1-e^{-.5})^2/(2\cdot.1^2)\approx3.0774\%$. For a bond option expiring S=2 with bond maturity T=7, $B(5)=3.9347$, log ratio variance $v=.0001(1-e^{-.4})B(5)^2/.2\approx.002552$. Total volatility $\sqrt v\approx5.05\%$. Initial fit does not fix a and sigma: several pairs can produce the same option variance. Diversified expiries and tenors improve identification; check the price Jacobian. For Bermudans, a tree or PDE permits backward induction with maximum exercise/continuation, validating European options first.
+
+
+\subsection{Numerical calibration: separate volatility level and mean reversion}
+Consider two synthetic observations of total variance for zero-coupon options expiring at S=1 and S=5, each on a bond whose maturity exceeds S by five years. In Hull--White,
+\[v(S)=\sigma^2 B(5)^2\frac{1-e^{-2aS}}{2a}.\]
+Ratio $v(5)/v(1)=(1-e^{-10a})/(1-e^{-2a})$. Set $x=e^{-2a}$; ratio equals $1+x+x^2+x^3+x^4$. This function is strictly increasing in x on (0,1), hence strictly decreasing in a. It ranges from 1 to 5. For observations generated with a=.1, ratio is about 3.4872. Solving this scalar equation recovers a; then $\sigma^2=2av(1)/[B(5)^2(1-e^{-2a})]$. Ratio does not depend on sigma: the two parameters' roles are distinct. With incompatible noisy quotes, ratio may lie outside (1,5), indicating no exact positive solution in this setting. Actual swaptions generally lack this simple equation; calibrate jointly and examine price errors.
+\sub{Tree scheme and early exercise} At date t and short-rate state r, a trinomial scheme approximates Gaussian transition of x. Choose probabilities to reproduce at least transition mean and variance while preserving positivity. Continuation is $e^{-r\Delta}\sum_j p_j V_{t+\Delta,j}$ under a local scheme. At a Bermudan exercise date, compare with immediate swap-entry payoff, take maximum and work backwards. Short rates and tree shift must reproduce the zero curve at each date. Verify Bermudan value is at least each corresponding European and does not decrease when exercise dates are added (same payoffs at existing dates). Refine time and space, check boundaries and exercise policy; accurate European smile calibration alone does not validate early-exercise value.
+
+
+\Needspace{7\baselineskip}\begin{center}\begin{tikzpicture}
+\begin{axis}[revision,height=5.2cm,xlabel={Maturity (years)},ylabel={Instantaneous forward $f(0,T)$ (\%)},legend pos=south east]
+\addplot[navy,thick] coordinates {(0.2500,2.3236)(0.5000,2.4354)(0.7500,2.5365)(1.0000,2.6277)(1.2500,2.7100)(1.5000,2.7840)(1.7500,2.8502)(2.0000,2.9090)(2.2500,2.9607)(2.5000,3.0053)(2.7500,3.0426)(3.0000,3.0726)(3.2500,3.0950)(3.5000,3.1093)(3.7500,3.1156)(4.0000,3.1138)(4.2500,3.1044)(4.5000,3.0882)(4.7500,3.0666)(5.0000,3.0414)(5.2500,3.0150)(5.5000,2.9900)(5.7500,2.9690)(6.0000,2.9547)(6.2500,2.9491)(6.5000,2.9534)(6.7500,2.9684)(7.0000,2.9936)(7.2500,3.0278)(7.5000,3.0693)(7.7500,3.1156)(8.0000,3.1643)(8.2500,3.2130)(8.5000,3.2597)(8.7500,3.3026)(9.0000,3.3408)(9.2500,3.3735)(9.5000,3.4008)(9.7500,3.4229)(10.0000,3.4404)(10.2500,3.4538)(10.5000,3.4640)(10.7500,3.4716)(11.0000,3.4772)(11.2500,3.4813)(11.5000,3.4844)(11.7500,3.4867)(12.0000,3.4884)(12.2500,3.4898)(12.5000,3.4910)(12.7500,3.4919)(13.0000,3.4928)(13.2500,3.4935)(13.5000,3.4941)(13.7500,3.4947)(14.0000,3.4952)(14.2500,3.4956)(14.5000,3.4961)(14.7500,3.4964)(15.0000,3.4968)};\addlegendentry{Market forward curve (humped)}
+\addplot[gold,thick,dashed] coordinates {(0.2500,2.3085)(0.5000,2.4072)(0.7500,2.4970)(1.0000,2.5788)(1.2500,2.6533)(1.5000,2.7212)(1.7500,2.7831)(2.0000,2.8395)(2.2500,2.8911)(2.5000,2.9381)(2.7500,2.9810)(3.0000,3.0202)(3.2500,3.0561)(3.5000,3.0888)(3.7500,3.1187)(4.0000,3.1461)(4.2500,3.1711)(4.5000,3.1939)(4.7500,3.2148)(5.0000,3.2340)(5.2500,3.2515)(5.5000,3.2675)(5.7500,3.2821)(6.0000,3.2955)(6.2500,3.3078)(6.5000,3.3191)(6.7500,3.3293)(7.0000,3.3387)(7.2500,3.3474)(7.5000,3.3553)(7.7500,3.3625)(8.0000,3.3691)(8.2500,3.3752)(8.5000,3.3807)(8.7500,3.3858)(9.0000,3.3904)(9.2500,3.3947)(9.5000,3.3986)(9.7500,3.4022)(10.0000,3.4055)(10.2500,3.4085)(10.5000,3.4112)(10.7500,3.4137)(11.0000,3.4160)(11.2500,3.4181)(11.5000,3.4201)(11.7500,3.4219)(12.0000,3.4235)(12.2500,3.4250)(12.5000,3.4263)(12.7500,3.4276)(13.0000,3.4287)(13.2500,3.4298)(13.5000,3.4307)(13.7500,3.4316)(14.0000,3.4324)(14.2500,3.4332)(14.5000,3.4338)(14.7500,3.4345)(15.0000,3.4350)};\addlegendentry{Vasicek: shape imposed by $(a,b,\sigma)$}
+\addplot[teal,thick,dotted,line width=1.1pt] coordinates {(0.2500,2.3236)(0.5000,2.4354)(0.7500,2.5365)(1.0000,2.6277)(1.2500,2.7100)(1.5000,2.7840)(1.7500,2.8502)(2.0000,2.9090)(2.2500,2.9607)(2.5000,3.0053)(2.7500,3.0426)(3.0000,3.0726)(3.2500,3.0950)(3.5000,3.1093)(3.7500,3.1156)(4.0000,3.1138)(4.2500,3.1044)(4.5000,3.0882)(4.7500,3.0666)(5.0000,3.0414)(5.2500,3.0150)(5.5000,2.9900)(5.7500,2.9690)(6.0000,2.9547)(6.2500,2.9491)(6.5000,2.9534)(6.7500,2.9684)(7.0000,2.9936)(7.2500,3.0278)(7.5000,3.0693)(7.7500,3.1156)(8.0000,3.1643)(8.2500,3.2130)(8.5000,3.2597)(8.7500,3.3026)(9.0000,3.3408)(9.2500,3.3735)(9.5000,3.4008)(9.7500,3.4229)(10.0000,3.4404)(10.2500,3.4538)(10.5000,3.4640)(10.7500,3.4716)(11.0000,3.4772)(11.2500,3.4813)(11.5000,3.4844)(11.7500,3.4867)(12.0000,3.4884)(12.2500,3.4898)(12.5000,3.4910)(12.7500,3.4919)(13.0000,3.4928)(13.2500,3.4935)(13.5000,3.4941)(13.7500,3.4947)(14.0000,3.4952)(14.2500,3.4956)(14.5000,3.4961)(14.7500,3.4964)(15.0000,3.4968)};\addlegendentry{Hull--White: $\theta(t)$ fits the curve exactly}
+\end{axis}\end{tikzpicture}\end{center}
+\textbf{Reading.} Vasicek has three constants and therefore only three degrees of freedom for the whole initial curve: it cannot reproduce a hump, and the mismatch is an immediate arbitrage against quoted bonds. Hull--White keeps the same dynamics but makes the drift time-dependent, $\theta(t)=\partial_T f(0,T)+af(0,T)+\frac{\sigma^2}{2a}(1-e^{-2aT})$, which absorbs the initial curve by construction. The teal curve lies on the navy one because fitting is exact, not approximate; $a$ and $\sigma$ are then free to calibrate option prices.
+
+\Needspace{6\baselineskip}\section{HJM and LIBOR market models}
+HJM models instantaneous forwards $f(t,T)$ directly. It imposes a drift restriction under Q to make discounted bonds martingales. In one dimension with adapted integrable volatility $\sigma_f(t,T)$, write $df=\mu_fdt+\sigma_fdW$.
+
+\[
+P(t,T)=\exp(-\int_t^T f(t,u)du),\quad \Sigma(t,T)=\int_t^T\sigma_f(t,u)du.
+\]
+The differential of log P is $(r_t-\int_t^T\mu_f(t,u)du)dt-\Sigma dW$. Ito on exp adds $\Sigma^2/2$ to price drift. Requiring price drift equal to $r_t$ gives an integral identity; differentiate in T to obtain HJM restriction.
+
+\[
+\int_t^T\mu_f(t,u)du=\tfrac12\Sigma(t,T)^2\Rightarrow\mu_f(t,T)=\sigma_f(t,T)\Sigma(t,T).
+\]
+\subsection{LMM: discrete forward rates}
+Classic LMM models simple forwards $L_i$ under their own $T_{i+1}$ measures. Each $L_i$ is lognormal under its own measure, but drifts cannot all vanish under one common measure. Under terminal measure $T_n$, with volatility vectors $\lambda_i$, single-curve dynamics are as follows.
+
+\[
+\frac{dL_i}{L_i}=-\sum_{j=i+1}^{n-1}\frac{\alpha_j L_j}{1+\alpha_j L_j}\lambda_i\cdot\lambda_j\,dt+\lambda_i\cdot dW^{T_n}.
+\]
+This drift follows from changing numeraire through products of ratios $1+\alpha_j L_j$; Girsanov correction subtracts their cumulative volatility. The last forward has zero drift. LMM supports multiple factors and caplet calibration; simulation requires correlations, drifts, fixings and possible shifts. Compounded RFR coupons require adaptation to actual observation rules.
+
+\key{Vasicek/CIR/Hull–White model the short rate; HJM instantaneous forwards; LMM period forwards.}
+
+\subsection{Multifactor HJM and LMM drift: proving the sign}
+In d-factor HJM, bond volatility is $-\boldsymbol\Sigma(t,T)$ with $\boldsymbol\Sigma=\int_t^T\boldsymbol\sigma_f(t,u)du$. The Ito term is $\|\boldsymbol\Sigma\|^2/2$; differentiating in T gives $\mu_f=\boldsymbol\sigma_f\cdot\boldsymbol\Sigma$. For exponential volatility $\sigma_f(t,T)=\sigma e^{-a(T-t)}$, $\Sigma=\sigma B(T-t)$ and drift $\sigma^2e^{-a(T-t)}B(T-t)$. This recovers the Hull--White structure. Constant forward volatility gives Ho--Lee-type HJM. Selecting volatility selects curve covariance, not just vanilla prices.
+\sub{LMM terminal drift} In a single-curve setting the numeraire ratio is
+\[\frac{P(t,T_{i+1})}{P(t,T_n)}=\prod_{j=i+1}^{n-1}(1+\alpha_j L_j(t)).\]
+Under terminal measure its relative volatility is $\eta=\sum_{j>i}\alpha_jL_j\lambda_j/(1+\alpha_jL_j)$ (product rule, cross terms enter drift). Under $T_{i+1}$ measure, Girsanov gives $dW^{i+1}=dW^n-\eta dt$. Since $dL_i/L_i=\lambda_i\cdot dW^{i+1}$, terminal drift is $-\lambda_i\cdot\eta$. For two forwards, $\alpha=.5,L_2=.04$, vols .2 and .25, correlation .7: first relative drift $-(.02/1.02)(.2)(.25)(.7)=-.0006863$ per year. The final forward remains a terminal martingale.
+\sub{Simulation and calibration} Select reset grid, period vols and PSD correlation matrix; calibrate integrated caplet variances then covariance through swaptions. Use reduced factors, correlated shocks and consistent drift; log-Euler freezes drift and volatility during a step and requires convergence testing. Check expected numeraire ratios, analytic caplets under their own measures and off-calibration swaptions. Compounded RFR has progressive fixings: a classical IBOR dynamic is not a complete model for that payoff.
+
+\Needspace{6\baselineskip}\section{Rate smile, SABR and calibration}
+A caplet surface uses expiry and strike; a swaption cube adds underlying swap tenor. Black, shifted Black and normal conventions cannot be mixed. SABR models the forward and its stochastic volatility under an appropriate measure.
+
+\[
+dF_t=\alpha_t F_t^\beta dW_t^1,\quad d\alpha_t=\nu\alpha_t dW_t^2,\quad d\langle W^1,W^2\rangle_t=\rho dt.
+\]
+For the classical positive-forward version, $\alpha>0$ volatility level, $0\leq\beta\leq1$ elasticity, $\nu\geq0$ vol-of-vol, $|\rho|<1$ correlation. At short expiry, ATM Black vol is approximately $\alpha F^{\beta-1}$. Beta and alpha can be hard to identify jointly, so beta is sometimes fixed by convention. Rho influences skew; nu influences curvature and wings.
+
+\subsection{Calibration: objective and checks}
+\[
+\min_{\alpha,\rho,\nu}\sum_j w_j[\sigma_{SABR}(K_j)-\sigma_j^{mkt}]^2.
+\]
+Fit theoretical volatility to slice quotes under admissibility constraints. Hagan asymptotics are fast but not a guarantee of no arbitrage. For calls of the same maturity, check decreasing and convex strike prices; implied density is proportional to the second strike derivative.
+
+\[
+\partial_K C=-D\Pr(F_T>K),\qquad \partial_{KK}C=D p_{F_T}(K).
+\]
+Proof: write $C=D\int_K^\infty(x-K)p(x)dx$; differentiate in K, boundary term vanishes, then differentiate again. For swaptions replace D by appropriate annuity; slices with different expiry and tenor are not automatically comparable as options on the same asset.
+
+Workflow: convert quotes to prices, calibrate, measure strike errors, check static arbitrage, test extrapolation, bump and recalibrate. Report quote vega and model risk separately.
+
+\begin{center}\begin{tikzpicture}\begin{axis}[revision,xlabel={T (years)},ylabel={Survival},legend pos=south west,domain=0:10,samples=60]\addplot[teal,thick]{exp(-.02*x)};\addlegendentry{$\lambda=2\%$}\addplot[gold,thick]{exp(-.05*x)};\addlegendentry{$\lambda=5\%$}\end{axis}\end{tikzpicture}\end{center}
+
+
+\Needspace{7\baselineskip}\begin{center}\begin{tikzpicture}
+\begin{axis}[revision,height=5.2cm,xlabel={Strike (\%)},ylabel={Implied Black volatility (\%)},legend pos=north east,ymin=15,ymax=47]
+\addplot[teal,thick] coordinates {(1.2000,37.537)(1.2500,36.750)(1.3000,35.994)(1.3500,35.267)(1.4000,34.567)(1.4500,33.892)(1.5000,33.241)(1.5500,32.611)(1.6000,32.003)(1.6500,31.415)(1.7000,30.846)(1.7500,30.296)(1.8000,29.762)(1.8500,29.246)(1.9000,28.745)(1.9500,28.260)(2.0000,27.790)(2.0500,27.335)(2.1000,26.893)(2.1500,26.466)(2.2000,26.052)(2.2500,25.652)(2.3000,25.265)(2.3500,24.890)(2.4000,24.529)(2.4500,24.180)(2.5000,23.843)(2.5500,23.519)(2.6000,23.208)(2.6500,22.909)(2.7000,22.623)(2.7500,22.349)(2.8000,22.087)(2.8500,21.838)(2.9000,21.601)(2.9500,21.376)(3.0000,21.164)(3.0500,20.964)(3.1000,20.776)(3.1500,20.600)(3.2000,20.436)(3.2500,20.284)(3.3000,20.143)(3.3500,20.014)(3.4000,19.896)(3.4500,19.788)(3.5000,19.691)(3.5500,19.604)(3.6000,19.526)(3.6500,19.459)(3.7000,19.399)(3.7500,19.349)(3.8000,19.307)(3.8500,19.272)(3.9000,19.244)(3.9500,19.224)(4.0000,19.210)(4.0500,19.201)(4.1000,19.199)(4.1500,19.202)(4.2000,19.209)(4.2500,19.222)(4.3000,19.238)(4.3500,19.258)(4.4000,19.283)(4.4500,19.310)(4.5000,19.341)(4.5500,19.374)(4.6000,19.410)(4.6500,19.448)(4.7000,19.489)(4.7500,19.532)(4.8000,19.576)(4.8500,19.622)(4.9000,19.670)(4.9500,19.719)(5.0000,19.769)(5.0500,19.821)(5.1000,19.873)(5.1500,19.927)(5.2000,19.981)};\addlegendentry{$\beta=0.5$, $\rho=-0.30$, $\nu=0.45$}
+\addplot[navy,thick,dashed] coordinates {(1.2000,44.369)(1.2500,43.258)(1.3000,42.195)(1.3500,41.175)(1.4000,40.196)(1.4500,39.255)(1.5000,38.349)(1.5500,37.477)(1.6000,36.635)(1.6500,35.823)(1.7000,35.039)(1.7500,34.281)(1.8000,33.549)(1.8500,32.840)(1.9000,32.154)(1.9500,31.490)(2.0000,30.847)(2.0500,30.224)(2.1000,29.620)(2.1500,29.036)(2.2000,28.469)(2.2500,27.921)(2.3000,27.390)(2.3500,26.875)(2.4000,26.377)(2.4500,25.896)(2.5000,25.431)(2.5500,24.981)(2.6000,24.547)(2.6500,24.129)(2.7000,23.726)(2.7500,23.338)(2.8000,22.965)(2.8500,22.608)(2.9000,22.266)(2.9500,21.938)(3.0000,21.626)(3.0500,21.329)(3.1000,21.047)(3.1500,20.779)(3.2000,20.527)(3.2500,20.288)(3.3000,20.065)(3.3500,19.855)(3.4000,19.659)(3.4500,19.477)(3.5000,19.308)(3.5500,19.152)(3.6000,19.008)(3.6500,18.877)(3.7000,18.757)(3.7500,18.648)(3.8000,18.550)(3.8500,18.461)(3.9000,18.383)(3.9500,18.313)(4.0000,18.252)(4.0500,18.198)(4.1000,18.152)(4.1500,18.113)(4.2000,18.081)(4.2500,18.055)(4.3000,18.034)(4.3500,18.018)(4.4000,18.007)(4.4500,18.001)(4.5000,17.998)(4.5500,18.000)(4.6000,18.005)(4.6500,18.013)(4.7000,18.023)(4.7500,18.037)(4.8000,18.053)(4.8500,18.071)(4.9000,18.092)(4.9500,18.114)(5.0000,18.138)(5.0500,18.163)(5.1000,18.190)(5.1500,18.218)(5.2000,18.247)};\addlegendentry{$\beta=0$ (normal backbone)}
+\addplot[gold,thick,dashed] coordinates {(1.2000,32.252)(1.2500,31.689)(1.3000,31.149)(1.3500,30.627)(1.4000,30.124)(1.4500,29.639)(1.5000,29.170)(1.5500,28.717)(1.6000,28.279)(1.6500,27.855)(1.7000,27.445)(1.7500,27.048)(1.8000,26.664)(1.8500,26.292)(1.9000,25.933)(1.9500,25.585)(2.0000,25.248)(2.0500,24.923)(2.1000,24.609)(2.1500,24.305)(2.2000,24.013)(2.2500,23.731)(2.3000,23.460)(2.3500,23.200)(2.4000,22.951)(2.4500,22.711)(2.5000,22.483)(2.5500,22.265)(2.6000,22.058)(2.6500,21.862)(2.7000,21.676)(2.7500,21.501)(2.8000,21.336)(2.8500,21.183)(2.9000,21.039)(2.9500,20.907)(3.0000,20.785)(3.0500,20.673)(3.1000,20.571)(3.1500,20.480)(3.2000,20.398)(3.2500,20.327)(3.3000,20.264)(3.3500,20.211)(3.4000,20.166)(3.4500,20.131)(3.5000,20.103)(3.5500,20.083)(3.6000,20.071)(3.6500,20.066)(3.7000,20.068)(3.7500,20.076)(3.8000,20.090)(3.8500,20.110)(3.9000,20.136)(3.9500,20.166)(4.0000,20.201)(4.0500,20.241)(4.1000,20.284)(4.1500,20.332)(4.2000,20.383)(4.2500,20.437)(4.3000,20.494)(4.3500,20.554)(4.4000,20.616)(4.4500,20.681)(4.5000,20.748)(4.5500,20.817)(4.6000,20.887)(4.6500,20.960)(4.7000,21.033)(4.7500,21.108)(4.8000,21.184)(4.8500,21.261)(4.9000,21.340)(4.9500,21.419)(5.0000,21.498)(5.0500,21.579)(5.1000,21.660)(5.1500,21.741)(5.2000,21.823)};\addlegendentry{$\beta=1$ (lognormal backbone)}
+\addplot[purple,thick,dotted,line width=1.1pt] coordinates {(1.2000,30.938)(1.2500,30.310)(1.3000,29.711)(1.3500,29.141)(1.4000,28.599)(1.4500,28.082)(1.5000,27.590)(1.5500,27.122)(1.6000,26.677)(1.6500,26.254)(1.7000,25.853)(1.7500,25.473)(1.8000,25.114)(1.8500,24.775)(1.9000,24.456)(1.9500,24.157)(2.0000,23.877)(2.0500,23.617)(2.1000,23.375)(2.1500,23.152)(2.2000,22.948)(2.2500,22.762)(2.3000,22.593)(2.3500,22.443)(2.4000,22.309)(2.4500,22.192)(2.5000,22.092)(2.5500,22.007)(2.6000,21.937)(2.6500,21.881)(2.7000,21.840)(2.7500,21.811)(2.8000,21.795)(2.8500,21.791)(2.9000,21.797)(2.9500,21.813)(3.0000,21.839)(3.0500,21.873)(3.1000,21.915)(3.1500,21.965)(3.2000,22.021)(3.2500,22.083)(3.3000,22.150)(3.3500,22.222)(3.4000,22.299)(3.4500,22.379)(3.5000,22.463)(3.5500,22.550)(3.6000,22.639)(3.6500,22.731)(3.7000,22.825)(3.7500,22.921)(3.8000,23.018)(3.8500,23.116)(3.9000,23.215)(3.9500,23.315)(4.0000,23.416)(4.0500,23.517)(4.1000,23.619)(4.1500,23.721)(4.2000,23.823)(4.2500,23.925)(4.3000,24.027)(4.3500,24.128)(4.4000,24.230)(4.4500,24.331)(4.5000,24.432)(4.5500,24.532)(4.6000,24.632)(4.6500,24.731)(4.7000,24.830)(4.7500,24.929)(4.8000,25.026)(4.8500,25.123)(4.9000,25.220)(4.9500,25.315)(5.0000,25.410)(5.0500,25.505)(5.1000,25.598)(5.1500,25.691)(5.2000,25.783)};\addlegendentry{$\rho=+0.30$: skew flips}
+\addplot[muted,thick,dotted] coordinates {(1.2000,25.769)(1.2500,25.495)(1.3000,25.233)(1.3500,24.983)(1.4000,24.742)(1.4500,24.512)(1.5000,24.290)(1.5500,24.077)(1.6000,23.871)(1.6500,23.673)(1.7000,23.482)(1.7500,23.297)(1.8000,23.118)(1.8500,22.945)(1.9000,22.777)(1.9500,22.614)(2.0000,22.456)(2.0500,22.303)(2.1000,22.153)(2.1500,22.008)(2.2000,21.867)(2.2500,21.730)(2.3000,21.596)(2.3500,21.466)(2.4000,21.339)(2.4500,21.215)(2.5000,21.093)(2.5500,20.975)(2.6000,20.860)(2.6500,20.747)(2.7000,20.637)(2.7500,20.529)(2.8000,20.423)(2.8500,20.320)(2.9000,20.218)(2.9500,20.119)(3.0000,20.022)(3.0500,19.927)(3.1000,19.834)(3.1500,19.742)(3.2000,19.652)(3.2500,19.564)(3.3000,19.478)(3.3500,19.393)(3.4000,19.310)(3.4500,19.228)(3.5000,19.148)(3.5500,19.069)(3.6000,18.991)(3.6500,18.915)(3.7000,18.840)(3.7500,18.766)(3.8000,18.693)(3.8500,18.622)(3.9000,18.552)(3.9500,18.483)(4.0000,18.415)(4.0500,18.348)(4.1000,18.282)(4.1500,18.217)(4.2000,18.153)(4.2500,18.090)(4.3000,18.027)(4.3500,17.966)(4.4000,17.906)(4.4500,17.846)(4.5000,17.788)(4.5500,17.730)(4.6000,17.673)(4.6500,17.617)(4.7000,17.561)(4.7500,17.506)(4.8000,17.452)(4.8500,17.399)(4.9000,17.347)(4.9500,17.295)(5.0000,17.243)(5.0500,17.193)(5.1000,17.143)(5.1500,17.094)(5.2000,17.045)};\addlegendentry{$\nu=0.05$: smile nearly flat}
+\addplot[muted,dotted,forget plot] coordinates {(3.0,17)(3.0,45)};
+\end{axis}\end{tikzpicture}\end{center}
+\textbf{Reading.} The four SABR parameters do four different jobs, which is why the model is calibrated the way it is. $\alpha$ sets the level at the money. $\nu$, the volatility of volatility, sets the \emph{curvature}: at $\nu\simeq0$ the smile collapses to a line. $\rho$ sets the \emph{slope}, and changing its sign flips the skew. $\beta$ fixes the backbone, that is how the at-the-money volatility moves when the forward moves, and it is usually not fitted but chosen (0 for normal, 1 for lognormal) because it is nearly collinear with $\rho$ on a single smile.
+
+\subsection{Hagan SABR asymptotic formula and practical calibration}
+For $F,K>0$, set $b=1-\beta$, $L=\log(F/K)$, $G=(FK)^{b/2}$, $z=(\nu/\alpha)GL$ and
+\[x(z)=\log\frac{\sqrt{1-2\rho z+z^2}+z-\rho}{1-\rho}.\]
+Hagan's Black approximation is
+\begin{align*}
+\sigma_B(F,K)&\approx \frac{\alpha}{G[1+b^2L^2/24+b^4L^4/1920]}\frac{z}{x(z)}(1+T H),\\
+H&=\frac{b^2\alpha^2}{24G^2}+\frac{\rho\beta\nu\alpha}{4G}+\frac{(2-3\rho^2)\nu^2}{24}.
+\end{align*}
+This is asymptotic, not an exact SDE solution. Near z=0, $x'(0)=1$, so $z/x(z)\to1$ (use a stable expansion). At ATM, $G=F^b,L=0$. For $\beta=1,\alpha=.20,\rho=-.3,\nu=.4,T=2$, $H=-.006+.011533=.005533$, hence ATM vol about 20.2213\%. With $\nu=0,\beta=1$, recover constant Black exactly. For a shift, apply the model to shifted rates and retain the same shift in price conversion.
+\sub{Objective and risks} Price-weighted calibration minimises $\sum (C_j^{model}-C_j^{mkt})^2/s_j^2$, where $s_j$ may be a price half-spread with a floor. Vol calibration instead treats quote errors more uniformly; the two differ by vega. Fix beta, optimise positive alpha, rho in (-1,1), positive nu; compare starting points and analyse residuals. Skew depends on beta as well as rho. Check decreasing prices and increasing secant slopes on irregular strikes; convexity at nodes does not guarantee interpolation. Test wings, long expiries and rate boundaries. SABR approximates one forward's smile, not a joint curve dynamic. Reference: Hagan et al., Managing Smile Risk (2002).
+
+\Needspace{6\baselineskip}\section{Credit: default, intensity and survival}
+Credit risk includes default, rating migration, spread changes and uncertain recovery. Physical default probability is for risk analysis; risk-neutral probability is for valuation and can embed a risk premium. Let $\tau_d$ be default time and $Q(T)=\Pr^Q(\tau_d>T)$.
+
+\subsection{Survival derivation}
+Under deterministic intensity $\lambda(t)$, conditional default probability in a small interval dt given survival is $\lambda(t)dt+o(dt)$. Multiply by survival to t and subtract marginal default probability.
+
+\[
+Q(t+dt)=Q(t)(1-\lambda(t)dt)+o(dt)\Rightarrow Q^{\prime}=-\lambda Q.
+\]
+\[
+Q(T)=e^{-\int_0^T\lambda(u)du},\quad p_{default}(t)=\lambda(t)Q(t).
+\]
+At constant 2\% intensity, one-year PD $1-e^{-.02}=1.9801\%$, five-year PD $1-e^{-.1}=9.5163\%$. Conditional default in year 5 given survival to year 4 remains 1.9801\%, but unconditional default between 4 and 5 is $e^{-.08}-e^{-.1}=1.8279\%$.
+
+\subsection{Risky bond with recovery of par}
+\[
+V=\sum_i CF_iD(T_i)Q(T_i)+RN\int_0^T D(u)\lambda(u)Q(u)du.
+\]
+Assumptions: deterministic rates and intensity, recovery R of face at default, future coupons cancelled, no recovered accrued coupon. For a zero, $D=e^{-rt},Q=e^{-\lambda t}$, integrating gives the closed form below.
+
+\[
+V=N\left[e^{-(r+\lambda)T}+R\frac{\lambda}{r+\lambda}(1-e^{-(r+\lambda)T})\right].
+\]
+Example face 100, r=3\%, intensity 2\%, R=40\%, T=5: value about 81.4193, versus default-free zero 86.0708. Recovery of market value or treasury gives different equations. Do not apply a credit spread and explicit default loss without checking double counting.
+
+
+\subsection{Constructing default time and stochastic intensity}
+Let $E$ be unit exponential independent of the intensity path and $\Lambda_t=\int_0^t\lambda_sds$. Define $\tau_d=\inf\{t:\Lambda_t\ge E\}$. Conditional on the path, $\Pr(\tau_d>t\mid\lambda)=\Pr(E>\Lambda_t)=e^{-\Lambda_t}$. Unconditionally $Q(t)=\E[e^{-\Lambda_t}]$, generally different from $e^{-\int_0^t\E[\lambda_s]ds}$. With correlated rates and intensities discount jointly:
+\[V=N\E\left[D_Te^{-\Lambda_T}+R\int_0^T D_u\lambda_u e^{-\Lambda_u}du\right].\]
+Under recovery of market value, an idealised proportional loss on pre-default value instead gives effective discount rate $r+(1-R)\lambda$; this convention does not generally reproduce recovery of par.
+\sub{Workshop: piecewise intensity} Intensity 1\% on [0,2], 4\% on (2,5]. $Q(2)=e^{-.02}$, $Q(5)=e^{-.02-.12}=.869358$. Conditional PD from 2 to 5 given survival to 2: $1-e^{-.12}=11.308\%$; marginal PD $Q(2)-Q(5)$ about 11.084\%. Five-year cumulative PD is 13.064\%. Integrate recovery using local intensity on each interval; do not multiply cumulative PD by every coupon. Historical estimation must account for censoring and rating changes using survival methods; market hazard rates are calibrated to prices, not observed defaults alone.
+
+\Needspace{6\baselineskip}\section{CDS: pricing, par spread and credit bootstrap}
+A CDS protection buyer pays premium until default or maturity and receives loss compensation on a covered credit event. The contract references a notional and issuer; realized recovery and settlement conventions matter.
+
+\[
+PV_{prot}=N(1-R)\int_0^T D(u)\lambda(u)Q(u)du.
+\]
+\[
+A_{risky}=\sum_i\alpha_iD(T_i)Q(T_i)+\sum_i\int_{T_{i-1}}^{T_i} a_i(u)D(u)\lambda(u)Q(u)du.
+\]
+The first risky annuity term is premium paid on survival at coupon date. The second approximates accrued premium at default, with $a_i(u)$ the fraction since period start. Equating legs gives par spread; for contractual coupon c, protection buyer value is the difference of the two legs.
+
+\[
+s^*=\frac{PV_{prot}}{NA_{risky}},\quad V_{buyer}=PV_{prot}-NcA_{risky}.
+\]
+\subsection{Credit triangle: proof and limitations}
+With continuous premiums and constant intensity, annuity is $\int_0^T DQdu$; protection is the same integral multiplied by $(1-R)\lambda$. Setting PV to zero gives exactly $s=(1-R)\lambda$ in this model. In practice discrete payments, accrual, upfront and nonflat curves change the relationship.
+
+\[
+s=120\,bp,\ R=.4\Rightarrow\lambda\approx.012/.6=.02.
+\]
+With 10 million notional, intensity 2\%, r=3\%, T=5, contractual 100 bp and continuous premium, annuity $(1-e^{-.25})/.05=4.4240$. Bought protection value $(.012-.01)10^7(4.4240)=88,480$. A spread rise normally benefits an existing protection buyer.
+
+Bootstrap: fix R and discount; choose piecewise constant intensities; at each maturity solve protection PV minus premium minus upfront. Reprice all CDS and verify decreasing survival. Negative intensity often signals inconsistent quotes/conventions or model inadequacy. Operational standards require exact contractual conventions, not continuous approximation.
+
+
+\subsection{CDS bootstrap: worked recursive example}
+Take continuous premiums, $r=0$, recovery .4, one-year spread 60 bp and two-year spread 120 bp. First segment gives $\lambda_1=.006/.6=.01$, $Q_1=e^{-.01}$. For the second segment $Q_2=Q_1e^{-\lambda_2}$. Cumulative protection is $.6(1-Q_2)$ and annuity is
+\[A_2=\frac{1-Q_1}{.01}+Q_1\frac{1-e^{-\lambda_2}}{\lambda_2}.\]
+Solve $.6(1-Q_2)-.012A_2=0$ by bisection over $\lambda_2\ge0$. At .03, $Q_2=e^{-.04}$, protection .0235263, premium about .0236444; residual is negative. At .031 protection increases and residual becomes positive; root is near .0302. Second-year hazard exceeds average .02 because the first segment is already fixed. Real implementation uses coupon dates, accrued on default, upfront, recovery and contractual discounting; standard quoted spreads cannot be directly substituted for fixed coupons.
+\sub{Analytic integration per interval} On a segment of length $h$ with constant rate and hazard, let $k=r+\lambda$, with initial $D_aQ_a$. Protection contribution is $N(1-R)D_aQ_a\lambda(1-e^{-kh})/k$. If accrual starts at the segment and time basis is identical, accrued premium contribution is $ND_aQ_a\lambda[1-e^{-kh}(1+kh)]/k^2$ per unit coupon. These follow from $\int_0^h e^{-kx}dx$ and $\int_0^h xe^{-kx}dx$ (integration by parts). Near k=0 use limits h and $h^2/2$. Split at curve nodes and coupon dates; if segment starts after coupon start, add initial accrued to the integrand. Test each leg, not only par spread.
+
+
+\Needspace{7\baselineskip}\begin{center}\begin{tikzpicture}
+\begin{axis}[revision,height=5.0cm,xlabel={Hazard rate $\lambda$ (\%)},ylabel={5y par spread (bp)},legend pos=north west]
+\addplot[teal,thick] coordinates {(0.0000,0.00)(0.1000,6.00)(0.2000,12.00)(0.3000,18.00)(0.4000,24.00)(0.5000,30.00)(0.6000,36.00)(0.7000,42.00)(0.8000,48.00)(0.9000,54.00)(1.0000,60.00)(1.1000,66.00)(1.2000,72.00)(1.3000,78.00)(1.4000,84.00)(1.5000,90.00)(1.6000,96.00)(1.7000,102.00)(1.8000,108.00)(1.9000,114.00)(2.0000,120.00)(2.1000,126.00)(2.2000,132.00)(2.3000,138.00)(2.4000,144.00)(2.5000,150.00)(2.6000,156.00)(2.7000,162.00)(2.8000,168.00)(2.9000,174.00)(3.0000,180.00)(3.1000,186.00)(3.2000,192.00)(3.3000,198.00)(3.4000,204.00)(3.5000,210.00)(3.6000,216.00)(3.7000,222.00)(3.8000,228.00)(3.9000,234.00)(4.0000,240.00)(4.1000,246.00)(4.2000,252.00)(4.3000,258.00)(4.4000,264.00)(4.5000,270.00)(4.6000,276.00)(4.7000,282.00)(4.8000,288.00)(4.9000,294.00)(5.0000,300.00)(5.1000,306.00)(5.2000,312.00)(5.3000,318.00)(5.4000,324.00)(5.5000,329.99)(5.6000,335.99)(5.7000,341.99)(5.8000,347.99)(5.9000,353.99)(6.0000,359.99)(6.1000,365.99)(6.2000,371.99)(6.3000,377.99)(6.4000,383.99)(6.5000,389.99)(6.6000,395.99)(6.7000,401.99)(6.8000,407.99)(6.9000,413.99)(7.0000,419.99)(7.1000,425.99)(7.2000,431.99)(7.3000,437.99)(7.4000,443.99)(7.5000,449.99)(7.6000,455.99)(7.7000,461.99)(7.8000,467.99)(7.9000,473.98)(8.0000,479.98)(8.1000,485.98)(8.2000,491.98)(8.3000,497.98)(8.4000,503.98)(8.5000,509.98)(8.6000,515.98)(8.7000,521.98)(8.8000,527.98)(8.9000,533.98)(9.0000,539.98)(9.1000,545.98)(9.2000,551.98)(9.3000,557.97)(9.4000,563.97)(9.5000,569.97)(9.6000,575.97)(9.7000,581.97)(9.8000,587.97)(9.9000,593.97)(10.0000,599.97)};\addlegendentry{Exact par spread, $R=40\%$}
+\addplot[navy,thick,dashed] coordinates {(0.0000,0.00)(0.1000,6.00)(0.2000,12.00)(0.3000,18.00)(0.4000,24.00)(0.5000,30.00)(0.6000,36.00)(0.7000,42.00)(0.8000,48.00)(0.9000,54.00)(1.0000,60.00)(1.1000,66.00)(1.2000,72.00)(1.3000,78.00)(1.4000,84.00)(1.5000,90.00)(1.6000,96.00)(1.7000,102.00)(1.8000,108.00)(1.9000,114.00)(2.0000,120.00)(2.1000,126.00)(2.2000,132.00)(2.3000,138.00)(2.4000,144.00)(2.5000,150.00)(2.6000,156.00)(2.7000,162.00)(2.8000,168.00)(2.9000,174.00)(3.0000,180.00)(3.1000,186.00)(3.2000,192.00)(3.3000,198.00)(3.4000,204.00)(3.5000,210.00)(3.6000,216.00)(3.7000,222.00)(3.8000,228.00)(3.9000,234.00)(4.0000,240.00)(4.1000,246.00)(4.2000,252.00)(4.3000,258.00)(4.4000,264.00)(4.5000,270.00)(4.6000,276.00)(4.7000,282.00)(4.8000,288.00)(4.9000,294.00)(5.0000,300.00)(5.1000,306.00)(5.2000,312.00)(5.3000,318.00)(5.4000,324.00)(5.5000,330.00)(5.6000,336.00)(5.7000,342.00)(5.8000,348.00)(5.9000,354.00)(6.0000,360.00)(6.1000,366.00)(6.2000,372.00)(6.3000,378.00)(6.4000,384.00)(6.5000,390.00)(6.6000,396.00)(6.7000,402.00)(6.8000,408.00)(6.9000,414.00)(7.0000,420.00)(7.1000,426.00)(7.2000,432.00)(7.3000,438.00)(7.4000,444.00)(7.5000,450.00)(7.6000,456.00)(7.7000,462.00)(7.8000,468.00)(7.9000,474.00)(8.0000,480.00)(8.1000,486.00)(8.2000,492.00)(8.3000,498.00)(8.4000,504.00)(8.5000,510.00)(8.6000,516.00)(8.7000,522.00)(8.8000,528.00)(8.9000,534.00)(9.0000,540.00)(9.1000,546.00)(9.2000,552.00)(9.3000,558.00)(9.4000,564.00)(9.5000,570.00)(9.6000,576.00)(9.7000,582.00)(9.8000,588.00)(9.9000,594.00)(10.0000,600.00)};\addlegendentry{Credit triangle $s\simeq\lambda(1-R)$}
+\addplot[gold,thick,dotted,line width=1.1pt] coordinates {(0.0000,0.00)(0.1000,7.00)(0.2000,14.00)(0.3000,21.00)(0.4000,28.00)(0.5000,35.00)(0.6000,42.00)(0.7000,49.00)(0.8000,56.00)(0.9000,63.00)(1.0000,70.00)(1.1000,77.00)(1.2000,84.00)(1.3000,91.00)(1.4000,98.00)(1.5000,105.00)(1.6000,112.00)(1.7000,119.00)(1.8000,126.00)(1.9000,133.00)(2.0000,140.00)(2.1000,147.00)(2.2000,154.00)(2.3000,161.00)(2.4000,168.00)(2.5000,175.00)(2.6000,182.00)(2.7000,189.00)(2.8000,196.00)(2.9000,203.00)(3.0000,210.00)(3.1000,217.00)(3.2000,224.00)(3.3000,231.00)(3.4000,238.00)(3.5000,245.00)(3.6000,252.00)(3.7000,259.00)(3.8000,266.00)(3.9000,273.00)(4.0000,280.00)(4.1000,287.00)(4.2000,294.00)(4.3000,301.00)(4.4000,308.00)(4.5000,315.00)(4.6000,322.00)(4.7000,329.00)(4.8000,336.00)(4.9000,343.00)(5.0000,350.00)(5.1000,357.00)(5.2000,363.99)(5.3000,370.99)(5.4000,377.99)(5.5000,384.99)(5.6000,391.99)(5.7000,398.99)(5.8000,405.99)(5.9000,412.99)(6.0000,419.99)(6.1000,426.99)(6.2000,433.99)(6.3000,440.99)(6.4000,447.99)(6.5000,454.99)(6.6000,461.99)(6.7000,468.99)(6.8000,475.99)(6.9000,482.99)(7.0000,489.99)(7.1000,496.99)(7.2000,503.99)(7.3000,510.99)(7.4000,517.99)(7.5000,524.98)(7.6000,531.98)(7.7000,538.98)(7.8000,545.98)(7.9000,552.98)(8.0000,559.98)(8.1000,566.98)(8.2000,573.98)(8.3000,580.98)(8.4000,587.98)(8.5000,594.98)(8.6000,601.98)(8.7000,608.98)(8.8000,615.98)(8.9000,622.97)(9.0000,629.97)(9.1000,636.97)(9.2000,643.97)(9.3000,650.97)(9.4000,657.97)(9.5000,664.97)(9.6000,671.97)(9.7000,678.97)(9.8000,685.97)(9.9000,692.96)(10.0000,699.96)};\addlegendentry{Exact par spread, $R=30\%$}
+\end{axis}\end{tikzpicture}\end{center}
+\textbf{Reading.} The credit triangle is not a definition, it is a first-order approximation, and the figure shows where it holds. Up to roughly 2\% hazard the two curves are indistinguishable; beyond that the exact spread falls below the linear rule, because survival discounting shortens the risky annuity faster than it shortens the protection leg. The recovery assumption shifts the whole relation: the same quoted spread implies a materially different hazard rate at $R=30\%$ than at $R=40\%$. Spread and hazard are never separately identified from a single quote.
+
+\Needspace{6\baselineskip}\section{Spreads, CS01, Z-spread and OAS}
+A yield spread compares two YTMs; a Z-spread adds a constant to a zero curve, while OAS is a residual spread after modelling embedded options. None is necessarily a default intensity. Liquidity, tax, funding and optionality influence observed spread.
+
+\[
+P=\sum_iCF_iD(T_i)e^{-zT_i},\quad \partial_zP=-\sum_iT_iCF_iD(T_i)e^{-zT_i}.
+\]
+For positive cash flows, price decreases with z, hence unique inversion under usual conditions. Example five-year zero, continuous risk-free rate 3\%, price 80 per 100: $z=-\log(.8)/5-.03=1.46287\%$. This 146.29 bp is not an annual PD.
+
+\[
+CS01=-10^{-4}\partial_s V,\qquad SD=-\frac1V\partial_sV.
+\]
+We use positive CS01 for an asset losing value when spread rises; some desks report signed change. If portfolio value is 10 million and spread duration 4, CS01 = EUR 4,000/bp. A +50 bp shock gives linear loss EUR 200,000. Spread can move independently of rates; hedging DV01 does not hedge CS01.
+
+\subsection{Callable and putable bonds}
+The issuer of a callable owns an early redemption option; investor is short that option. In a tree, at exercise after contractual coupon handling, value $V=\min(V_{cont},K_{call})$. For a putable, $V=\max(V_{cont},K_{put})$. Falling rates may trigger the call and cap gains, generating negative effective convexity.
+
+OAS: calibrate a rate model, simulate or solve exercise decisions, add a constant spread to path discounting and solve model price = market price. Result depends on volatility and exercise model. Z-spread minus OAS is not a universal model-independent option cost.
+
+
+\subsection{Asset swap spread, OAS and basis risk}
+In a simplified par asset swap, the investor buys a bond at dirty P, receives signed initial compensation $P-N$ to bring cost to par, pays fixed coupons in the swap and receives floating plus spread $s$. Initially, in a single curve, payer swap value is $N(1-D_n)-NcA+NsA$; to balance initial compensation received, this must be $N-P$. Thus $s=(P_{rf}-P)/(NA)$ with $P_{rf}=ND_n+NcA$. Actual market conventions can include stubs, upfront and default risk not transferred. Example face 100, coupon 5\%, $D_1=.97,D_2=.93$, dirty 98: $P_{rf}=102.5$, $A=1.9$, approximate spread $4.5/190=236.84$ bp. Asset swap spread is not CDS spread: funding, liquidity, recovery and contract terms create basis.
+\sub{Embedded option and effective duration example} Suppose a callable priced 101, price after a 25 bp fall 101.6, after a 25 bp rise 99.8. Effective duration $(101.6-99.8)/(2(.0025)101)=3.5644$. Effective convexity $(101.6+99.8-2(101))/(101(.0025)^2)=-950.50$; this large number illustrates an exercise-regime change, not a structural constant. In a tree calculate discounted continuation from future nodes, apply call/put according to coupon order, and work backwards. For OAS solve spread by bisection with exercise policy recomputed according to model convention; test vol, call schedule and spread sensitivity. Effective risk depends on the model.
+
+\Needspace{6\baselineskip}\section{Merton, rating migration and credit losses}
+In Merton, firm asset value V follows GBM and zero-coupon debt of face D matures at T. Shareholders have limited liability: terminal equity $(V_T-D)^+$; terminal debt $\min(V_T,D)$.
+
+\[
+E_0=V_0\Phi(d_1)-De^{-rT}\Phi(d_2),\quad B_0=V_0-E_0.
+\]
+\[
+d_{1,2}=\frac{\log(V_0/D)+(r\pm\sigma_V^2/2)T}{\sigma_V\sqrt T},\quad PD^Q=\Phi(-d_2).
+\]
+Risky debt equals risk-free debt minus a put on firm assets. Example V=120,D=100,r=3\%, vol 25\%, T=1: $d_2=(\ln1.2+.03-.03125)/.25=.7243$, Q PD about 23.45\%. Under P replace r by physical drift in probability, not price. V and asset volatility are generally unobservable; solve equity and its sensitivity $\sigma_E E=\Phi(d_1)\sigma_VV$.
+
+\subsection{Rating transition and losses}
+\[
+P_{ij}=\Pr(R_{t+1}=j\mid R_t=i),\quad P^{(n)}=P^n.
+\]
+For a homogeneous Markov chain, matrix multiplication sums over intermediate states. Default is absorbing in a no-reinstatement model. Historical transition matrices must be estimated on cohorts, accounting for withdrawals and cycle changes. Do not convert a historical matrix directly into pricing spreads.
+
+\[
+L=EAD\times LGD\times\mathbf1_{default},\quad EL=PD\times LGD\times EAD.
+\]
+This factorization assumes deterministic EAD and LGD or suitable independence assumptions. Example EAD 1 million, PD 2\%, LGD 60\%, EL 12,000. Unexpected loss depends on the joint distribution; correlated defaults can create substantial tail risk despite low EL.
+
+
+\subsection{Merton: balance-sheet proof and nonlinear calibration}
+At maturity $V_T=\min(V_T,D)+(V_T-D)^+$ by algebra. Likewise $\min(V_T,D)=D-(D-V_T)^+$. Discounting under Q, debt is a default-free zero minus a put and equity is a call. GBM dynamics gives $\log V_T=\log V_0+(r-\sigma_V^2/2)T+\sigma_V\sqrt T Z$. Default is equivalent to $Z<-d_2$, giving risk-neutral PD. Equity instantaneous diffusion follows Ito: coefficient is $E_V\sigma_VV$, with $E_V=\Phi(d_1)$. Divide by E to obtain the observed-volatility equation.
+\sub{Calibration workshop} Given market equity $E_m$ and vol $\sigma_{E,m}$, solve residuals $E(V,\sigma)-E_m$ and $V\sigma\Phi(d_1)-E_m\sigma_{E,m}$. Use log variables for positivity, normalise residuals to comparable units and try multiple starts. Balance-sheet debt must map to a coherent default threshold; one terminal payment is a simplification. Merton ignores early default and jumps, potentially understating short spreads. Reduced-form intensity models calibrate a default distribution directly but explain balance sheets less explicitly.
+\sub{Rating migration example} States A, B, D; annual matrix with A row $(.90,.09,.01)$, B $(.05,.90,.05)$ and D $(0,0,1)$. Two-year PD from A = $.90(.01)+.09(.05)+.01(1)=.0235$. This includes first-year default and migration to B; doubling initial PD does not give the same result. A homogeneous matrix assumes stable transitions; cycle stress and cohort estimation can invalidate that assumption.
+
+
+\Needspace{7\baselineskip}\begin{center}\begin{tikzpicture}
+\begin{axis}[revision,height=5.2cm,xlabel={Asset value $V_T$},ylabel={Claim value},legend pos=north west]
+\addplot[teal,thick] coordinates {(40.0000,0.001)(41.0000,0.001)(42.0000,0.002)(43.0000,0.002)(44.0000,0.003)(45.0000,0.005)(46.0000,0.007)(47.0000,0.009)(48.0000,0.012)(49.0000,0.016)(50.0000,0.021)(51.0000,0.028)(52.0000,0.036)(53.0000,0.046)(54.0000,0.058)(55.0000,0.072)(56.0000,0.090)(57.0000,0.110)(58.0000,0.135)(59.0000,0.164)(60.0000,0.197)(61.0000,0.236)(62.0000,0.281)(63.0000,0.332)(64.0000,0.390)(65.0000,0.455)(66.0000,0.529)(67.0000,0.612)(68.0000,0.704)(69.0000,0.807)(70.0000,0.920)(71.0000,1.044)(72.0000,1.181)(73.0000,1.330)(74.0000,1.491)(75.0000,1.667)(76.0000,1.857)(77.0000,2.061)(78.0000,2.280)(79.0000,2.515)(80.0000,2.766)(81.0000,3.032)(82.0000,3.316)(83.0000,3.616)(84.0000,3.933)(85.0000,4.267)(86.0000,4.618)(87.0000,4.987)(88.0000,5.373)(89.0000,5.777)(90.0000,6.198)(91.0000,6.637)(92.0000,7.093)(93.0000,7.566)(94.0000,8.057)(95.0000,8.564)(96.0000,9.088)(97.0000,9.629)(98.0000,10.186)(99.0000,10.759)(100.0000,11.348)(101.0000,11.953)(102.0000,12.573)(103.0000,13.207)(104.0000,13.856)(105.0000,14.519)(106.0000,15.196)(107.0000,15.886)(108.0000,16.590)(109.0000,17.306)(110.0000,18.034)(111.0000,18.775)(112.0000,19.527)(113.0000,20.290)(114.0000,21.063)(115.0000,21.848)(116.0000,22.642)(117.0000,23.446)(118.0000,24.259)(119.0000,25.081)(120.0000,25.912)(121.0000,26.751)(122.0000,27.598)(123.0000,28.453)(124.0000,29.315)(125.0000,30.184)(126.0000,31.060)(127.0000,31.942)(128.0000,32.830)(129.0000,33.724)(130.0000,34.623)(131.0000,35.528)(132.0000,36.438)(133.0000,37.353)(134.0000,38.272)(135.0000,39.196)(136.0000,40.124)(137.0000,41.056)(138.0000,41.991)(139.0000,42.930)(140.0000,43.873)(141.0000,44.819)(142.0000,45.768)(143.0000,46.719)(144.0000,47.674)(145.0000,48.631)(146.0000,49.590)(147.0000,50.552)(148.0000,51.516)(149.0000,52.482)(150.0000,53.450)(151.0000,54.420)(152.0000,55.392)(153.0000,56.365)(154.0000,57.340)(155.0000,58.317)(156.0000,59.295)(157.0000,60.274)(158.0000,61.254)(159.0000,62.236)(160.0000,63.218)(161.0000,64.202)(162.0000,65.187)(163.0000,66.172)(164.0000,67.159)(165.0000,68.146)(166.0000,69.134)(167.0000,70.123)(168.0000,71.113)(169.0000,72.103)(170.0000,73.094)(171.0000,74.085)(172.0000,75.077)(173.0000,76.069)(174.0000,77.062)(175.0000,78.055)(176.0000,79.049)(177.0000,80.043)(178.0000,81.037)(179.0000,82.032)(180.0000,83.027)};\addlegendentry{Equity $E_0=\mathrm{Call}(V,D)$}
+\addplot[gold,thick] coordinates {(40.0000,39.999)(41.0000,40.999)(42.0000,41.998)(43.0000,42.998)(44.0000,43.997)(45.0000,44.995)(46.0000,45.993)(47.0000,46.991)(48.0000,47.988)(49.0000,48.984)(50.0000,49.979)(51.0000,50.972)(52.0000,51.964)(53.0000,52.954)(54.0000,53.942)(55.0000,54.928)(56.0000,55.910)(57.0000,56.890)(58.0000,57.865)(59.0000,58.836)(60.0000,59.803)(61.0000,60.764)(62.0000,61.719)(63.0000,62.668)(64.0000,63.610)(65.0000,64.545)(66.0000,65.471)(67.0000,66.388)(68.0000,67.296)(69.0000,68.193)(70.0000,69.080)(71.0000,69.956)(72.0000,70.819)(73.0000,71.670)(74.0000,72.509)(75.0000,73.333)(76.0000,74.143)(77.0000,74.939)(78.0000,75.720)(79.0000,76.485)(80.0000,77.234)(81.0000,77.968)(82.0000,78.684)(83.0000,79.384)(84.0000,80.067)(85.0000,80.733)(86.0000,81.382)(87.0000,82.013)(88.0000,82.627)(89.0000,83.223)(90.0000,83.802)(91.0000,84.363)(92.0000,84.907)(93.0000,85.434)(94.0000,85.943)(95.0000,86.436)(96.0000,86.912)(97.0000,87.371)(98.0000,87.814)(99.0000,88.241)(100.0000,88.652)(101.0000,89.047)(102.0000,89.427)(103.0000,89.793)(104.0000,90.144)(105.0000,90.481)(106.0000,90.804)(107.0000,91.114)(108.0000,91.410)(109.0000,91.694)(110.0000,91.966)(111.0000,92.225)(112.0000,92.473)(113.0000,92.710)(114.0000,92.937)(115.0000,93.152)(116.0000,93.358)(117.0000,93.554)(118.0000,93.741)(119.0000,93.919)(120.0000,94.088)(121.0000,94.249)(122.0000,94.402)(123.0000,94.547)(124.0000,94.685)(125.0000,94.816)(126.0000,94.940)(127.0000,95.058)(128.0000,95.170)(129.0000,95.276)(130.0000,95.377)(131.0000,95.472)(132.0000,95.562)(133.0000,95.647)(134.0000,95.728)(135.0000,95.804)(136.0000,95.876)(137.0000,95.944)(138.0000,96.009)(139.0000,96.070)(140.0000,96.127)(141.0000,96.181)(142.0000,96.232)(143.0000,96.281)(144.0000,96.326)(145.0000,96.369)(146.0000,96.410)(147.0000,96.448)(148.0000,96.484)(149.0000,96.518)(150.0000,96.550)(151.0000,96.580)(152.0000,96.608)(153.0000,96.635)(154.0000,96.660)(155.0000,96.683)(156.0000,96.705)(157.0000,96.726)(158.0000,96.746)(159.0000,96.764)(160.0000,96.782)(161.0000,96.798)(162.0000,96.813)(163.0000,96.828)(164.0000,96.841)(165.0000,96.854)(166.0000,96.866)(167.0000,96.877)(168.0000,96.887)(169.0000,96.897)(170.0000,96.906)(171.0000,96.915)(172.0000,96.923)(173.0000,96.931)(174.0000,96.938)(175.0000,96.945)(176.0000,96.951)(177.0000,96.957)(178.0000,96.963)(179.0000,96.968)(180.0000,96.973)};\addlegendentry{Debt $=V-E$ (risk-free bond less a put)}
+\addplot[navy,thick,dashed] coordinates {(40.0000,0.000)(41.0000,0.000)(42.0000,0.000)(43.0000,0.000)(44.0000,0.000)(45.0000,0.000)(46.0000,0.000)(47.0000,0.000)(48.0000,0.000)(49.0000,0.000)(50.0000,0.000)(51.0000,0.000)(52.0000,0.000)(53.0000,0.000)(54.0000,0.000)(55.0000,0.000)(56.0000,0.000)(57.0000,0.000)(58.0000,0.000)(59.0000,0.000)(60.0000,0.000)(61.0000,0.000)(62.0000,0.000)(63.0000,0.000)(64.0000,0.000)(65.0000,0.000)(66.0000,0.000)(67.0000,0.000)(68.0000,0.000)(69.0000,0.000)(70.0000,0.000)(71.0000,0.000)(72.0000,0.000)(73.0000,0.000)(74.0000,0.000)(75.0000,0.000)(76.0000,0.000)(77.0000,0.000)(78.0000,0.000)(79.0000,0.000)(80.0000,0.000)(81.0000,0.000)(82.0000,0.000)(83.0000,0.000)(84.0000,0.000)(85.0000,0.000)(86.0000,0.000)(87.0000,0.000)(88.0000,0.000)(89.0000,0.000)(90.0000,0.000)(91.0000,0.000)(92.0000,0.000)(93.0000,0.000)(94.0000,0.000)(95.0000,0.000)(96.0000,0.000)(97.0000,0.000)(98.0000,0.000)(99.0000,0.000)(100.0000,0.000)(101.0000,1.000)(102.0000,2.000)(103.0000,3.000)(104.0000,4.000)(105.0000,5.000)(106.0000,6.000)(107.0000,7.000)(108.0000,8.000)(109.0000,9.000)(110.0000,10.000)(111.0000,11.000)(112.0000,12.000)(113.0000,13.000)(114.0000,14.000)(115.0000,15.000)(116.0000,16.000)(117.0000,17.000)(118.0000,18.000)(119.0000,19.000)(120.0000,20.000)(121.0000,21.000)(122.0000,22.000)(123.0000,23.000)(124.0000,24.000)(125.0000,25.000)(126.0000,26.000)(127.0000,27.000)(128.0000,28.000)(129.0000,29.000)(130.0000,30.000)(131.0000,31.000)(132.0000,32.000)(133.0000,33.000)(134.0000,34.000)(135.0000,35.000)(136.0000,36.000)(137.0000,37.000)(138.0000,38.000)(139.0000,39.000)(140.0000,40.000)(141.0000,41.000)(142.0000,42.000)(143.0000,43.000)(144.0000,44.000)(145.0000,45.000)(146.0000,46.000)(147.0000,47.000)(148.0000,48.000)(149.0000,49.000)(150.0000,50.000)(151.0000,51.000)(152.0000,52.000)(153.0000,53.000)(154.0000,54.000)(155.0000,55.000)(156.0000,56.000)(157.0000,57.000)(158.0000,58.000)(159.0000,59.000)(160.0000,60.000)(161.0000,61.000)(162.0000,62.000)(163.0000,63.000)(164.0000,64.000)(165.0000,65.000)(166.0000,66.000)(167.0000,67.000)(168.0000,68.000)(169.0000,69.000)(170.0000,70.000)(171.0000,71.000)(172.0000,72.000)(173.0000,73.000)(174.0000,74.000)(175.0000,75.000)(176.0000,76.000)(177.0000,77.000)(178.0000,78.000)(179.0000,79.000)(180.0000,80.000)};\addlegendentry{Equity payoff at maturity $(V_T-D)^+$}
+\addplot[muted,dotted,forget plot] coordinates {(100,0)(100,90)};
+\end{axis}\end{tikzpicture}\end{center}
+\textbf{Reading.} Merton's whole content is in this picture: limited liability makes equity a call on the firm's assets struck at the face value of debt, so the debt holder is long a risk-free bond and short a put. Two consequences the interview is really testing. Equity value rises with asset volatility, which is why a shareholder can rationally favour a risky project; and the credit spread is the price of that put, so it is a volatility quantity, not just a default-probability quantity.
+
+\Needspace{6\baselineskip}\section{Default correlation, portfolios and tranches}
+In a one-factor Gaussian model, name i latent credit variable is $X_i=\sqrt\rho Z+\sqrt{1-\rho}\epsilon_i$, with independent standard normals. Default occurs when $X_i<\Phi^{-1}(p_i)$. Conditional on Z, defaults are independent.
+
+\[
+p_i(z)=\Phi\left(\frac{\Phi^{-1}(p_i)-\sqrt\rho z}{\sqrt{1-\rho}}\right).
+\]
+This follows by isolating $\epsilon_i$ in the default inequality. In a large homogeneous portfolio, conditional law of large numbers gives proportional loss $LGD\,p(Z)$. Since p(z) decreases, loss quantile q corresponds to the $1-q$ quantile of Z.
+
+\[
+VaR_q(L)=LGD\,\Phi\left(\frac{\Phi^{-1}(p)+\sqrt\rho\Phi^{-1}(q)}{\sqrt{1-\rho}}\right).
+\]
+With p=1\%, LGD=60\%, rho=.2, q=.999: asymptotic quantile about 8.73\% of notional, versus EL .6\%. This educational calculation is not a complete regulatory formula. Granularity and Gaussian factor assumptions limit validity.
+
+\subsection{Risk tranches}
+\[
+L_{[A,D]}=\min((L-A)^+,D-A).
+\]
+A tranche absorbs losses between attachment A and detachment D. For a 100 million portfolio, 7\% loss, 3–10\% tranche: loss 4 million, or 57.14\% of tranche notional 7 million. Tranche leg payments depend on loss evolution, not terminal loss alone.
+
+Default correlation changes the loss distribution without necessarily changing marginal probabilities. Senior tranches are particularly exposed to systemic scenarios; a static copula alone does not describe coherent spread dynamics.
+
+
+\subsection{Loss distribution and tranche pricing}
+For two names, conditionally independent given Z, $\Pr(D_1=D_2=1)=\int p_1(z)p_2(z)\phi(z)dz$. Indicator covariance is that integral minus $p_1p_2$. Latent correlation $\rho$ is therefore not default correlation. For n homogeneous names, conditional on Z default count follows $\mathrm{Bin}(n,p(z))$; integrate binomial mass over Z for unconditional distribution, computable by quadrature. Heterogeneous portfolios require conditional convolution or Monte Carlo; maintain consistent recovery and weights.
+\sub{Tranches: options on loss identity} Write $L_{[A,D]}=(L-A)^+-(L-D)^+$. Protection paid as losses accrue is the increment of this amount; remaining tranche notional is $D-A-L_{[A,D]}$. Under deterministic discount and monotone loss,
+\[PV_{prot}=N\sum_i D_i\E[\Delta L_{[A,D],i}],\qquad A_{tr}=N\sum_i\alpha_iD_i\E[D-A-L_{[A,D],i}].\]
+Simplified discrete par spread is $PV_{prot}/A_{tr}$. Example expected tranche loss .005 in year 1, .012 cumulative in year 2, width .07, discounts .97 and .94. Protection per unit portfolio $.97(.005)+.94(.007)=.01143$. Annuity $.97(.065)+.94(.058)=.11757$, spread about 9.72\%. Ignore accrued on default here. A tranche is not a single-name CDS; its value is sensitive to tails and temporal dependence. Static copulas are simple but may require dynamic models for hedging credit options and forwards.
+
+
+\Needspace{7\baselineskip}\begin{center}\begin{tikzpicture}
+\begin{axis}[revision,height=5.2cm,xlabel={Asset correlation $\rho$ (\%)},ylabel={Expected tranche loss (\% of tranche)},legend pos=north east,ymin=0]
+\addplot[purple,thick] coordinates {(1.0000,97.770)(2.5085,93.743)(4.0169,90.445)(5.5254,87.603)(7.0339,85.070)(8.5424,82.761)(10.0508,80.624)(11.5593,78.624)(13.0678,76.736)(14.5763,74.942)(16.0847,73.228)(17.5932,71.584)(19.1017,70.000)(20.6102,68.471)(22.1186,66.989)(23.6271,65.549)(25.1356,64.149)(26.6441,62.784)(28.1525,61.450)(29.6610,60.146)(31.1695,58.869)(32.6780,57.617)(34.1864,56.387)(35.6949,55.178)(37.2034,53.989)(38.7119,52.819)(40.2203,51.665)(41.7288,50.527)(43.2373,49.403)(44.7458,48.293)(46.2542,47.196)(47.7627,46.110)(49.2712,45.036)(50.7797,43.971)(52.2881,42.916)(53.7966,41.869)(55.3051,40.830)(56.8136,39.798)(58.3220,38.773)(59.8305,37.754)(61.3390,36.739)(62.8475,35.730)(64.3559,34.724)(65.8644,33.721)(67.3729,32.720)(68.8814,31.721)(70.3898,30.723)(71.8983,29.725)(73.4068,28.726)(74.9153,27.725)(76.4237,26.721)(77.9322,25.713)(79.4407,24.699)(80.9492,23.678)(82.4576,22.647)(83.9661,21.605)(85.4746,20.549)(86.9831,19.475)(88.4915,18.378)(90.0000,17.254)};\addlegendentry{Equity 0--3\%}
+\addplot[gold,thick] coordinates {(1.0000,16.672)(2.5085,19.551)(4.0169,21.501)(5.5254,22.806)(7.0339,23.695)(8.5424,24.308)(10.0508,24.730)(11.5593,25.015)(13.0678,25.199)(14.5763,25.306)(16.0847,25.352)(17.5932,25.351)(19.1017,25.311)(20.6102,25.240)(22.1186,25.143)(23.6271,25.024)(25.1356,24.886)(26.6441,24.732)(28.1525,24.565)(29.6610,24.386)(31.1695,24.196)(32.6780,23.997)(34.1864,23.789)(35.6949,23.574)(37.2034,23.352)(38.7119,23.124)(40.2203,22.890)(41.7288,22.650)(43.2373,22.405)(44.7458,22.156)(46.2542,21.901)(47.7627,21.642)(49.2712,21.379)(50.7797,21.111)(52.2881,20.839)(53.7966,20.563)(55.3051,20.283)(56.8136,19.998)(58.3220,19.709)(59.8305,19.416)(61.3390,19.117)(62.8475,18.814)(64.3559,18.507)(65.8644,18.194)(67.3729,17.875)(68.8814,17.551)(70.3898,17.221)(71.8983,16.884)(73.4068,16.541)(74.9153,16.190)(76.4237,15.831)(77.9322,15.463)(79.4407,15.085)(80.9492,14.696)(82.4576,14.295)(83.9661,13.881)(85.4746,13.451)(86.9831,13.004)(88.4915,12.535)(90.0000,12.040)};\addlegendentry{Mezzanine 3--7\%}
+\addplot[teal,thick] coordinates {(1.0000,0.000)(2.5085,0.071)(4.0169,0.332)(5.5254,0.745)(7.0339,1.246)(8.5424,1.791)(10.0508,2.353)(11.5593,2.914)(13.0678,3.461)(14.5763,3.989)(16.0847,4.493)(17.5932,4.971)(19.1017,5.422)(20.6102,5.847)(22.1186,6.246)(23.6271,6.620)(25.1356,6.970)(26.6441,7.296)(28.1525,7.601)(29.6610,7.886)(31.1695,8.151)(32.6780,8.397)(34.1864,8.626)(35.6949,8.838)(37.2034,9.034)(38.7119,9.216)(40.2203,9.383)(41.7288,9.536)(43.2373,9.677)(44.7458,9.806)(46.2542,9.922)(47.7627,10.028)(49.2712,10.122)(50.7797,10.206)(52.2881,10.280)(53.7966,10.345)(55.3051,10.399)(56.8136,10.445)(58.3220,10.481)(59.8305,10.509)(61.3390,10.528)(62.8475,10.539)(64.3559,10.541)(65.8644,10.534)(67.3729,10.520)(68.8814,10.497)(70.3898,10.465)(71.8983,10.425)(73.4068,10.376)(74.9153,10.319)(76.4237,10.252)(77.9322,10.175)(79.4407,10.089)(80.9492,9.991)(82.4576,9.883)(83.9661,9.762)(85.4746,9.628)(86.9831,9.478)(88.4915,9.312)(90.0000,9.125)};\addlegendentry{Senior 7--15\%}
+\addplot[navy,thick,dashed] coordinates {(1.0000,0.000)(2.5085,0.000)(4.0169,0.000)(5.5254,0.000)(7.0339,0.001)(8.5424,0.002)(10.0508,0.004)(11.5593,0.009)(13.0678,0.015)(14.5763,0.024)(16.0847,0.035)(17.5932,0.048)(19.1017,0.063)(20.6102,0.081)(22.1186,0.100)(23.6271,0.121)(25.1356,0.144)(26.6441,0.169)(28.1525,0.195)(29.6610,0.223)(31.1695,0.252)(32.6780,0.282)(34.1864,0.314)(35.6949,0.347)(37.2034,0.381)(38.7119,0.416)(40.2203,0.452)(41.7288,0.489)(43.2373,0.526)(44.7458,0.565)(46.2542,0.605)(47.7627,0.646)(49.2712,0.687)(50.7797,0.729)(52.2881,0.772)(53.7966,0.816)(55.3051,0.861)(56.8136,0.907)(58.3220,0.953)(59.8305,1.000)(61.3390,1.048)(62.8475,1.097)(64.3559,1.147)(65.8644,1.198)(67.3729,1.249)(68.8814,1.302)(70.3898,1.356)(71.8983,1.410)(73.4068,1.466)(74.9153,1.524)(76.4237,1.582)(77.9322,1.642)(79.4407,1.704)(80.9492,1.768)(82.4576,1.833)(83.9661,1.901)(85.4746,1.971)(86.9831,2.044)(88.4915,2.120)(90.0000,2.201)};\addlegendentry{Super senior 15--100\%}
+\end{axis}\end{tikzpicture}\end{center}
+\textbf{Reading.} Pool default probability and recovery are held fixed, so the \emph{expected loss of the whole pool is the same at every point on this chart}. Correlation only redistributes it. The equity tranche is long correlation: when names default together, the scenario in which nobody defaults becomes possible and the first-loss piece is spared. The senior tranches are short correlation: they are only ever hit by the joint scenario, so their expected loss rises from essentially zero towards something material. That is the whole mechanism behind the correlation smile, and behind what went wrong with super-senior positions in 2007--2008.
+
+\Needspace{6\baselineskip}\section{Counterparty risk, CVA and collateral}
+A risky bond exposes to issuer default; an OTC derivative exposes to counterparty default when replacement value is positive. Exposure depends on future markets, netting, collateral and margin period of risk.
+
+\[
+E_t=(V_t-C_t)^+,\quad EE(t)=\E^Q[E_t],\quad PFE_q(t)=\mathrm{Quantile}_q(E_t).
+\]
+Under unilateral assumptions, exposure/default independence and deterministic discounting, CVA is the discounted sum of marginal expected losses. Without independence exposure and default must be integrated jointly.
+
+\[
+CVA\approx (1-R)\sum_i D(t_i)EE(t_i)[Q(t_{i-1})-Q(t_i)].
+\]
+Example two periods, EE 100,000 then 150,000, marginal PD 1\% then 1.5\%, D .97 then .94, LGD .6: CVA = .6(970+2115)=1,851. Unilateral adjusted value is default-free V minus CVA. DVA concerns own default; FVA/MVA require distinct funding and margin conventions to avoid double counting.
+
+Wrong-way risk: exposure rises when counterparty becomes riskier. Example credit protection bought from a seller closely linked to the reference issuer. Simulate correlated scenarios, check legal netting and liquidation delays; collateral does not imply zero risk.
+
+
+\subsection{CVA: start with loss at default, then integrate}
+For a derivative without own default, loss at counterparty default is $(1-R)(V_{\tau_d}-C_{\tau_d})^+$. Discount at default and multiply by the before-maturity indicator:
+\[CVA=\E^Q[D_{\tau_d}(1-R)(V_{\tau_d}-C_{\tau_d})^+\ind_{\tau_d\le T}].\]
+With Cox intensity and deterministic recovery, conditioning on market factors gives $\int_0^T\E^Q[D_t(1-R)(V_t-C_t)^+\lambda_t e^{-\Lambda_t}]dt$. If exposure is independent of default and discount deterministic, factorise expectations, then interval quadrature gives the previous formula. Otherwise separating expectations destroys wrong-way risk.
+\sub{Netting and simulation} Two swaps in one netting set worth +100 and -80: uncollateralised exposure is 20 with netting, 100 without. With collateral received 15, exposure is 5 in the netted case, ignoring delays and haircut. At every scenario and date calculate all trade PVs, aggregate by netting set, apply threshold, minimum transfer amount, margin and liquidation delay, then positive part. Taking the positive part of the mean is wrong: $\E[V^+]\ge(\E[V])^+$. With equally likely +100/-100 scenarios, EE=50 despite zero mean. PFE is a quantile, not a mean; it cannot replace EE in CVA. Check MC convergence, default curves, collateral and joint scenarios.
+
+\Needspace{6\baselineskip}\section{Fixed income QIS and attribution}
+\subsection{Carry and roll-down}
+Carry is holding income net of funding under a specified scenario convention. Roll-down is revaluation due to passage of time along an unchanged maturity curve. Define a reference curve, horizon and decomposition order to avoid double counting.
+
+\[
+R_h=\frac{P_{t+h}+CF_{(t,t+h]}-P_t}{P_t}-R_{funding}.
+\]
+Example five-year zero of face 100 at continuous 4\%: price 81.8731. One year later on unchanged curve, four-year rate is 3.8\%; price 85.8988. Gross return about 4.917\%, including constant-yield carry $e^{.04}-1=4.081\%$ and remainder from slope. Funding at 3\% of initial value leaves about 1.917\% before costs. A rate shock may erase the gain.
+
+\subsection{Construction workflow}
+1. Define futures, swaps or bonds universe and point-in-time sources. 2. Simulate horizon value on frozen curve, coupons, margin and funding. 3. Rank net carry per unit of risk (DV01 or volatility). 4. Size under leverage, risk and liquidity constraints. 5. Execute at eligible fixing, manage roll and costs. 6. Attribute P\&L to carry, roll, rates, credit and residual; compare with duration-matched benchmark.
+
+\subsection{Flattener, steepener and butterfly}
+A DV01-neutral steepener targets an increase in long-minus-short yield spread. Receiving fixed short and paying fixed long with opposite DV01s produces approximate gain $d(\Delta y_L-\Delta y_S)$ when changes are in bp and d in EUR/bp. A flattener reverses positions. A butterfly neutralizes level and slope, targeting curvature.
+
+\[
+d_1+d_2+d_3=0,\qquad T_1d_1+T_2d_2+T_3d_3=0.
+\]
+For maturities 2,5,10, choose signed exposures (5,-8,3): sum zero, $2(5)+5(-8)+10(3)=0$. Convert each DV01 to swap notional using unit DV01. Maturities only approximate slope loadings; historical PCA can provide more relevant factors.
+
+Butterfly workflow: estimate loadings and covariance on past window, construct curvature or relative value signal, solve constraints, check notionals, execute and monitor carry, convexity, basis and residual risk. Local neutrality does not protect against large nonlinear shocks.
+
+
+\subsection{Build a steepener, carry and dynamic duration strategy}
+\sub{Steepener: economic objective and sizing} Isolate 2s10s slope rather than a general rise in rates. Suppose receiver DV01 per million is 190 at 2 years and 850 EUR/bp at 10 years. Choose short-tenor receiver 10 million ($+1900$), long-tenor payer $1900/850=2.2353$ million ($-1900$). Short shock -5 bp, long +15 bp: gain $-1900(-5)-(-1900)(15)=38\,000$. Parallel rise 20 bp: zero linear gain, but convexity and basis remain. Signal may be slope z-score or macro forecast; sign must match hypothesis, not chart convention. Compute DV01 at fixing, select notionals, execute at next eligible fixing, track margin and cash, rebalance when residual exceeds a predefined threshold. Flattener reverses legs. A steepener may have negative carry and lose if slope flattens.
+\sub{Carry/roll: objective function} Estimate frozen-curve scenario return $c_i$ net of funding and roll costs for each instrument. Seek $w$ maximising $c^Tw-\lambda w^T\Sigma w/2-\kappa\|w-w^-\|_1$ subject to leverage, duration, CS01 and liquidity limits. $c$ is not a guaranteed expectation: it assumes an unchanged curve and may be offset by shocks. Carry/DV01 measures scenario gain per local risk unit, not Sharpe. For futures use actual contract prices at roll and variation margin; the price jump between contracts is not P\&L. Compare with fixed-duration and no-signal portfolios, stress slope and spread, costs and repo.
+\sub{Bond volatility targeting} For a total-return basket, compute past variance $w_b^T\widehat\Sigma w_b$. Exposure $a=\min(a_{max},\sigma^*/\max(\hat\sigma,\sigma_{floor}))$. Proof is $\Var_t(aR+(1-a)r_c)=a^2\Var_t(R)$ for conditionally certain cash. Example target 6\%, estimated vol 4\%, cap 1.3: weight 130\%, forecast risk 5.2\%. If future vol jumps to 10\%, realised risk may reach 13\%. Calendar, funding and margin calls matter for leveraged bonds. Credit risk does not vanish when historical volatility is low; incorporate spread and default stress in constraints.
+
+
+\subsection{Bond index construction and complete attribution}
+A bond total-return index must track coupons, accrued, redemptions, defaults and additions/deletions. For a held bond without trading, with dirty prices $P_{t-1},P_t$ and payment $CF_t$, local return is $r_t=(P_t+CF_t)/P_{t-1}-1$. If principal amortises, value remaining face and include amortisation in cash. For foreign currency securities convert prices and flows at appropriate fixings. On a coupon date, if dirty price falls 3 and cash rises 3, wealth is unchanged apart from market moves. An adjusted total-return series must not receive the coupon twice.
+\sub{Debt weighting and alternatives} Market-value debt weighting favours large issuers and can concentrate sovereign or sector risk. A target-duration index instead selects $w$ with $\sum_iw_i=1$, $w_i\ge0$, $\sum_iw_iD_i=D^*$ and issuer caps. With two buckets of durations 2 and 8 and target 5, $2w+8(1-w)=5$ gives $w=.5$. Target 10 is infeasible long-only in this universe: solver must report infeasibility, not invalid weights. With covariance and costs, optimise tracking error or variance subject to constraints. A duration-hedged index may use futures or swaps to neutralise DV01, but retains spread, convexity, basis and funding.
+\sub{Index workflow} Freeze point-in-time eligibility rules: currency, rating, remaining maturity, issue size, liquidity, coupon type and available prices. Define treatment of fallen angels, defaults, calls, coupons and holidays. Build basket at selection date, publish and execute on effective date; do not assume future ratings or prices are known at selection. Revalue positions and cash daily, adjust fees and funding, compute turnover using drifted weights. Compare to a benchmark with matching duration and credit quality; attribute P\&L to rates, spreads, carry/roll, FX, transactions and residual. Carry can look superior simply because it bears more duration or credit. Backtesting must isolate the desired factor.
+
+\Needspace{6\baselineskip}\section{PCA, portfolio construction and hedging}
+Curve changes are often correlated across maturities. Build matrix X of yield changes by date (in bp), center columns, compute covariance. Orthonormal eigenvectors give maximum variance directions; signs are arbitrary. First factors are often interpreted as level, slope and curvature, but this interpretation must be verified.
+
+\[
+\Sigma=\frac{X^\top X}{n-1},\quad\max_{u^\top u=1}u^\top\Sigma u.
+\]
+Lagrangian $u^\top\Sigma u-\lambda(u^\top u-1)$ gives $\Sigma u=\lambda u$. Rayleigh quotient attains its maximum at largest eigenvalue; orthogonality to prior factors gives subsequent ones. Explained variance is $\lambda_j/\sum_i\lambda_i$.
+
+If d is DV01 vector positive for losses on yield rises and X changes in bp, linear P\&L is $-d^\top X$. Risk is $d^\top\Sigma d$. Neutralizing first k factors imposes $U_k^\top(d+Hx)=0$. Optimization may minimize residual risk plus transaction costs.
+
+\[
+\min_w\ \tfrac12w^\top\Sigma_Rw-\eta\mu^\top w+\kappa\|w-w^-\|_1,\quad \mathbf1^\top w=1.
+\]
+Seek allocation offering expected return $\mu$ and low risk while penalizing turnover. Add duration, spread, issuer, rating and liquidity constraints. For derivatives portfolios budget may be risk or collateral, not notionals summing to one. Rates and credit factors are not constant; stress parallel rises, twists and simultaneous widening.
+
+
+
+\Needspace{7\baselineskip}\begin{center}\begin{tikzpicture}
+\begin{axis}[revision,height=5.0cm,xlabel={Maturity (years)},ylabel={Loading},xmode=log,legend pos=south east,xtick={0.25,1,3,10,30},xticklabels={0.25,1,3,10,30},log ticks with fixed point]
+\addplot[navy,thick,mark=*,mark size=1.3pt] coordinates {(0.2500,0.3160)(0.5000,0.3160)(1.0000,0.3160)(2.0000,0.3160)(3.0000,0.3160)(5.0000,0.3160)(7.0000,0.3160)(10.0000,0.3160)(20.0000,0.3160)(30.0000,0.3160)};\addlegendentry{PC1 -- level ($\simeq$ 85--90\% of variance)}
+\addplot[teal,thick,mark=square*,mark size=1.3pt] coordinates {(0.2500,-0.3905)(0.5000,-0.3494)(1.0000,-0.2623)(2.0000,-0.1108)(3.0000,0.0000)(5.0000,0.1377)(7.0000,0.2149)(10.0000,0.2795)(20.0000,0.3580)(30.0000,0.3827)};\addlegendentry{PC2 -- slope ($\simeq$ 6--9\%)}
+\addplot[gold,thick,mark=triangle*,mark size=1.6pt] coordinates {(0.2500,0.3222)(0.5000,0.2563)(1.0000,0.0167)(2.0000,-0.2717)(3.0000,-0.2800)(5.0000,-0.0915)(7.0000,0.0689)(10.0000,0.2019)(20.0000,0.3124)(30.0000,0.3262)};\addlegendentry{PC3 -- curvature ($\simeq$ 2--3\%)}
+\addplot[muted,dotted,forget plot] coordinates {(0.25,0)(30,0)};
+\end{axis}\end{tikzpicture}\end{center}
+\textbf{Reading.} The three leading eigenvectors of the covariance of curve changes are always recognisable, whatever the currency or the period: a nearly flat loading (every point moves together), a monotone loading changing sign in the belly (short end against long end), and a loading that opposes the belly to both wings. Practical use: hedging the first factor is the duration hedge; hedging the first two leaves you exposed to the butterfly only; and a strategy that claims to be curve-neutral while loading heavily on PC3 is taking a position, not arbitraging one.
+
+\subsection{Factor hedging: derive exposures and solve}
+For rates in bp, $\Delta y=U\xi$, where U contains covariance eigenvectors and $\xi=U^T\Delta y$. With signed DV01 d, $\Delta V\approx-d^TU\xi=-(U^Td)^T\xi$. Linear variance equals $\sum_j\lambda_j(u_j^Td)^2$. Neutralising first k factors means $U_k^T(d+Hx)=0$. With k instruments and invertible $U_k^TH$, solve directly; with more instruments, choose minimum-cost or liquidity-aware solution. With fewer, minimise weighted residual. PCA on nonstationary rate levels may confuse trends with variation risk; choose changes, horizon and consistent units. Loadings are estimated and change across regimes.
+\sub{Exact bucket hedge example} d=(300,500), instrument DV01s per million $H=\begin{pmatrix}-100&-20\\-10&-200\end{pmatrix}$. Solve $100x+20y=300$, $10x+200y=500$. Obtain $y=470/198\approx2.3737$, $x=3-.2y\approx2.5253$. Both bucket risks cancel locally. One hedge cannot generally satisfy two constraints. With limits or costs formulate a quadratic programme; ill-conditioned H can generate huge notionals. Ridge penalty reduces leverage at the cost of residual risk. Repeat on OOS data and under stress; never estimate PCA using future backtest data.
+
+\Needspace{6\baselineskip}\section{Fixed income engine migration and validation}
+Goal: demonstrate economic equivalence of two engines for defined scope, not blindly reproduce historical bugs. Freeze data snapshot, contracts, calendars, conventions, fixings and tolerances. Compare components before final values.
+
+\subsection{Incremental process}
+Step 1: compare accrual dates, payment lag, day counts and contractual cash flows. Step 2: compare calibration instruments and D factors, then forwards and par rates. Step 3: inject identical curves into both pricers; compare each leg PV and Greeks. Step 4: compare independent recalibration, stress and quote sensitivities. Step 5: integrate with ledger, check coupons, margin, roll, FX and NAV. Step 6: run both systems in parallel, document breaks and obtain sign-off.
+
+\[
+e_i^{local}=f_i^B(x_{i-1}^A)-f_i^A(x_{i-1}^A),\quad e_i^{total}=x_i^B-x_i^A.
+\]
+\[
+e_i^{total}=e_i^{local}+[f_i^B(x_{i-1}^B)-f_i^B(x_{i-1}^A)].
+\]
+The second term is propagation: it occurs even if B works correctly on common inputs. Example swap 10 million, fixed rate 4\%, old accrual .5, new .51. Fixed coupon changes from 200,000 to 204,000. With D=.97, leg PV error is 3,880; payer value decreases by 3,880 if all other flows equal. Correct schedule generation, not pricer to hide the break.
+
+\[
+|V_B-V_A|\leq \epsilon_{abs}+\epsilon_{rel}|V_A|.
+\]
+Dates and identifiers should match exactly. Price, DV01, CS01 and vega tolerances must be economically justified. Also test cap-floor parity, par swap PV near zero, quote repricing, survival monotonicity and cash conservation. NAV agreement is insufficient: leg errors can offset.
+
+\key{Acceptance: scope covered, no unresolved blockers, regression tests, standalone execution, parallel run and documented approval.}
+
+\subsection{Incremental validation: A-to-B migration workshop}
+Objective: replace an engine without changing validated economic behaviour except approved changes. Freeze data, conventions, calendar and code version. Build an independent golden dataset with analytic cases (zero, FRA, par swap, flat CDS), edge cases (negative rate, stub, known fixing) and authorised historical data. At each increment compare B against A on identical inputs, then enable B in the autonomous chain and rerun earlier tests. Matching prices is insufficient if A also contains a bug.
+\begin{center}\begin{tabularx}{\linewidth}{lYY}\toprule Stage & Output to compare & Illustrative criterion\\\midrule
+1 & IDs, dates and accrual & exact dates, numerical tolerance on fractions\\
+2 & Eligible fixings and quotes & no future observations\\
+3 & Discount and projection & repricing each quote\\
+4 & Cash flows per leg & amount, currency, sign and date\\
+5 & Trade and portfolio PV & absolute and relative tolerances\\
+6 & DV01, CS01, vega & identical bumps and recalibration\\
+7 & P\&L and ledger & accounting residual near zero\\
+8 & Autonomous parallel run & no unexplained blocking discrepancy\\\bottomrule\end{tabularx}\end{center}
+\sub{Compensating error example} Swap value 120,000 in A: floating 720,000, fixed 600,000. In B, floating 725,000, fixed 605,000. Net PV identical but two 5,000 errors. Leg and cash-flow comparison reveals discrepancy; inject A schedule into B to isolate generator. If discrepancy persists inject A curves, then compare formulas and units. After correction run B without injection, rerun regression, stresses and fixing sequences. Document approved differences separately from defects.
+\sub{Exit criteria} Define materiality before comparison, for example absolute currency tolerance plus relative tolerance to price (not notional), and separate thresholds for Greeks. For paired MC scenario difference $d_i$, CI $\bar d\pm1.96s_d/\sqrt n$; require the entire interval within a predefined economic margin, not just inclusion of zero. Check missing keys through full outer join. Sign-off by identified owners, reversible deployment, shadow run and monitoring. Incremental validation reduces localisation cost; it does not replace independent validation or performance and capacity tests.
+
+\Needspace{6\baselineskip}\section{Worked exercises and interview questions}
+\subsection{1. Bootstrap and forward}
+Question: annual par rates 2\% at one year and 3\% at two years. Find D1, D2 and annual 1y1y forward. Solution: $D_1=1/1.02=.980392$. Then $D_2=(1-.03D_1)/1.03=0.942319$ approximately. Forward $D_1/D_2-1\approx4.0404\%$. Verify par rate with $(1-D_2)/(D_1+D_2)$.
+
+\subsection{2. Interest rate swap}
+Question: I pay fixed 3\% and receive floating; par rate moves to 3.5\%, annuity 4.5, notional 20 million. Solution: value $20m\times4.5\times.005=450000$. Payer swap gains as par rate increases, other things equal. An annuity decrease changes value.
+
+\subsection{3. Hedge rates without hedging credit}
+Question: bond portfolio DV01 5000 and CS01 3500; payer hedge DV01 -1000 per unit. Solution: five hedge units neutralize parallel DV01. A +20 bp spread shock still loses 70,000. Bought CDS may hedge part of CS01, with residual basis, recovery and counterparty risk.
+
+\subsection{4. Why Black and Bachelier?}
+Black assumes lognormal forward and relative volatility; Bachelier normal forward and absolute volatility. Negative rates are incompatible with unshifted Black, but allowed in Bachelier. Compare prices, not numerical vol levels.
+
+\subsection{5. Default probability and spread}
+Question: CDS 180 bp, recovery 40\%, continuous approximation. Intensity .018/.6=.03. Five-year PD $1-e^{-.15}=13.93\%$. If assumed recovery 20\%, intensity .0225 and PD 10.64\%. Spread alone cannot jointly identify PD and recovery.
+
+\subsection{6. Why is exact calibration insufficient?}
+Hull–White can reproduce initial curve via deterministic shift. This does not guarantee future covariance, off-calibration swaptions, smile or crisis behavior. Separate calibration, numerical validation and empirical validation; test parameters, data and alternative model.
+
+\subsection{7. What to check first during migration?}
+Conventions and cash flows, then curves and prices on common inputs. Day count differences change coupons even with identical pricer. DV01 differences may arise from zero-rate bumps instead of quote bumps with recalibration.
+
+
+\subsection{Integrated workshop: bond portfolio and protection}
+A 5 million portfolio has rate duration 4.2, convexity 25, spread duration 3.8. Rates +30 bp, spread +40 bp. Rate-only approximation: $5m[-4.2(.003)+25(.003)^2/2]=-62\,437.50$. Spread-only: $-5m(3.8)(.004)=-76\,000$. Total $-138\,437.50$ before interaction, carry and spread convexity. Initial DV01 2100, CS01 1900. A payer swap with DV01 -700 per million and purchased CDS with CS01 -380 per million (synthetic assumptions) give hedges of 3 and 5 million. These neutralise first order, not basis, default, convexity, recovery, liquidity or collateral risks. Next reprice all instruments under the shock rather than asserting zero P\&L.
+\subsection{Additional answered technical questions}
+\qa{Why is zero-coupon convexity positive?}{With continuous discounting, $P=Ne^{-yT}$, hence $P''=T^2P>0$. For symmetric shocks the average shocked price exceeds initial price. Effect is $P(\cosh(hT)-1)\ge0$. Callable contingent flows need not satisfy this relation.}
+\qa{Why is par rate not zero rate?}{Par rate solves $cA+D_n=1$ with multiple coupon dates. Zero rate is $-\log D_n/T_n$ for one flow. Even with flat curve, different compounding conventions give different numerical values.}
+\qa{How do you verify model calibration?}{Compute price and quote residuals, compare with bid-ask, analyse parameters and conditioning, reprice off-calibration instruments, test limits, convergence and risk after bump/recalibration. Exact curve fit does not validate joint rate distribution.}
+\qa{Why is CDS spread not PD?}{In flat continuous model $s=(1-R)\lambda$, and PD over T = $1-e^{-\lambda T}$. Recovery, horizon, pricing measure and conventions matter. Actual risk premium and liquidity can separate historical PD and implied intensity.}
+
+\section*{References / Bibliographie}
+\begin{itemize}
+\item Brigo and Mercurio, \emph{Interest Rate Models -- Theory and Practice}, Springer, 2006.
+\item Andersen and Piterbarg, \emph{Interest Rate Modeling}, Atlantic Financial Press, 2010.
+\item Duffie and Singleton, \emph{Credit Risk}, Princeton University Press, 2003.
+\item Hagan et al., \emph{Managing Smile Risk}, Wilmott, 2002.
+\item Richard White, \emph{Multiple Curve Construction}, OpenGamma, 2012. \href{https://quant.opengamma.io/Multiple-Curve-Construction-OpenGamma.pdf}{Technical paper}.
+\item OpenGamma Strata, \href{https://strata.opengamma.io/}{documentation}.
+\end{itemize}
+\end{document}

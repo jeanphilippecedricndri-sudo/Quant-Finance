@@ -1,0 +1,918 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=18mm,top=20mm,bottom=19mm,headheight=15pt]{geometry}
+\usepackage[T1]{fontenc}\usepackage[utf8]{inputenc}
+\usepackage{lmodern,amsmath,amssymb,mathtools,booktabs,tabularx,array,xcolor,enumitem,fancyhdr,microtype,hyperref,pgfplots,needspace}
+\pgfplotsset{compat=1.18}
+\pgfplotsset{revision/.style={width=.92\linewidth,height=5.1cm,axis lines=left,grid=major,grid style={gray!15},tick label style={font=\scriptsize},label style={font=\small},title style={font=\small\bfseries\color{navy}},legend style={font=\scriptsize,draw=none,fill=white},legend cell align=left,no markers}}
+\newcommand{\sub}[1]{\par\Needspace{4\baselineskip}\vspace{4pt}{\bfseries\color{navy}#1}\par}\allowdisplaybreaks[1]
+\definecolor{navy}{HTML}{18334D}\definecolor{teal}{HTML}{087F82}\definecolor{muted}{HTML}{536579}\definecolor{pale}{HTML}{EDF5F5}\definecolor{gold}{HTML}{B66A25}\definecolor{purple}{HTML}{74569A}
+\hypersetup{colorlinks=true,linkcolor=teal,urlcolor=teal,pdfauthor={Jean Philippe N'DRI, QIS Quant},pdftitle={Volume 15 - Quantitative Finance Interview Masterbook}}
+\pagestyle{fancy}\fancyhf{}\fancyhead[L]{\small\bfseries\color{navy}QUANT FINANCE / VOLUME 15}\fancyhead[R]{\small\color{muted}FICHES DE RÉVISION}\fancyfoot[L]{\footnotesize\color{muted}Édition française}\fancyfoot[R]{\small\bfseries\thepage}\renewcommand{\headrulewidth}{0.4pt}
+\setlength{\parindent}{0pt}\setlength{\parskip}{5pt}\setlength{\abovedisplayskip}{7pt}\setlength{\belowdisplayskip}{7pt}
+\setlist[itemize]{leftmargin=*,nosep,topsep=3pt}\renewcommand{\arraystretch}{1.2}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcommand{\E}{\mathbb E}\newcommand{\Var}{\operatorname{Var}}\newcommand{\Cov}{\operatorname{Cov}}\newcommand{\R}{\mathbb R}\newcommand{\Q}{\mathbb Q}\newcommand{\Pp}{\mathbb P}\newcommand{\F}{\mathcal F}\newcommand{\ind}{\mathbf 1}\newcommand{\dd}{\mathrm d}\newcommand{\VaR}{\operatorname{VaR}}\newcommand{\ES}{\operatorname{ES}}\newcommand{\argmin}{\operatorname*{arg\,min}}\newcommand{\argmax}{\operatorname*{arg\,max}}
+\newcommand{\key}[1]{\par\smallskip\noindent\colorbox{pale}{\parbox{\dimexpr\linewidth-2\fboxsep\relax}{\textbf{\color{teal}À retenir.} #1}}\par\smallskip}
+\newcommand{\qa}[2]{\par\Needspace{4\baselineskip}\textbf{#1}\par #2\par\smallskip}
+\emergencystretch=2em
+\setcounter{tocdepth}{1}
+\usepackage{tocloft}\setlength{\cftbeforesecskip}{0pt}
+\usepackage{titlesec}\titleformat{\section}{\Large\bfseries\color{navy}}{\color{teal}\thesection}{.8em}{}[\vspace{2pt}\titlerule]\titleformat{\subsection}{\large\bfseries\color{navy}}{\thesubsection}{.7em}{}
+\providecommand{\N}{\mathcal N}\providecommand{\G}{\mathcal G}\providecommand{\HH}{\mathcal H}\providecommand{\step}[1]{\par\smallskip\textbf{\color{teal}#1}\par}\providecommand{\refnote}[1]{\par\smallskip{\footnotesize\color{muted}#1.}\par}
+\usepackage{listings}
+\lstset{language=Python,basicstyle=\ttfamily\small,keywordstyle=\color{teal}\bfseries,commentstyle=\color{muted},stringstyle=\color{purple},backgroundcolor=\color{pale!55},frame=single,rulecolor=\color{black!10},breaklines=true,showstringspaces=false,columns=fullflexible,keepspaces=true,tabsize=4,xleftmargin=4pt,xrightmargin=4pt}
+\newcommand{\prompt}[2]{\par\Needspace{5\baselineskip}{\large\bfseries\color{navy}#1}\hfill{\small\color{teal}#2}\par}
+\newcommand{\answerlabel}[1]{\par\textbf{\color{teal}#1}\enspace}
+\raggedbottom
+\begin{document}
+{\color{teal}\small\bfseries QUANTITATIVE FINANCE INTERVIEW HANDBOOK / 15}\par
+{\Huge\bfseries\color{navy}Quantitative Finance\\Interview Masterbook}\par
+{\large\color{muted}Front Office / QIS / Quantitative Research / Quant Development}\par\vspace{4pt}
+{\normalsize\color{navy}\textbf{Auteur:} Jean Philippe N'DRI, QIS Quant}\par\vspace{5pt}\hrule height .7pt\vspace{6pt}
+74 questions techniques, 16 exercices de programmation et 5 études de cas de desk. Chaque réponse technique comporte une réponse orale, un raisonnement, un exemple corrigé et une relance. Les niveaux 1, 2 et 3 désignent les fondamentaux, la technique avancée et les questions expertes. Les exemples sont synthétiques ; ce manuel ne prétend pas reproduire des questions réellement posées ni une spécification de production.
+\begingroup\small\setlength{\parskip}{0pt}\setlength{\cftbeforesecskip}{0pt}\renewcommand{\baselinestretch}{.95}\selectfont\renewcommand{\contentsname}{Sommaire}\tableofcontents\endgroup\clearpage
+\section{Marchés financiers et arbitrage}
+\prompt{Q01. Pourquoi un forward ne coûte-t-il généralement rien à l'origine ?}{Niveau 1}
+\answerlabel{Réponse orale} Le strike de livraison est choisi pour rendre la valeur initiale nulle ; ce n'est pas le prix futur anticipé sous la mesure historique.
+\answerlabel{Raisonnement et démonstration} Acheter le sous-jacent et financer l'achat réplique la livraison future. Avec dividende continu $q$, acheter $e^{-qT}$ unités et réinvestir les dividendes donne une unité à $T$. Financer le coût initial donne $F_{0,T}=S_0e^{(r-q)T}$. Un forward existant de strike $K$ vaut $e^{-rT}(F_{0,T}-K)$.
+\answerlabel{Exemple corrigé} $S_0=100,r=.04,q=.02,T=1$: $F=102.0201$. Pour $K=100$, valeur 1.9409.
+\answerlabel{Relance du recruteur} Que se passe-t-il si le dividende est annulé ? Le forward monte ; le short forward perd, toutes choses égales.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q02. Forward et future : quelle différence économique ?}{Niveau 1}
+\answerlabel{Réponse orale} Le future est réglé quotidiennement par variation margin ; le forward règle généralement à échéance.
+\answerlabel{Raisonnement et démonstration} Pour un future long de multiplicateur $m$ et quantité $n$, le flux quotidien vaut $nm(F_t-F_{t-1})$. Sous taux déterministes et hypothèses usuelles de financement, les prix forward et future coïncident. Sous taux stochastiques, les gains intermédiaires sont réinvestis à des taux variables : la covariance entre prix et taux compte.
+\answerlabel{Exemple corrigé} Deux contrats, multiplicateur 10, settlement 100 puis 103 : variation margin 60. Un roll vers un contrat à 110 ne produit pas un gain supplémentaire de 140.
+\answerlabel{Relance du recruteur} La marge initiale est-elle une perte ? Non, c'est un transfert de collatéral, hors coûts de financement.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q03. Démontrer la parité call-put et répliquer un covered call.}{Niveau 2}
+\answerlabel{Réponse orale} Deux portefeuilles ayant les mêmes flux doivent avoir la même valeur en absence d'arbitrage.
+\answerlabel{Raisonnement et démonstration} À échéance, $(S_T-K)^+-(K-S_T)^+=S_T-K$. Donc $C-P=S_0e^{-qT}-Ke^{-rT}$. Pour $q=0$, $S_0-C=Ke^{-rT}-P$ : le covered call équivaut à un zéro-coupon et un short put. Avec dividendes, ajouter la différence entre spot et prepaid forward.
+\answerlabel{Exemple corrigé} $S=100,K=105,r=0,C=4$: $P=9$. Covered call = 96 = 105-9.
+\answerlabel{Relance du recruteur} Et si l'option est américaine ? La parité européenne exacte ne s'applique généralement pas.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q04. Un TRS et un indice total return sont-ils identiques ?}{Niveau 2}
+\answerlabel{Réponse orale} Non : un TRS échange une performance totale contre une jambe de financement ; l'indice définit une règle de calcul.
+\answerlabel{Raisonnement et démonstration} Pour un notionnel $N$ remis à zéro à chaque période, le receveur de performance reçoit $NR_{TR}$ et paie $N(L+s)\alpha$. Il faut préciser notionnel, reset, fiscalité, devise, collatéral et calendrier. Le rendement de l'indice peut inclure dividendes, mais il ne contient pas automatiquement le coût du swap.
+\answerlabel{Exemple corrigé} $N=1$ million, rendement 3\%, taux annualisé 4\%, trimestre : flux net 20 000 avant spread.
+\answerlabel{Relance du recruteur} Pourquoi distinguer PR, TR, NR et ER ? Pour éviter de compter deux fois dividendes ou financement.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\section{Probabilités et calcul stochastique}
+\prompt{Q05. Qu'est-ce qu'une martingale ?}{Niveau 1}
+\answerlabel{Réponse orale} Un processus adapté et intégrable dont l'espérance future conditionnelle est sa valeur actuelle.
+\answerlabel{Raisonnement et démonstration} Pour $s\le t$, $\E[M_t\mid\mathcal F_s]=M_s$. Le mouvement brownien satisfait cette propriété car $W_t-W_s$ est indépendant du passé et centré. En pricing, sous une mesure martingale et un numéraire adéquat, les prix exprimés en unités du numéraire sont des martingales sous les hypothèses d'intégrabilité.
+\answerlabel{Exemple corrigé} $W_t^2-t$ est une martingale : $\E[W_t^2\mid\mathcal F_s]=W_s^2+t-s$.
+\answerlabel{Relance du recruteur} Un prix non actualisé est-il forcément martingale ? Non, le choix du numéraire est essentiel.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q06. Pourquoi le terme d'Itô apparaît-il ?}{Niveau 2}
+\answerlabel{Réponse orale} La variation quadratique du brownien est non nulle : les termes d'ordre deux survivent.
+\answerlabel{Raisonnement et démonstration} Développer $f(t+dt,X+dX)$ à l'ordre deux pour $dX=a\,dt+b\,dW$. Les produits $dt^2$ et $dt\,dW$ disparaissent dans la limite, tandis que $(dW)^2=dt$ au sens du calcul stochastique. On obtient $df=(f_t+af_x+\tfrac12 b^2 f_{xx})dt+bf_xdW$. La justification repose sur la convergence de la variation quadratique sur partitions raffinées, pas sur une égalité trajectorielle de chaque incrément.
+\answerlabel{Exemple corrigé} Pour $f(x)=x^2$ et $X=W$, $d(W^2)=2WdW+dt$.
+\answerlabel{Relance du recruteur} Pourquoi $W$ n'est-il pas différentiable ? Ses incréments sont typiquement d'ordre $\sqrt{dt}$, pas $dt$.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q07. Résoudre l'EDS du mouvement brownien géométrique.}{Niveau 2}
+\answerlabel{Réponse orale} Appliquer Itô à $\log S$ transforme l'EDS multiplicative en dynamique additive.
+\answerlabel{Raisonnement et démonstration} Pour $dS=\mu Sdt+\sigma SdW$, $f'(S)=1/S$, $f''(S)=-1/S^2$. Donc $d\log S=(\mu-\sigma^2/2)dt+\sigma dW$. Intégrer puis exponentier : $S_T=S_0\exp((\mu-\sigma^2/2)T+\sigma W_T)$. En utilisant $\E[e^{aZ}]=e^{a^2/2}$ pour $Z$ normal standard, $\E[S_T]=S_0e^{\mu T}$.
+\answerlabel{Exemple corrigé} $S_0=100,\mu=.05,\sigma=.2,T=1,W_T=0$: $S_T=103.0455$, différent de l'espérance 105.1271.
+\answerlabel{Relance du recruteur} Pourquoi la médiane diffère-t-elle de la moyenne ? La loi lognormale est asymétrique.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q08. Comment Girsanov change-t-il la dérive ?}{Niveau 3}
+\answerlabel{Réponse orale} Il modifie la mesure de probabilité de manière à transformer un brownien avec dérive en brownien sous la nouvelle mesure.
+\answerlabel{Raisonnement et démonstration} Sous $\mathbb P$, supposons $dS/S=\mu dt+\sigma dW^{\mathbb P}$ pour un actif ex-dividende. Poser $\lambda=(\mu-r+q)/\sigma$. Sous conditions de Girsanov, la densité $Z_T=\exp(-\lambda W_T^{\mathbb P}-\lambda^2T/2)$ définit $\mathbb Q$. Alors $W_t^{\mathbb Q}=W_t^{\mathbb P}+\lambda t$ est brownien sous $\mathbb Q$ et $dS/S=(r-q)dt+\sigma dW^{\mathbb Q}$.
+\answerlabel{Exemple corrigé} $\mu=.08,r=.03,q=.01,\sigma=.2$: $\lambda=.30$.
+\answerlabel{Relance du recruteur} La volatilité change-t-elle ? Pas dans ce changement de mesure équivalent de diffusion ; la dérive change.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\section{Pricing des dérivés et méthodes numériques}
+\prompt{Q09. Démontrer le pricing binomial à une période.}{Niveau 1}
+\answerlabel{Réponse orale} On construit un portefeuille actions et cash qui réplique exactement les deux payoffs.
+\answerlabel{Raisonnement et démonstration} Avec $S_u=uS$, $S_d=dS$, cash initial $B$, rendement sans risque $R$, résoudre $\Delta Su+BR=C_u$ et $\Delta Sd+BR=C_d$. Soustraire donne $\Delta=(C_u-C_d)/(S(u-d))$. En substituant, $C_0=R^{-1}[pC_u+(1-p)C_d]$, $p=(R-d)/(u-d)$. L'absence d'arbitrage impose $d<R<u$.
+\answerlabel{Exemple corrigé} $S=100,u=1.2,d=.8,R=1.05,K=100$: $p=.625$, $\Delta=.5$, $B=-38.0952$, $C=11.9048$.
+\answerlabel{Relance du recruteur} Le $p$ est-il une probabilité historique ? Non, c'est une probabilité de pricing.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q10. Démontrer l'EDP de Black-Scholes avec dividendes.}{Niveau 2}
+\answerlabel{Réponse orale} Un portefeuille autofinancé delta-hedgé élimine localement le risque brownien.
+\answerlabel{Raisonnement et démonstration} Par Itô, $dV=(V_t+\mu SV_S+\tfrac12\sigma^2S^2V_{SS})dt+\sigma SV_SdW$. Le portefeuille répliquant long $\Delta=V_S$ actions et cash $B=V-SV_S$ gagne $\Delta(dS+qSdt)+rBdt$. Égaler les deux dynamiques et annuler $\mu SV_S$ donne $V_t+\tfrac12\sigma^2S^2V_{SS}+(r-q)SV_S-rV=0$. Condition terminale du call : $V(T,S)=(S-K)^+$.
+\answerlabel{Exemple corrigé} Le terme $qSV_S$ est le revenu de dividendes sur le hedge ; l'oublier donne une EDP et un forward erronés.
+\answerlabel{Relance du recruteur} Quelles hypothèses ? Trading continu, frictionless, diffusion lognormale, paramètres constants dans le modèle de base.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q11. Retrouver la formule de Black-Scholes par intégration.}{Niveau 3}
+\answerlabel{Réponse orale} Séparer le payoff en deux espérances tronquées de la loi lognormale.
+\answerlabel{Raisonnement et démonstration} Avec $a=\sigma\sqrt T$, $S_T=F\exp(-a^2/2+aZ)$ et $D=e^{-rT}$, l'événement $S_T>K$ équivaut à $Z>-d_2$, $d_2=(\log(F/K)-a^2/2)/a$. L'identité $e^{az-a^2/2}\phi(z)=\phi(z-a)$ donne $\E[S_T\ind_{S_T>K}]=F\Phi(d_2+a)$. Ainsi $C=D[F\Phi(d_1)-K\Phi(d_2)]$, $d_1=d_2+a$.
+\answerlabel{Exemple corrigé} $S=K=100,r=.05,q=0,\sigma=.2,T=1$: $C=10.4506$.
+\answerlabel{Relance du recruteur} Que représente $\Phi(d_2)$ ? La probabilité risque-neutre d'expirer ITM dans ce modèle.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q12. Comment calculer et contrôler un prix Monte-Carlo ?}{Niveau 2}
+\answerlabel{Réponse orale} Simuler sous la mesure de pricing, actualiser les flux, estimer moyenne et erreur standard.
+\answerlabel{Raisonnement et démonstration} Pour payoffs actualisés iid $Y_i$, $\hat V=n^{-1}\sum Y_i$, $SE=s_Y/\sqrt n$. Sous hypothèses du TCL, intervalle approximatif $\hat V\pm1.96SE$. Une variable de contrôle $X$ d'espérance connue donne $Y-\beta(X-\E X)$ ; dériver sa variance par rapport à $\beta$ donne $\beta^*=\Cov(Y,X)/\Var(X)$ et variance minimale $\Var(Y)(1-\rho^2)$.
+\answerlabel{Exemple corrigé} Si $s_Y=15,n=90000$, $SE=.05$. Pour diviser SE par deux, quadrupler $n$.
+\answerlabel{Relance du recruteur} Un intervalle étroit garantit-il un bon modèle ? Non, il ne mesure ni biais de discrétisation ni risque modèle.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q13. Arbre, EDP ou Monte-Carlo : comment choisir ?}{Niveau 2}
+\answerlabel{Réponse orale} Le choix dépend du payoff, de la dimension, de l'exercice et de la précision requise.
+\answerlabel{Raisonnement et démonstration} Un arbre recombiné à $N$ pas comporte $O(N^2)$ noeuds visités et peut utiliser $O(N)$ mémoire. Une EDP 1D implicite tridiagonale résout chaque pas en $O(M)$ pour $M$ noeuds spatiaux. Monte-Carlo avec $n$ chemins et $N$ pas coûte $O(nN)$ et l'erreur statistique décroît en $n^{-1/2}$. Pour exercice américain, appliquer la condition $V=\max(H,V_{continuation})$ dans l'arbre ; Monte-Carlo requiert une politique d'arrêt.
+\answerlabel{Exemple corrigé} Call européen GBM : formule fermée comme benchmark. Autocall worst-of à cinq actifs : Monte-Carlo est souvent plus naturel.
+\answerlabel{Relance du recruteur} Comparer les méthodes à erreur et coût égaux, pas à nombre de pas identique.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\section{Volatilité, Greeks et couverture}
+\prompt{Q14. Quel est le sens d'un call 80\% et du log-moneyness ?}{Niveau 1}
+\answerlabel{Réponse orale} Le strike vaut généralement 80\% d'une référence spécifiée ; le log-moneyness forward vaut $k=\log(K/F)$.
+\answerlabel{Raisonnement et démonstration} Un call de strike $K=.8S_0$ est ITM au départ si spot positif. Mais la référence peut être le forward ou un fixing historique ; la term sheet prévaut. La surface en $k$ compare les strikes relativement au forward de chaque maturité. En Black, $d_1=(-k+w/2)/\sqrt w$ avec variance totale $w=\sigma^2T$.
+\answerlabel{Exemple corrigé} $S=100,F=105,K=80$: $k=\log(80/105)\approx-.272$.
+\answerlabel{Relance du recruteur} Un strike 80\% est-il un delta 80 ? Non.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q15. Comment couvrir delta puis gamma ?}{Niveau 2}
+\answerlabel{Réponse orale} Le sous-jacent neutralise le delta ; un autre dérivé est nécessaire pour neutraliser le gamma.
+\answerlabel{Raisonnement et démonstration} Pour un book de delta $D$ et gamma $G$, et une option de hedge de delta $d_h$ et gamma $g_h\ne0$, choisir $n=-G/g_h$ puis $h=-(D+nd_h)$ unités du sous-jacent. Les deux équations imposent $G+ng_h=0$ et $D+nd_h+h=0$. Les sensibilités doivent être exprimées dans les mêmes unités, multiplicateurs inclus.
+\answerlabel{Exemple corrigé} $D=60,G=2,d_h=.4,g_h=.02$: short 100 options de hedge, puis short 20 actions.
+\answerlabel{Relance du recruteur} Faut-il toujours hedger gamma et vega ? Non, cela dépend du facteur de risque recherché ; couvrir gamma peut retirer l'exposition à la variance.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q16. Démontrer le P\&L d'une option delta-hedgée.}{Niveau 3}
+\answerlabel{Réponse orale} Sous hypothèses BS et hedge continu, le P\&L excédentaire est lié à l'écart de variance réalisée et implicite, pondéré par le gamma.
+\answerlabel{Raisonnement et démonstration} Pour un long option, short $\Delta$ actions, inclure dividendes et financement : $d\Pi=dV-\Delta(dS+qSdt)-r(V-\Delta S)dt$. Avec $\Delta=V_S$, Itô donne $d\Pi=[V_t-qS\Delta-r(V-\Delta S)+\tfrac12\Gamma S^2\sigma_{real}^2]dt$. L'EDP avec $\sigma_{imp}$ remplace les premiers termes par $-\tfrac12\Gamma S^2\sigma_{imp}^2$. Donc $d\Pi=\tfrac12\Gamma S^2(\sigma_{real}^2-\sigma_{imp}^2)dt$.
+\answerlabel{Exemple corrigé} $S=100,\Gamma=.02,\sigma_{real}=.30,\sigma_{imp}=.20$: P\&L local annualisé 5 par option, environ .01984 par jour sur 252 jours.
+\answerlabel{Relance du recruteur} Et si la vol implicite bouge ? Ajouter vega, vanna, volga et résidu ; l'identité suppose la surface gelée et une diffusion continue.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q17. Pourquoi utiliser la variance totale et non la volatilité ?}{Niveau 2}
+\answerlabel{Réponse orale} La variance est additive dans le temps sous des hypothèses déterministes et la variance totale facilite le contrôle calendar.
+\answerlabel{Raisonnement et démonstration} Si la variance instantanée déterministe est $v(t)$, $w(T)=\int_0^T v(t)dt$ et $\sigma_{eq}(T)=\sqrt{w(T)/T}$. À log-moneyness forward fixe dans le cadre standard de surface normalisée, le prix Black normalisé est croissant en $w$ ; l'absence de calendar arbitrage impose la non-décroissance de $w$. Ce n'est pas la même assertion que comparer des calls de strike absolu constant avec dividendes arbitraires.
+\answerlabel{Exemple corrigé} 6 mois à 30\% : $w=.045$ ; 1 an à 20\% : $w=.04$. Malgré une maturité supérieure, la variance totale diminue : alerte calendar.
+\answerlabel{Relance du recruteur} Une interpolation linéaire de $w$ garantit-elle toute la surface ? Non, il faut aussi contrôler butterfly et extrapolation.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q18. Qu'est-ce que SVI et SSVI ?}{Niveau 3}
+\answerlabel{Réponse orale} SVI paramétrise une tranche de variance totale ; SSVI relie les tranches par une structure de surface.
+\answerlabel{Raisonnement et démonstration} SVI brut : $w(k)=a+b[\rho(k-m)+\sqrt{(k-m)^2+s^2}]$. Calibrer en minimisant $\sum_j\omega_j(w(k_j)-w_j^{mkt})^2$ sous contraintes de positivité et d'arbitrage. SSVI : $w(k,\theta)=\tfrac\theta2[1+\rho\varphi(\theta)k+\sqrt{(\varphi(\theta)k+\rho)^2+1-\rho^2}]$ avec $\theta=w(0,T)$. Le modèle doit respecter les contraintes calendar et butterfly ; $w>0$ seul est insuffisant.
+\answerlabel{Exemple corrigé} Contrôler sur grille les prix décroissants et convexes en strike, puis la monotonie de $w$ par maturité ; tester les ailes en plus de la grille liquide.
+\answerlabel{Relance du recruteur} Pourquoi pondérer la calibration ? Les bid-ask et vegas diffèrent ; des erreurs égales en volatilité n'ont pas la même matérialité en prix.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\section{Taux, obligations et crédit}
+\prompt{Q19. Comment construire une courbe zéro-coupon ?}{Niveau 1}
+\answerlabel{Réponse orale} Utiliser les prix d'instruments liquides pour résoudre récursivement les facteurs d'actualisation.
+\answerlabel{Raisonnement et démonstration} Pour une obligation sans risque de nominal 1, coupon $c$ à dates annuelles, $P_n=c\sum_{i=1}^{n-1}D_i+(1+c)D_n$. Donc $D_n=(P_n-c\sum_{i<n}D_i)/(1+c)$. Le taux zéro continu est $z_n=-\log D_n/n$. En multi-courbes, les swaps dépendent d'une courbe de projection et d'une courbe d'actualisation ; calibrer selon les conventions de collatéral et les quotes.
+\answerlabel{Exemple corrigé} $D_1=.97,P_2=1,c=.04$: $D_2=(1-.0388)/1.04=.92423$.
+\answerlabel{Relance du recruteur} Pourquoi les facteurs d'actualisation ne sont-ils pas toujours décroissants ? Des taux forwards négatifs peuvent les faire augmenter.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q20. Démontrer duration, convexité et DV01.}{Niveau 2}
+\answerlabel{Réponse orale} Ce sont des sensibilités du prix obligataire au rendement, utiles pour approcher le P\&L de taux.
+\answerlabel{Raisonnement et démonstration} Avec rendement continu $y$, $P=\sum_i CF_i e^{-yt_i}$, donc $P'=-\sum t_i CF_i e^{-yt_i}$ et $P''=\sum t_i^2 CF_i e^{-yt_i}$. Définir $D=-P'/P$ et $C=P''/P$. Taylor : $\Delta P/P\approx-D\Delta y+\tfrac12C(\Delta y)^2$. DV01 positive conventionnelle $=PD\times10^{-4}$. Avec taux composés annuels, la duration modifiée diffère de Macaulay.
+\answerlabel{Exemple corrigé} $P=1$ million, $D=5,C=30$, choc +100 bp : P\&L approximatif $-50000+1500=-48500$.
+\answerlabel{Relance du recruteur} Une DV01 nulle protège-t-elle contre un twist ? Non, utiliser les sensibilités par maturité.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q21. Dériver le taux fixe d'un swap de taux.}{Niveau 2}
+\answerlabel{Réponse orale} Le taux par égalise la valeur actualisée des jambes fixe et flottante.
+\answerlabel{Raisonnement et démonstration} En multi-courbes, jambe fixe $NK\sum_i\alpha_iD_i$, jambe flottante $N\sum_i\alpha_iF_iD_i$. Imposer valeur nulle donne $K=\sum_i\alpha_iF_iD_i/\sum_i\alpha_iD_i$. En mono-courbe, $\alpha_iF_i=D_{i-1}/D_i-1$ ; la somme télescope en $D_0-D_n$. Le payeur fixe gagne généralement quand les taux montent, selon ses expositions nettes.
+\answerlabel{Exemple corrigé} $D_1=.97,D_2=.93,D_0=1$, paiements annuels : $K=.07/1.90=3.6842\%$.
+\answerlabel{Relance du recruteur} Pourquoi ne pas utiliser la formule télescopique en multi-courbes ? Les forwards ne sont plus dérivés des mêmes discount factors.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q22. Vasicek, CIR et Hull-White : quelles différences ?}{Niveau 3}
+\answerlabel{Réponse orale} Vasicek est gaussien, CIR utilise une diffusion racine carrée, Hull-White ajoute une dérive temporelle pour ajuster la courbe initiale.
+\answerlabel{Raisonnement et démonstration} Vasicek : $dr=a(b-r)dt+\sigma dW$. Multiplier par $e^{at}$ puis intégrer donne $r_t=b+(r_0-b)e^{-at}+\sigma\int_0^te^{-a(t-s)}dW_s$. Par isométrie d'Itô, variance $\sigma^2(1-e^{-2at})/(2a)$. CIR remplace $\sigma$ par $\sigma\sqrt r$ ; la condition $2ab\ge\sigma^2$ garantit l'inaccessibilité de zéro depuis un taux positif sous les conditions usuelles. Hull-White utilise $dr=(\theta(t)-ar)dt+\sigma dW$.
+\answerlabel{Exemple corrigé} $a=.5,b=.04,r_0=.02,t=2$: espérance Vasicek $=.04-.02e^{-1}=.03264$.
+\answerlabel{Relance du recruteur} Le modèle calibré à la courbe est-il automatiquement calibré aux swaptions ? Non, calibrer aussi les paramètres de volatilité.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q23. Comment relier spread CDS et intensité de défaut ?}{Niveau 2}
+\answerlabel{Réponse orale} Le spread par égalise jambe de primes et jambe de protection.
+\answerlabel{Raisonnement et démonstration} Pour intensité constante $\lambda$, survie $Q(t)=e^{-\lambda t}$, densité de défaut $\lambda Q(t)$. Avec primes continues, taux déterministe et recovery $R$, jambe protection $(1-R)\int D(t)\lambda Q(t)dt$, jambe prime $s\int D(t)Q(t)dt$. Égaliser donne $s=(1-R)\lambda$. En pratique, dates discrètes, accrued-on-default et conventions de règlement modifient la relation.
+\answerlabel{Exemple corrigé} Spread 120 bp, recovery 40\% : $\lambda\approx2\%$, PD risque-neutre 5 ans $1-e^{-.1}=9.52\%$.
+\answerlabel{Relance du recruteur} Est-ce une PD historique ? Non, elle reflète aussi les primes de risque et les hypothèses de pricing.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\section{Produits structurés et exotiques}
+\prompt{Q24. D'où vient le coupon d'un reverse convertible ?}{Niveau 1}
+\answerlabel{Réponse orale} L'investisseur prête à l'émetteur et vend économiquement une protection à la baisse sur le sous-jacent.
+\answerlabel{Raisonnement et démonstration} Pour nominal $N$ et strike $K$, remboursement $N-(N/K)(K-S_T)^+$. La valeur hors crédit est $ND-(N/K)P(K)+cNA$, avec $A$ somme des facteurs d'actualisation des coupons. Fixer la valeur au pair $N$ donne $c=[1-D+P(K)/K]/A$. Le financement et la prime du put financent le coupon ; frais, marge et risque de crédit changent le budget réel.
+\answerlabel{Exemple corrigé} $N=100,K=100,D=.97,P=7,A=.97$: coupon unique à parité $c=.10/.97=10.3093\%$.
+\answerlabel{Relance du recruteur} Un coupon élevé signifie-t-il une meilleure espérance de rendement ? Non, il rémunère souvent un risque plus important.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q25. Comment calculer le coupon à parité d'un autocall ?}{Niveau 2}
+\answerlabel{Réponse orale} Si les événements ne dépendent pas du coupon, le prix est affine en ce coupon.
+\answerlabel{Raisonnement et démonstration} Soit $A_i$ l'indicateur de vie avant observation $i$, $H_i$ l'indicateur de coupon et $m_i$ le nombre de coupons dus avec mémoire. Les coupons actualisés valent $Nc\sum_iD_i A_iH_i m_i$. Noter $R$ le remboursement actualisé aléatoire du nominal. Alors $V(c)=\E[R]+Nc\E[\sum_iD_i A_iH_i m_i]$. Imposer $V(c)=N$ donne $c^*=(N-\E[R])/(N\E[\sum D_i A_iH_i m_i])$ si le dénominateur est positif.
+\answerlabel{Exemple corrigé} $N=100,\E[R]=88$, annuité conditionnelle 1.5 : $c^*=8\%$ par observation selon convention.
+\answerlabel{Relance du recruteur} La relation est-elle toujours affine ? Non, notamment si les coupons modifient le déclenchement d'une target redemption.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q26. Comment traiter les barrières en simulation ?}{Niveau 2}
+\answerlabel{Réponse orale} Respecter la fréquence contractuelle ; une barrière continue nécessite de traiter les franchissements entre pas.
+\answerlabel{Raisonnement et démonstration} Pour un log-spot brownien de variance $\sigma^2\Delta t$ conditionné à deux extrémités $x,y>b$, la probabilité de toucher une barrière basse $b$ entre les pas vaut $p=\exp[-2(x-b)(y-b)/(\sigma^2\Delta t)]$. Cette formule de pont brownien provient du rapport de densités réfléchie et libre. Pour un knock-out sans rebate, pondérer le payoff par les probabilités conditionnelles de survie de chaque intervalle sous GBM constant.
+\answerlabel{Exemple corrigé} $x-b=y-b=.05,\sigma=.2,\Delta t=.25$: $p=e^{-.5}=60.65\%$.
+\answerlabel{Relance du recruteur} Pourquoi ne pas appliquer le pont à une barrière mensuelle ? Le contrat ne surveille pas entre observations.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q27. Pourquoi le worst-of est-il sensible à la corrélation ?}{Niveau 3}
+\answerlabel{Réponse orale} Le payoff dépend du minimum des actifs ; une corrélation plus faible augmente souvent le risque qu'au moins un actif baisse fortement.
+\answerlabel{Raisonnement et démonstration} Pour deux normales standard $Z_1,Z_2$ corrélées, $\Pr(Z_1>a,Z_2>a)=1-2\Phi(a)+\Phi_2(a,a;\rho)$. La dérivée de la CDF bivariée par rapport à $\rho$ est la densité bivariée, positive. Une condition simultanée de dépassement est donc favorisée par une corrélation plus élevée dans ce cadre. Pour un autocall complet, plusieurs dates et coupons peuvent compliquer le signe du Greek.
+\answerlabel{Exemple corrigé} Au seuil médian, indépendance : probabilité simultanée .25 ; corrélation parfaite : .5.
+\answerlabel{Relance du recruteur} Peut-on bumper chaque corrélation indépendamment ? Non, la matrice doit rester positive semi-définie.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\section{Allocation, facteurs et construction de portefeuille}
+\prompt{Q28. Démontrer la solution du portefeuille minimum variance.}{Niveau 2}
+\answerlabel{Réponse orale} Minimiser la variance sous contrainte de budget, sans contrainte de signe dans la solution fermée.
+\answerlabel{Raisonnement et démonstration} $\min_w\tfrac12w^\top\Sigma w$ sous $\mathbf1^\top w=1$. Lagrangien $L=\tfrac12 w^\top\Sigma w-\lambda(\mathbf1^\top w-1)$. Stationnarité : $\Sigma w=\lambda\mathbf1$. En imposant le budget, $w=\Sigma^{-1}\mathbf1/(\mathbf1^\top\Sigma^{-1}\mathbf1)$. Si $\Sigma$ est définie positive, la solution est unique. Avec contraintes long-only, résoudre un QP et contrôler KKT.
+\answerlabel{Exemple corrigé} Deux actifs non corrélés, vols 10\% et 20\% : poids .8 et .2.
+\answerlabel{Relance du recruteur} Pourquoi éviter l'inverse explicite ? Résoudre le système linéaire est généralement plus stable et moins coûteux.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q29. Démontrer la formulation convexe ERC.}{Niveau 3}
+\answerlabel{Réponse orale} Chercher des contributions au risque proportionnelles à des budgets positifs, pas des poids égaux.
+\answerlabel{Raisonnement et démonstration} La volatilité $\sigma_p=\sqrt{w^\top\Sigma w}$ est homogène de degré un ; Euler donne $RC_i=w_i(\Sigma w)_i/\sigma_p$ et $\sum RC_i=\sigma_p$. Pour budgets $b_i>0$, $\sum b_i=1$, minimiser sur $x_i>0$ : $\tfrac12 x^\top\Sigma x-\sum b_i\log x_i$. FOC : $(\Sigma x)_i-b_i/x_i=0$, donc $x_i(\Sigma x)_i=b_i$ et $x^\top\Sigma x=1$. Normaliser $w=x/(\sum x_i)$ conserve les proportions. Hessienne $\Sigma+\operatorname{diag}(b_i/x_i^2)$ définie positive.
+\answerlabel{Exemple corrigé} Deux actifs indépendants, vols .1 et .2 : ERC donne $w=(2/3,1/3)$ ; chaque jambe a la même contribution à la variance.
+\answerlabel{Relance du recruteur} Pourquoi ne pas normaliser à chaque itération du solveur ? Cela change le problème non contraint ; normaliser après convergence.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q30. HRP, HERC et ERC : comment les comparer ?}{Niveau 2}
+\answerlabel{Réponse orale} ERC égalise les contributions individuelles ; HRP alloue par hiérarchie ; HERC combine hiérarchie et budgets de risque selon une variante spécifiée.
+\answerlabel{Raisonnement et démonstration} HRP construit une distance $d_{ij}=\sqrt{(1-\rho_{ij})/2}$, effectue clustering hiérarchique, quasi-diagonalisation et bisection. Pour deux clusters de variances estimées $v_A,v_B$, HRP alloue $a_A=v_B/(v_A+v_B)$ et $a_B=1-a_A$ ; c'est l'optimum minimum variance si covariance inter-clusters négligée. HERC utilise une coupe de dendrogramme et une allocation hiérarchique de risque, selon l'implémentation. Ni HRP ni HERC ne garantissent un ERC global.
+\answerlabel{Exemple corrigé} $v_A=.01,v_B=.04$: poids HRP de cette bisection .8 et .2.
+\answerlabel{Relance du recruteur} Pourquoi les clusters peuvent-ils être instables ? Erreur d'estimation des corrélations, choix de linkage et changement de régime.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q31. Distinguer les trois familles de modèles factoriels.}{Niveau 2}
+\answerlabel{Réponse orale} Time-series : estimer les expositions ; cross-sectional : estimer les rendements des facteurs à chaque date ; statistique : extraire des facteurs latents.
+\answerlabel{Raisonnement et démonstration} Time-series : $r_{it}=\alpha_i+\beta_i^\top f_t+\epsilon_{it}$, OLS dans le temps. Cross-section : $r_t=X_t f_t+\epsilon_t$ avec caractéristiques connues à la décision, WLS $\hat f_t=(X_t^\top W X_t)^{-1}X_t^\top Wr_t$ si rang plein. Statistique : PCA sur covariance historique, $\Sigma=U\Lambda U^\top$, premiers vecteurs propres maximisent variance expliquée sous orthogonalité. Les facteurs estimés ex post ne doivent pas être utilisés comme signaux antérieurs.
+\answerlabel{Exemple corrigé} Deux actifs de vols égales et corrélation .8 : le premier facteur PCA est proportionnel à $(1,1)$, explique 90\% de la variance totale.
+\answerlabel{Relance du recruteur} Un facteur statistique a-t-il nécessairement une interprétation économique ? Non.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q32. Comment fonctionne Affinity Propagation ?}{Niveau 3}
+\answerlabel{Réponse orale} L'algorithme échange des messages pour sélectionner des exemplaires sans imposer directement le nombre de clusters.
+\answerlabel{Raisonnement et démonstration} Avec similarité $s(i,k)$ et préférence diagonale $s(k,k)$, responsabilité $r(i,k)=s(i,k)-\max_{k'\ne k}[a(i,k')+s(i,k')]$. Disponibilité pour $i\ne k$ : $a(i,k)=\min(0,r(k,k)+\sum_{i'\notin\{i,k\}}\max(0,r(i',k)))$. Sur la diagonale $a(k,k)=\sum_{i'\ne k}\max(0,r(i',k))$. Amortir chaque mise à jour par $\lambda$ pour limiter les oscillations. L'exemplaire est choisi via messages combinés et post-traitement cohérent.
+\answerlabel{Exemple corrigé} Utiliser $s(i,k)=-d_{ik}^2$ avec distance de corrélation ; tester la stabilité des clusters en variant la préférence et la fenêtre passée.
+\answerlabel{Relance du recruteur} Complexité ? Mémoire $O(n^2)$, itération optimisée $O(n^2)$ ; attention aux univers très larges.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\section{Statistiques, économétrie et ML}
+\prompt{Q33. Démontrer l'estimateur OLS.}{Niveau 1}
+\answerlabel{Réponse orale} Minimiser la somme des résidus au carré pour ajuster une relation linéaire.
+\answerlabel{Raisonnement et démonstration} $L(\beta)=(y-X\beta)^\top(y-X\beta)$. Développer : $y^\top y-2\beta^\top X^\top y+\beta^\top X^\top X\beta$. Gradient $-2X^\top y+2X^\top X\beta$. Si rang colonne plein, $\hat\beta=(X^\top X)^{-1}X^\top y$. Les résidus sont orthogonaux aux colonnes de $X$. En pratique QR/SVD évite de mettre au carré le conditionnement.
+\answerlabel{Exemple corrigé} $x=(1,2,3),y=(2,4,5)$ avec intercept : pente 1.5, intercept .6667.
+\answerlabel{Relance du recruteur} L'hétéroscédasticité biaise-t-elle OLS ? Pas sous exogénéité, mais les erreurs standards classiques deviennent incorrectes.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q34. EWMA et GARCH : quelle différence ?}{Niveau 2}
+\answerlabel{Réponse orale} EWMA pondère exponentiellement les chocs ; GARCH ajoute une variance de long terme sous stationnarité.
+\answerlabel{Raisonnement et démonstration} GARCH(1,1) : $h_{t+1}=\omega+\alpha\epsilon_t^2+\beta h_t$. Si $\E[\epsilon_t^2\mid\mathcal F_{t-1}]=h_t$, alors en stationnarité $\bar h=\omega+(\alpha+\beta)\bar h$, d'où $\bar h=\omega/(1-\alpha-\beta)$ lorsque $\alpha+\beta<1$. EWMA : $h_{t+1}=\lambda h_t+(1-\lambda)\epsilon_t^2$, sans rappel explicite à une variance de long terme.
+\answerlabel{Exemple corrigé} $h_t=.0001,\lambda=.94,\epsilon_t=-.02$: $h_{t+1}=.000118$, vol annualisée $\sqrt{252h}=17.24\%$.
+\answerlabel{Relance du recruteur} Comment comparer les forecasts ? QLIKE hors échantillon et performance nette du sizing, mêmes horizons.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q35. HMM : filtrage, prédiction et lissage.}{Niveau 3}
+\answerlabel{Réponse orale} Seules les probabilités filtrées ou prédites avec paramètres disponibles sont admissibles en temps réel.
+\answerlabel{Raisonnement et démonstration} Pour transitions $A_{ij}$ et densité $f_j(y_t)$, prédire $\tilde p_t(j)=\sum_i p_{t-1}(i)A_{ij}$, puis Bayes : $p_t(j)=f_j(y_t)\tilde p_t(j)/\sum_k f_k(y_t)\tilde p_t(k)$. Prédiction suivante $p_{t+1\mid t}=p_t A$. Le lissage conditionne aussi sur des observations après $t$, donc crée une fuite si utilisé dans un signal historique.
+\answerlabel{Exemple corrigé} Stress prédit .2, vraisemblances stress .6 et calme .1 : posterior $.12/(.12+.08)=.6$.
+\answerlabel{Relance du recruteur} Comment gérer les labels des états ? Identifier les états par propriétés économiques au refit, pas par numéro arbitraire.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q36. Pourquoi le Sharpe annualisé peut-il être trompeur ?}{Niveau 2}
+\answerlabel{Réponse orale} La règle racine du temps suppose notamment l'absence d'autocorrélation des rendements excédentaires.
+\answerlabel{Raisonnement et démonstration} Pour rendements stationnaires additifs $x_t$ et autocovariance $\gamma_k$, développer $\Var(\sum_{t=1}^A x_t)$ : les termes diagonaux donnent $A\gamma_0$ et chaque lag $k$ apparaît $2(A-k)$ fois. Donc variance $A\gamma_0+2\sum_{k=1}^{A-1}(A-k)\gamma_k$. La moyenne est $A\mu$. Le Sharpe naïf $\sqrt A\mu/\sqrt{\gamma_0}$ peut surestimer le risque-ajusté si autocorrélation positive.
+\answerlabel{Exemple corrigé} Si $A=2$ et corrélation .5, variance agrégée $3\gamma_0$ au lieu de $2\gamma_0$.
+\answerlabel{Relance du recruteur} Comment tester la robustesse ? HAC, bootstrap en blocs, sous-périodes, coûts et correction de sélection.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\section{QIS : stratégies systématiques}
+\prompt{Q37. Construire un volatility targeting.}{Niveau 1}
+\answerlabel{Réponse orale} Ajuster l'exposition pour rapprocher la volatilité prévue d'une cible, sans garantir le risque réalisé.
+\answerlabel{Raisonnement et démonstration} Pour cash déterministe, $R_p=wR+(1-w)r_c$, donc $\Var_t(R_p)=w^2\Var_t(R)$. Résoudre $\min_{0\le w\le w_{max}}(w\hat\sigma-\sigma^*)^2$ : la dérivée s'annule à $w=\sigma^*/\hat\sigma$ et la convexité impose projection sur l'intervalle. Calculer vol passée, appliquer floor et cap, fixer le poids avant le rendement futur, comptabiliser turnover et financement.
+\answerlabel{Exemple corrigé} Cible 10\%, vol 5\%, cap 1.5 : poids 1.5, risque prévu 7.5\%. Si gap -8\%, perte risquée 12\%.
+\answerlabel{Relance du recruteur} Pourquoi la stratégie est-elle procyclique ? Après choc de vol, elle réduit le risque, parfois après la baisse.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q38. Trend following et momentum cross-sectionnel : différence ?}{Niveau 2}
+\answerlabel{Réponse orale} Le premier compare un actif à son passé ; le second classe les actifs relativement entre eux.
+\answerlabel{Raisonnement et démonstration} Trend : \[s_t=\operatorname{sign}\left(\sum_{j=0}^{L-1}\log(P_{t-j}/P_{t-j-1})\right).\], poids $s_t\min(w_{max},\sigma^*/\hat\sigma_t)$. Cross-section : maximiser $s^\top w$ sous contraintes de brut/net et éventuellement bêta, secteur et coûts ; un classement top/bottom est une règle simple. Les deux nécessitent univers point-in-time, exécution admissible et sizing distinct du signal.
+\answerlabel{Exemple corrigé} Scores -2\%, -5\%, -12\% : trend peut être short sur tous ; cross-section peut être long du premier et short du dernier.
+\answerlabel{Relance du recruteur} Dollar-neutral signifie-t-il beta-neutral ? Non, $\mathbf1^\top w=0$ n'implique pas $\beta^\top w=0$.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q39. Comment construire un pairs trading robuste ?}{Niveau 2}
+\answerlabel{Réponse orale} Estimer une relation de long terme et trader les écarts sous contraintes de risque, liquidité et borrow.
+\answerlabel{Raisonnement et démonstration} Estimer $\log P_A=c+b\log P_B+z$ sur train. Tester la stationnarité du résidu avec seuils adaptés à la cointégration. Pour $z_{t+1}-m=\rho(z_t-m)+\epsilon$, l'espérance à horizon $h$ est $\rho^h(z_t-m)$ ; demi-vie $\log(.5)/\log\rho$ pour $0<\rho<1$. Signal z-score, entrée/sortie/stop fixés ex ante. Une unité de spread log correspond à notionnels $N$ et $-bN$, pas à quantités identiques.
+\answerlabel{Exemple corrigé} $b=.8,N=10000,P_A=50,P_B=100$: long 200 actions A, short 80 B. Brut 18000.
+\answerlabel{Relance du recruteur} Pourquoi corrélation élevée ne suffit pas ? Deux séries peuvent être fortement corrélées et avoir un spread non stationnaire.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q40. Covered call, protective put, collar et straddle : quelles expositions ?}{Niveau 2}
+\answerlabel{Réponse orale} Ces stratégies transforment le profil de risque par combinaison du spot et d'options.
+\answerlabel{Raisonnement et démonstration} Covered call $S-C$ : delta positif, gamma et vega négatifs sous BS. Protective put $S+P$ : delta positif, gamma et vega positifs. Collar $S+P(K_1)-C(K_2)$ : plancher et plafond terminaux, gamma/vega nets de signe variable. Long straddle $C(K)+P(K)$ : gamma/vega positifs et delta souvent proche de zéro, pas exactement. Le delta hedge permet d'isoler davantage le risque de volatilité, sans éliminer vega, sauts ni coûts.
+\answerlabel{Exemple corrigé} $S_0=100$, call 105 vendu 3, put 90 acheté 2 : collar, hors funding/dividendes, valeur initiale 99, payoff entre 90 et 105.
+\answerlabel{Relance du recruteur} Le short straddle gagne-t-il toujours si le spot termine au strike ? Le P\&L d'un hedge dynamique dépend aussi du chemin et des coûts.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\section{Backtesting, risque et validation}
+\prompt{Q41. Qu'est-ce que le look-ahead bias ?}{Niveau 1}
+\answerlabel{Réponse orale} Utiliser à la décision une information qui n'était pas disponible à cette date.
+\answerlabel{Raisonnement et démonstration} Soit $r_t$ iid normal centré de volatilité $\sigma$. La stratégie impossible $w_t=\ind_{r_t>0}$ appliquée à $r_t$ a espérance $\E[r_t^+]=\sigma/\sqrt{2\pi}$ par intégration de $z\phi(z)$. Avec poids causal $w_t$ appliqué à $r_{t+1}$ indépendant, espérance $\E[w_t]\E[r_{t+1}]=0$. La fausse prime vient entièrement du timing.
+\answerlabel{Exemple corrigé} Vol quotidienne 1\% : fausse espérance .399\% par jour. Un simple décalage d'une ligne peut supprimer tout l'alpha.
+\answerlabel{Relance du recruteur} Comment tester ? Modifier les données futures et vérifier que les états jusqu'à la date de coupure restent inchangés.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q42. Démontrer l'invariant de NAV lors d'un trade.}{Niveau 2}
+\answerlabel{Réponse orale} Un échange au mid ne crée pas de richesse ; frais et slippage diminuent la NAV.
+\answerlabel{Raisonnement et démonstration} Pour $V=B+qmp$, trade $\delta q$ exécuté à $e$, frais $c$, cash $B'=B-\delta qme-c$, quantité $q'=q+\delta q$. Soustraire $V'-V=\delta qm(p-e)-c$. Pour un short option, prime reçue et dette de marché se compensent au mid. Futures réglés quotidiennement : comptabiliser variation margin et non le notionnel comme actif.
+\answerlabel{Exemple corrigé} Cash 1000, achat 4 actions à 101, mark 100, frais 2 : cash 594, NAV 994. Perte 6.
+\answerlabel{Relance du recruteur} Pourquoi comparer cash et positions séparément ? Deux erreurs opposées peuvent s'annuler dans la NAV.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q43. Comment valider une migration de moteur de façon incrémentale ?}{Niveau 3}
+\answerlabel{Réponse orale} Figer données et conventions ; comparer couche par couche, puis valider le moteur autonome et en parallèle.
+\answerlabel{Raisonnement et démonstration} Pour composants $f_i^A,f_i^B$, $x_i^A=f_i^A(x_{i-1}^A)$, $x_i^B=f_i^B(x_{i-1}^B)$. Ajouter et soustraire $f_i^B(x_{i-1}^A)$ dans l'écart total. On obtient $e_i^{tot}=e_i^{local}+e_i^{prop}$, où $e_i^{local}=f_i^B(x_{i-1}^A)-f_i^A(x_{i-1}^A)$ et $e_i^{prop}=f_i^B(x_{i-1}^B)-f_i^B(x_{i-1}^A)$. L'injection des entrées A isole l'erreur locale. Comparer snapshots, signaux, poids, ordres, fills, cash, marks, Greeks, NAV ; full outer join pour clés manquantes.
+\answerlabel{Exemple corrigé} A applique .5 à un rendement +4\%, B applique 1 : NAV 102 contre 104 sur base 100. Injecter le poids .5 dans B : si NAV 102, remonter signal/sizing/timing.
+\answerlabel{Relance du recruteur} Quand signer ? Couverture obligatoire, écarts acceptés documentés, aucun bloquant, non-régression, run autonome, shadow run et rollback testés.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q44. Comment démontrer l'équivalence de deux pricers Monte-Carlo ?}{Niveau 3}
+\answerlabel{Réponse orale} Utiliser des scénarios communs et une marge d'équivalence économique définie avant le test.
+\answerlabel{Raisonnement et démonstration} Sur mêmes innovations, $D_i=Y_i^B-Y_i^A$. $\Var(\bar D)=[\Var(Y_B)+\Var(Y_A)-2\Cov(Y_A,Y_B)]/n$. Construire un intervalle de confiance ; un TOST au niveau 5\% correspond usuellement à un intervalle bilatéral 90\% entièrement inclus dans $(-\delta,\delta)$. Une non-significativité du test d'égalité ne prouve pas l'équivalence. Vérifier également biais de discrétisation, unités et convergence.
+\answerlabel{Exemple corrigé} $n=10000,\bar D=.002,s_D=.1$: SE=.001 ; IC 90\% approximatif [.000355,.003645], inclus dans marge .01.
+\answerlabel{Relance du recruteur} Pourquoi une seed identique ne suffit pas ? L'ordre des appels RNG peut différer ; figer les innovations par scénario.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q45. VaR et Expected Shortfall : définition et limites.}{Niveau 2}
+\answerlabel{Réponse orale} VaR est un quantile de perte ; ES est la moyenne des quantiles de queue au-delà du niveau choisi.
+\answerlabel{Raisonnement et démonstration} Pour perte $L$, $\VaR_\alpha=\inf\{l:F_L(l)\ge\alpha\}$ et $\ES_\alpha=(1-\alpha)^{-1}\int_\alpha^1\VaR_u\,du$. Pour loi normale $L=\mu+\sigma Z$, substitution $u=\Phi(z)$ donne $ES=\mu+\sigma\phi(\Phi^{-1}(\alpha))/(1-\alpha)$ car $\int_z^\infty x\phi(x)dx=\phi(z)$. ES tient compte de la sévérité au-delà du quantile.
+\answerlabel{Exemple corrigé} $\mu=0,\sigma=100000,\alpha=.99$: VaR 232635, ES environ 266521.
+\answerlabel{Relance du recruteur} Pourquoi faire des stress tests ? Les queues historiques ou normales peuvent sous-estimer gaps, liquidité et ruptures de corrélation.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\section{Python, architecture et performance}
+\prompt{Q46. List, tuple, dict et set : quelles propriétés ?}{Niveau 1}
+\answerlabel{Réponse orale} List mutable ordonnée ; tuple immuable ordonné ; dict mutable à clés hashables et ordre d'insertion ; set mutable sans ordre garanti et éléments hashables.
+\answerlabel{Raisonnement et démonstration} Une liste et un tuple autorisent indexation et doublons. Un tuple ne permet pas de remplacer ses éléments, mais peut référencer une liste mutable. Un tuple est hashable seulement si tous ses éléments le sont. Dict et set offrent lookup moyen $O(1)$ sous hypothèses de hashing, contre $O(n)$ pour recherche de valeur dans une liste. Append en liste est amorti $O(1)$ ; insertion au début $O(n)$.
+\answerlabel{Exemple corrigé} Utiliser tuple $(ticker,maturity,strike)$ comme clé de cache si composants immuables, et deque pour une fenêtre roulante.
+\answerlabel{Relance du recruteur} Une affectation copie-t-elle l'objet ? Non, elle crée un autre nom lié à l'objet.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q47. Pourquoi Polars LazyFrame peut-il accélérer un pipeline ?}{Niveau 2}
+\answerlabel{Réponse orale} Le moteur optimise le plan global avant exécution et utilise des expressions natives colonnaires, souvent parallèles.
+\answerlabel{Raisonnement et démonstration} En mode eager, les opérations produisent immédiatement leurs résultats. En lazy, scan, filter, select et expressions décrivent un plan ; l'optimiseur peut pousser projections et prédicats vers le scan, éliminer des opérations redondantes et choisir des stratégies de jointure. Le parallélisme vient du moteur natif, pas du mot lazy. Le streaming dépend du plan et de la version ; collect matérialise le résultat. Les UDF Python ligne à ligne peuvent limiter les gains.
+\answerlabel{Exemple corrigé} 100 millions de lignes, 30 colonnes float64 : 24 Go bruts pour toutes les valeurs ; lire 3 colonnes réduit ce volume théorique à 2.4 Go hors métadonnées et compression.
+\answerlabel{Relance du recruteur} Pourquoi conserver le warm-up avant filtrage des dates ? Sinon les rolling au début de la période perdent l'historique nécessaire.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q48. Concurrence, parallélisme, GIL : comment choisir ?}{Niveau 2}
+\answerlabel{Réponse orale} La concurrence recouvre plusieurs tâches en cours ; le parallélisme exécute réellement plusieurs calculs simultanément.
+\answerlabel{Raisonnement et démonstration} Asyncio est adapté aux I/O non bloquantes, les threads aux clients bloquants et calculs natifs libérant le GIL. Dans CPython traditionnel avec GIL actif, les threads ne parallélisent généralement pas le bytecode CPU pur ; des processus distincts le peuvent au coût de sérialisation et mémoire. Les builds free-threaded changent les contraintes. Amdahl : $T_m/T_1=1-p+p/m$, donc speedup $1/(1-p+p/m)$.
+\answerlabel{Exemple corrigé} 90\% parallélisable, 8 workers : gain idéal 4.71, pas 8. Attention aux threads BLAS et Polars déjà actifs.
+\answerlabel{Relance du recruteur} Le GIL protège-t-il le ledger des races ? Non, protéger l'invariant ou imposer un écrivain unique.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q49. Asyncio : coroutine, task, gather et TaskGroup.}{Niveau 2}
+\answerlabel{Réponse orale} Une coroutine est suspendable ; une task la planifie ; gather et TaskGroup orchestrent plusieurs tâches.
+\answerlabel{Raisonnement et démonstration} L'appel d'une fonction async crée un objet coroutine. await rend le contrôle à l'event loop si l'attendu n'est pas prêt. gather conserve l'ordre des résultats ; TaskGroup organise une durée de vie structurée et annule généralement les tâches restantes lors d'un échec non lié à une annulation. Un appel bloquant dans la boucle retarde toutes les autres tâches. to\_thread déporte le blocage, sans garantir l'arrêt du thread en cas d'annulation.
+\answerlabel{Exemple corrigé} 16 requêtes de .03 s, concurrence 4 : borne idéale .12 s contre .48 s séquentiel. Un quota de 10/s impose une autre contrainte.
+\answerlabel{Relance du recruteur} Semaphore = rate limiter ? Non, nombre en vol versus fréquence des départs.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q50. Composition, agrégation et héritage : quel choix pour un pricer ?}{Niveau 2}
+\answerlabel{Réponse orale} Privilégier des contrats simples et la composition quand les objets ont des responsabilités distinctes.
+\answerlabel{Raisonnement et démonstration} Un contrat Call décrit strike et maturité ; un pricer reçoit le contrat et le snapshot de marché. Le moteur peut posséder son ledger (composition) et référencer un DataProvider partagé (agrégation). L'héritage implique substituabilité : un pricer européen ne doit pas se présenter comme compatible américain. Protocol définit un contrat de typage structurel ; ABC impose certaines méthodes abstraites à l'instanciation.
+\answerlabel{Exemple corrigé} Adapter un legacy pricer en prix par unité plutôt que par contrat ; tester multiplicateur et devise à la frontière.
+\answerlabel{Relance du recruteur} Pourquoi injecter les dépendances ? Pour pouvoir substituer pricer ou source sans modifier le ledger, et tester de façon reproductible.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q51. Décorateurs, closures et cache : quels pièges ?}{Niveau 2}
+\answerlabel{Réponse orale} Un décorateur remplace une fonction par un wrapper ; une closure capture son environnement lexical.
+\answerlabel{Raisonnement et démonstration} Un wrapper doit propager valeur et exception, préserver les métadonnées via functools.wraps. Les variables de boucle capturées sont souvent lues tardivement ; figer la valeur au moyen d'un argument par défaut ou d'une factory. Une clé de cache de pricing doit inclure contrat, snapshot, modèle et conventions ; le hash Python n'est pas un identifiant persistant inter-processus.
+\answerlabel{Exemple corrigé} Trois fonctions lambda créées dans une boucle sur 1,2,3 peuvent toutes retourner 3 ; une capture explicite par défaut donne 1,2,3.
+\answerlabel{Relance du recruteur} Un frozen dataclass est-il profondément immuable ? Non, un champ liste ou ndarray peut rester mutable.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q52. NumPy : expliquer broadcasting, vues et complexité.}{Niveau 2}
+\answerlabel{Réponse orale} NumPy manipule des tableaux homogènes ; le broadcasting étend virtuellement les dimensions compatibles.
+\answerlabel{Raisonnement et démonstration} Les dimensions sont comparées depuis la droite : elles doivent être égales ou l'une doit valoir 1. Pour $X$ de shape $(T,n)$ et poids $w$ de shape $(n,)$, $Xw$ au sens matriciel coûte $O(Tn)$. Le produit élémentaire produit $(T,n)$, puis sommer selon l'axe actif. Une slice basique est souvent une vue ; l'indexation avancée crée généralement une copie. Les temporaires peuvent dominer la mémoire.
+\answerlabel{Exemple corrigé} Un tableau float64 de 200000 chemins et 252 dates occupe 403.2 Mo décimaux. Pour un payoff terminal, conserver uniquement le terminal.
+\answerlabel{Relance du recruteur} Pourquoi vectoriser ? Réduire l'overhead Python, pas nécessairement la complexité asymptotique.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q53. Comment traiter une base de marché plus grande que la RAM ?}{Niveau 2}
+\answerlabel{Réponse orale} Lire les colonnes et partitions nécessaires, agréger par blocs ou utiliser un moteur de requêtes streaming.
+\answerlabel{Raisonnement et démonstration} Stocker en Parquet partitionné par date avec tailles de fichiers raisonnables ; filtrer sur dates et instruments, projeter les colonnes, utiliser scan lazy et inspecter explain. Une jointure ou un tri global peut nécessiter plus de mémoire ; un collect final doit tenir en mémoire. Écrire les sorties par partitions ou sink lorsque supporté. Conserver données brutes, schéma, timestamp de disponibilité et version pour audit.
+\answerlabel{Exemple corrigé} Si un pipeline de 500 actifs requiert 100 ms par requête et 50 appels/s maximum, durée minimale 10 s hors erreurs même si 100 workers sont disponibles.
+\answerlabel{Relance du recruteur} Comment éviter les doublons en relance ? Clé idempotente et transaction de publication atomique.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\section{Questions complémentaires de niveau avancé}
+\prompt{Q54. Pourquoi le call doit-il être convexe en strike ?}{Niveau 3}
+\answerlabel{Réponse orale} La convexité du payoff en strike est préservée par l'espérance actualisée ; elle empêche un arbitrage butterfly.
+\answerlabel{Raisonnement et démonstration} Pour $K_1<K_2<K_3$, écrire $K_2=\lambda K_1+(1-\lambda)K_3$. Par convexité de $(S_T-K)^+$, $C(K_2)\le\lambda C(K_1)+(1-\lambda)C(K_3)$. De plus, sous densité continue et taux déterministe, $\partial_K C=-D\Pr^{\mathbb Q}(S_T>K)$ et $\partial_{KK}C=D f_{S_T}(K)\ge0$. Les pentes doivent être entre $-D$ et zéro.
+\answerlabel{Exemple corrigé} Strikes 90,100,110 ; calls 14,10,5 : butterfly $14-2(10)+5=-1$. Acheter ce payoff non négatif à prix négatif est un arbitrage idéal.
+\answerlabel{Relance du recruteur} Les bid-ask importent-ils ? Oui, vérifier si l'arbitrage est réellement exécutable après coûts.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q55. Démontrer l'estimateur pathwise du delta et expliquer AAD.}{Niveau 3}
+\answerlabel{Réponse orale} Dériver le payoff par rapport à l'entrée sur chaque trajectoire, sous conditions permettant l'échange dérivée-espérance.
+\answerlabel{Raisonnement et démonstration} Sous GBM, $S_T=S_0A(Z)$ avec $A$ indépendant de $S_0$. Pour un call, la différence divisée est dominée par $A$ intégrable ; le payoff est différentiable sauf au strike, de probabilité nulle. Donc $\Delta=D\E[A\ind_{S_T>K}]$. Pour digitale, la dérivée pathwise naïve est nulle presque sûrement mais le vrai delta ne l'est pas. Le likelihood ratio dérive la densité. AAD applique la règle de chaîne en mode inverse, utile pour une sortie scalaire et de nombreuses entrées.
+\answerlabel{Exemple corrigé} Pour $F=Se^{(r-q)T}$, adjoints : $F_S=F/S$, $F_r=TF$, $F_q=-TF$.
+\answerlabel{Relance du recruteur} AAD élimine-t-il le risque modèle ? Non, il dérive l'algorithme implémenté et dépend de la convention de recalibration.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q56. Comment dériver une volatilité locale avec Dupire ?}{Niveau 3}
+\answerlabel{Réponse orale} Utiliser une surface de prix de calls suffisamment régulière et sans arbitrage pour retrouver la diffusion locale compatible avec ses marginales.
+\answerlabel{Raisonnement et démonstration} Avec taux et dividendes déterministes constants, la Fokker-Planck de $dS=(r-q)Sdt+\sigma_{loc}(t,S)SdW$ s'intègre contre $(S-K)^+$. Deux intégrations par parties donnent $C_T=\tfrac12\sigma_{loc}^2(T,K)K^2 C_{KK}-(r-q)KC_K-qC$. D'où $\sigma_{loc}^2=2[C_T+(r-q)KC_K+qC]/(K^2 C_{KK})$. La dérivation suppose termes de bord nuls, densité et dérivées régulières.
+\answerlabel{Exemple corrigé} Avec surface Black-Scholes constante, substitution de l'EDP forward restitue $\sigma_{loc}=\sigma$.
+\answerlabel{Relance du recruteur} Pourquoi la formule est-elle fragile ? Les dérivées numériques amplifient le bruit ; une densité presque nulle rend le quotient instable.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q57. Comment définir et calibrer Heston ?}{Niveau 3}
+\answerlabel{Réponse orale} Heston introduit une variance stochastique corrélée aux chocs du sous-jacent.
+\answerlabel{Raisonnement et démonstration} Sous $\mathbb Q$, $dS/S=(r-q)dt+\sqrt v dW_1$, $dv=\kappa(\theta-v)dt+\xi\sqrt v dW_2$, $d\langle W_1,W_2\rangle=\rho dt$. La variance suit une dynamique CIR. Calibrer $v_0,\kappa,\theta,\xi,\rho$ en minimisant $\sum_j\omega_j(C_j^{model}-C_j^{mkt})^2$ sous contraintes de domaine. Fonction caractéristique affine permet pricing Fourier ; attention à la stabilité numérique et aux paramètres faiblement identifiables.
+\answerlabel{Exemple corrigé} Une corrélation $\rho<0$ tend à produire un skew equity négatif. Vérifier les prix et les Greeks sur une grille, pas seulement la RMSE de calibration.
+\answerlabel{Relance du recruteur} Deux calibrations de même erreur donnent-elles même prix d'autocall ? Non, la dynamique jointe et le forward smile peuvent différer.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q58. Quel est le principe du modèle de Merton ?}{Niveau 2}
+\answerlabel{Réponse orale} Les actionnaires détiennent un call sur les actifs de l'entreprise ; la dette risquée équivaut à une dette sans risque moins un put.
+\answerlabel{Raisonnement et démonstration} Avec actifs $A_T$ et dette nominale $K$ à maturité, equity $(A_T-K)^+$, dette $\min(A_T,K)=K-(K-A_T)^+$. Sous GBM des actifs, appliquer BS pour valoriser equity et dette. La PD risque-neutre à maturité est $\Phi(-d_2)$ calculée sur les actifs, non sur le cours de l'action. Sous mesure historique, remplacer la dérive de pricing par la dérive physique pertinente.
+\answerlabel{Exemple corrigé} Si actifs finaux 70 et dette 100 : actionnaires 0, créanciers 70 ; si actifs 130 : actionnaires 30, créanciers 100.
+\answerlabel{Relance du recruteur} Limite centrale ? Actifs et leur volatilité non directement observables, dette complexe et défaut intermédiaire non représenté.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q59. Qu'est-ce que le CVA et le wrong-way risk ?}{Niveau 2}
+\answerlabel{Réponse orale} CVA est l'ajustement de valeur lié au risque de défaut de la contrepartie ; wrong-way risk signifie que l'exposition augmente quand la qualité de crédit se dégrade.
+\answerlabel{Raisonnement et démonstration} Sous indépendance et avec recovery constant, \[CVA=(1-R)\int D(t)EE^+(t)\,dPD(t)\], où $EE^+$ est l'exposition positive attendue à la date, sans facteur de discount déjà inclus. En cas de dépendance, calculer l'exposition conditionnelle au défaut dans une espérance jointe. Netting, collatéral et période de risque de marge modifient l'exposition.
+\answerlabel{Exemple corrigé} Une période, $EE^+=100000$, PD incrémentale 2\%, LGD 60\%, $D=.97$: CVA 1164.
+\answerlabel{Relance du recruteur} CVA peut-il être calculé sur l'exposition moyenne signée ? Non, le défaut de la contrepartie menace surtout l'exposition positive.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q60. Démontrer le changement de numéraire pour une option sur taux.}{Niveau 3}
+\answerlabel{Réponse orale} Choisir un actif strictement positif comme unité de compte rend les prix relatifs martingales sous la mesure associée.
+\answerlabel{Raisonnement et démonstration} Pour numéraires $B,N$, définir $Z_t=(N_t/B_t)/(N_0/B_0)$. Si $Z$ est une vraie martingale sous $\mathbb Q^B$, définir $d\mathbb Q^N/d\mathbb Q^B=Z_T$. Par Bayes, $V_t=N_t\E^{\mathbb Q^N}[H_T/N_T\mid\mathcal F_t]$. En effet, remplacer l'espérance par $\E^{\mathbb Q^B}[Z_TH_T/N_T\mid\mathcal F_t]/Z_t$ annule $N_T$ et donne la formule monétaire. Pour caplet payé à $T_2$, utiliser $N_t=P(t,T_2)$ ; le forward de la période est martingale sous la mesure $T_2$ dans le cadre standard.
+\answerlabel{Exemple corrigé} Caplet : $V_0=P(0,T_2)N\alpha\E^{T_2}[(L_{T_1}-K)^+]$. La date de fixing n'est pas la date de paiement.
+\answerlabel{Relance du recruteur} Quel numéraire pour une swaption ? L'annuité de la jambe fixe, avec mesure swap associée et conventions cohérentes.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q61. Black 76 ou Bachelier : expliquer les deux formules.}{Niveau 2}
+\answerlabel{Réponse orale} Black suppose un forward lognormal ; Bachelier suppose un forward normal, pouvant être négatif.
+\answerlabel{Raisonnement et démonstration} Sous la mesure appropriée, Black utilise $F_T=F_0\exp(-a^2/2+aZ)$ avec $a=\sigma_B\sqrt T$. Le call vaut $D(F\Phi(d_1)-K\Phi(d_2))$. En Bachelier, $F_T=F+\sigma_N\sqrt T Z$ ; poser $h=(F-K)/(\sigma_N\sqrt T)$. En intégrant la normale tronquée, $C=D[(F-K)\Phi(h)+\sigma_N\sqrt T\phi(h)]$. Pour une swaption, remplacer le facteur $D$ par l'annuité et multiplier par nominal.
+\answerlabel{Exemple corrigé} ATM, $T=1$, $F=.03$, normal vol 60 bp : prix forward non actualisé $.006/\sqrt{2\pi}=.002394$. Pour petite vol, Black 20\% donne un résultat voisin.
+\answerlabel{Relance du recruteur} Les vegas sont-ils comparables directement ? Non, unités de vol normale (taux) et lognormale (relative) diffèrent.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q62. Pourquoi la moyenne géométrique d'une asiatique est-elle plus simple à pricer ?}{Niveau 3}
+\answerlabel{Réponse orale} Le logarithme de la moyenne géométrique est une somme de variables gaussiennes sous GBM.
+\answerlabel{Raisonnement et démonstration} Pour observations $t_i$, $G=(\prod S_{t_i})^{1/n}$, donc $\log G=n^{-1}\sum\log S_{t_i}$. Sa moyenne est $m=\log S_0+(r-q-\sigma^2/2)n^{-1}\sum t_i$, variance $v=\sigma^2n^{-2}\sum_{i,j}\min(t_i,t_j)$ puisque $\Cov(W_s,W_t)=\min(s,t)$. Alors $\E G=e^{m+v/2}$ et le call géométrique vaut $D[e^{m+v/2}\Phi(d_1)-K\Phi(d_2)]$, avec $d_2=(m-\log K)/\sqrt v$, $d_1=d_2+\sqrt v$.
+\answerlabel{Exemple corrigé} Fixings .5 et 1 an, $\sigma=.2$: variance du log-average $.04(.5+.5+.5+1)/4=.025$.
+\answerlabel{Relance du recruteur} Comment pricer une asiatique arithmétique ? Monte-Carlo avec asiatique géométrique comme variable de contrôle, en tenant compte des fixings passés.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q63. Démontrer la réplication d'un variance swap.}{Niveau 3}
+\answerlabel{Réponse orale} Une position en log-contract et une stratégie dynamique répliquent la variance continue sous diffusion ; les options répliquent le log-contract.
+\answerlabel{Raisonnement et démonstration} Sous diffusion continue, $d\log S=dS/S-\tfrac12\sigma_t^2dt$. Intégrer donne $\int_0^T\sigma_t^2dt=2\int_0^T dS_t/S_t-2\log(S_T/S_0)$. Pour taux et dividendes déterministes, appliquer à un sous-jacent forward normalisé pour enlever carry. La fonction $g(x)=-\log(x/F)$ a $g''(K)=1/K^2$. Développement intégral autour de $F$ : terme affine plus $\int_0^F(K-x)^+/K^2dK+\int_F^\infty(x-K)^+/K^2dK$. En espérance sous mesure de pricing appropriée, le terme linéaire en $S_T-F$ s'annule. Le strike de variance annualisé vaut alors $2/(TD)$ fois les intégrales de prix de puts et calls OTM pondérées par $1/K^2$.
+\answerlabel{Exemple corrigé} Strike de variance .04, variance réalisée .09, notionnel de variance 100000 par unité décimale : payoff 5000.
+\answerlabel{Relance du recruteur} Limites ? Sauts, strikes discrets, ailes non cotées, dates de sampling, caps et convention de variance.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q64. Comment pricer une option américaine par Longstaff-Schwartz ?}{Niveau 3}
+\answerlabel{Réponse orale} Approcher la valeur de continuation par régression pour construire une politique d'exercice sur une grille de dates.
+\answerlabel{Raisonnement et démonstration} À maturité, flux $H_T$. En remontant chaque date $t_i$, construire pour chaque trajectoire le flux futur choisi, actualisé à $t_i$. Sur chemins ITM, ajuster $\min_\beta\sum_j(Y_j-\beta^\top\psi(S_{ij}))^2$. Exercer si $H(S_{ij})>\hat C(S_{ij})$, sinon conserver le flux futur. Pour évaluation hors échantillon, geler la politique puis l'appliquer à de nouveaux chemins. Une politique admissible donne en espérance une borne inférieure à la valeur d'arrêt optimal sur la même grille.
+\answerlabel{Exemple corrigé} Put, strike 100, spot 90 : exercice 10. Si continuation estimée 11, conserver ; si 8, exercer.
+\answerlabel{Relance du recruteur} Pourquoi tester sur nouveaux chemins ? L'utilisation des mêmes chemins pour apprendre et évaluer peut créer un biais d'anticipation ou d'optimisme.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q65. Comment fonctionne une CPPI et d'où vient le gap risk ?}{Niveau 2}
+\answerlabel{Réponse orale} Allouer au risqué un multiple du coussin entre richesse et floor ; un gap peut traverser le floor avant rebalancement.
+\answerlabel{Raisonnement et démonstration} Soit $F_t$ floor croissant au taux sans risque $r$, $C_t=V_t-F_t$, exposition $E_t=mC_t$ tant que coussin positif, sans cap. Avec actif risqué $dS/S=\mu dt+\sigma dW$, portefeuille autofinancé : $dC=C[r+m(\mu-r)]dt+m\sigma CdW$. C'est un GBM et reste positif en continu sous ces hypothèses. En discret avec cash au taux nul, $C_{t+1}=C_t(1+mR_{t+1})$ ; un rendement inférieur à $-1/m$ crée un coussin négatif.
+\answerlabel{Exemple corrigé} NAV 100, floor 80, multiplicateur 4 : risqué 80. Un gap -30\% donne NAV 76, floor violé de 4.
+\answerlabel{Relance du recruteur} La CPPI garantit-elle le capital ? Non, en présence de gaps, frais, liquidité et risque de financement.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q66. Déduire les mises à jour par coordonnées pour ERC.}{Niveau 3}
+\answerlabel{Réponse orale} Chaque mise à jour minimise la fonction convexe de risk budgeting sur une seule coordonnée.
+\answerlabel{Raisonnement et démonstration} Dans $f(x)=\tfrac12x^\top\Sigma x-\sum b_i\log x_i$, fixer tous $x_j$ sauf $x_i$. Poser $a=\Sigma_{ii}>0$, $c=\sum_{j\ne i}\Sigma_{ij}x_j$. La condition $ax_i+c-b_i/x_i=0$ donne $ax_i^2+cx_i-b_i=0$. Racine positive $x_i=(-c+\sqrt{c^2+4ab_i})/(2a)$. Pour $c\ge0$, la formule équivalente $2b_i/(c+\sqrt{c^2+4ab_i})$ évite la cancellation. Cycler les coordonnées, contrôler le résidu des contributions, puis normaliser.
+\answerlabel{Exemple corrigé} Si $\Sigma$ est diagonale, $c=0$ et $x_i=\sqrt{b_i/\Sigma_{ii}}$. À budgets égaux, poids inverse-volatilité.
+\answerlabel{Relance du recruteur} Que se passe-t-il avec des caps individuels ? La solution ERC exacte peut être non admissible ; reformuler les contraintes et documenter les écarts aux budgets.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q67. Dériver la projection d'un signal sur des neutralités factorielles.}{Niveau 3}
+\answerlabel{Réponse orale} Minimiser la distance aux poids bruts sous contraintes linéaires de neutralité.
+\answerlabel{Raisonnement et démonstration} Soit $A$ matrice des expositions indésirables et $u$ poids bruts. Résoudre $\min_w\tfrac12\Vert{}w-u\Vert{}^2$ sous $A^\top w=0$. Lagrangien $L=\tfrac12\Vert{}w-u\Vert{}^2+\lambda^\top A^\top w$. FOC $w-u+A\lambda=0$, donc $w=u-A\lambda$. Substituer dans la contrainte donne $(A^\top A)\lambda=A^\top u$. Si rang colonne plein, $w=[I-A(A^\top A)^{-1}A^\top]u$. Utiliser QR/SVD en pratique si colonnes dépendantes.
+\answerlabel{Exemple corrigé} Pour seule neutralité dollars et $u=(.6,.2,-.4)$, moyenne $.13333$ à retrancher : $w=(.46667,.06667,-.53333)$.
+\answerlabel{Relance du recruteur} Peut-on ensuite clipper les poids sans contrôle ? Non, le clipping peut casser les neutralités ; utiliser un QP contraint.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q68. Pourquoi shrinker une covariance ?}{Niveau 2}
+\answerlabel{Réponse orale} Réduire l'erreur d'estimation et stabiliser les poids, au prix d'un biais contrôlé.
+\answerlabel{Raisonnement et démonstration} L'estimateur $\hat\Sigma=(1-\delta)S+\delta F$ combine covariance empirique et cible structurée. Pour cible $F=\tau I$, valeurs propres deviennent $(1-\delta)\lambda_i+\delta\tau$. Une petite valeur propre est relevée et l'inversion devient moins sensible. Pour perte de Frobenius, écrire $\E\Vert{}S-\Sigma+\delta(F-S)\Vert{}_F^2$ ; différencier donne $\delta^*=\E\langle S-\Sigma,S-F\rangle/\E\Vert{}S-F\Vert{}_F^2$, tronqué à [0,1] si nécessaire. Ledoit-Wolf estime l'intensité à partir des données sous hypothèses spécifiques.
+\answerlabel{Exemple corrigé} Valeurs propres .0001 et .04, conditionnement 400. Avec $\delta=.1,\tau=.02005$, nouvelles valeurs .002095 et .038005, conditionnement environ 18.14.
+\answerlabel{Relance du recruteur} Le shrinkage améliore-t-il toujours le Sharpe ? Non, valider OOS et tenir compte du turnover.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q69. Déduire le turnover réel d'un portefeuille rebalancé.}{Niveau 2}
+\answerlabel{Réponse orale} Comparer les poids cibles aux poids après dérive de marché, pas aux anciennes cibles.
+\answerlabel{Raisonnement et démonstration} Sans cash ni coûts, richesse pré-trade $V^-=V_0(1+\sum_iw_ir_i)$. Valeur de la jambe $i$ : $V_0w_i(1+r_i)$. Donc $w_i^-=w_i(1+r_i)/(1+\sum_jw_jr_j)$. Turnover brut $\sum_i\lvert w_i^*-w_i^-\rvert$, one-way la moitié pour un portefeuille pleinement investi sans flux. Si les poids sont rapportés au NAV après frais, résoudre conjointement valeur nette et quantités.
+\answerlabel{Exemple corrigé} Poids 50/50, rendements +10\% et -10\% : dérive 55/45, volume brut 10\% pour revenir à 50/50. À 10 bp sur montant échangé, coût 1 bp de NAV.
+\answerlabel{Relance du recruteur} Pourquoi ne pas utiliser la moitié du turnover sans préciser ? Les conventions one-way et two-way diffèrent.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q70. Comment traiter la multiplicité des tests de stratégie ?}{Niveau 3}
+\answerlabel{Réponse orale} Documenter l'ensemble des essais et corriger l'optimisme du meilleur résultat sélectionné.
+\answerlabel{Raisonnement et démonstration} Pour $M$ tests indépendants nuls de niveau $\alpha$, probabilité d'aucun faux positif $(1-\alpha)^M$ ; donc au moins un $1-(1-\alpha)^M$. Bonferroni impose seuil individuel $\alpha/M$ et contrôle l'erreur familiale par borne de l'union même sous dépendance. Pour recherche de Sharpe, PSR tient compte des moments et de l'incertitude ; DSR relève le benchmark pour la sélection parmi essais, avec hypothèses sur nombre effectif et dispersion. La séparation train/validation/test final reste indispensable.
+\answerlabel{Exemple corrigé} 100 tests indépendants à 5\% : probabilité d'au moins un faux positif $1-.95^{100}=99.41\%$.
+\answerlabel{Relance du recruteur} Pourquoi ne pas choisir le meilleur Sharpe OOS à plusieurs reprises ? Ce test devient une validation et n'est plus un échantillon final indépendant.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q71. Comment purger une validation temporelle avec labels chevauchants ?}{Niveau 2}
+\answerlabel{Réponse orale} Exclure de l'entraînement les labels dont la période d'information chevauche la période de validation.
+\answerlabel{Raisonnement et démonstration} Si $y_t=\log(P_{t+h}/P_t)$, il dépend de données jusqu'à $t+h$. Pour validation débutant à $v$, ne conserver dans le train que les labels entièrement connus avant la décision $v$ ; selon convention, $t+h<v$ est une règle conservatrice. Avec folds non chronologiques, éliminer aussi les intervalles de labels qui chevauchent la validation et prévoir embargo si la dépendance temporelle l'exige. Ajuster scaler et modèle sur train uniquement.
+\answerlabel{Exemple corrigé} $h=5$, validation démarre au jour 100 : labels du train aux jours 95 à 99 ne sont pas admissibles avant 100 selon la règle stricte.
+\answerlabel{Relance du recruteur} Walk-forward suffit-il automatiquement ? Non, vérifier disponibilité des labels, données révisées et choix hyperparamètres.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q72. Comment calculer la taille de bump d'un Greek numérique ?}{Niveau 2}
+\answerlabel{Réponse orale} Équilibrer erreur de troncature et amplification du bruit ou de l'arrondi.
+\answerlabel{Raisonnement et démonstration} Taylor : $V(x+h)=V+hV'+h^2V''/2+h^3V'''/6+O(h^4)$ et version en $-h$. Soustraction puis division par $2h$ donne $V'+h^2V'''/6+O(h^4)$ sous régularité suffisante. Si erreur numérique absolue des prix d'ordre $\epsilon$, le quotient amplifie en $O(\epsilon/h)$. Modèle d'erreur $Ah^2+B\epsilon/h$ : dérivée $2Ah-B\epsilon/h^2=0$, optimum $h=(B\epsilon/(2A))^{1/3}$. Avec Monte-Carlo, utiliser scénarios communs et contrôler le bruit empirique.
+\answerlabel{Exemple corrigé} Bumper spot de 0.01, 0.1 et 1 sur spot 100 ; comparer convergence au delta analytique plutôt que supposer le plus petit bump optimal.
+\answerlabel{Relance du recruteur} Vega par point de vol ? Multiplier dérivée par .01 ; rho par bp : multiplier par .0001.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q73. Pourquoi les jointures et les valeurs manquantes peuvent-elles casser une migration ?}{Niveau 2}
+\answerlabel{Réponse orale} Une jointure modifie la population de lignes ; une valeur manquante n'est pas un prix nul.
+\answerlabel{Raisonnement et démonstration} Si une clé apparaît $a_k$ fois dans A et $b_k$ fois dans B, une jointure interne produit $a_kb_k$ lignes pour cette clé. Une jointure de validation sur intersection peut masquer clés absentes. Imposer unicité, cardinalité et schéma, effectuer jointure full ou anti pour détecter les clés manquantes, comparer null et NaN séparément, puis tester valeurs finies avec tolérance absolue et relative. En Polars, null représente absence ; NaN est une valeur flottante spéciale, donc fill\_null ne remplace pas NaN.
+\answerlabel{Exemple corrigé} Deux lignes de position et trois quotes avec même clé : 6 lignes après jointure, ce qui peut gonfler le book.
+\answerlabel{Relance du recruteur} Comment traiter la donnée absente ? Selon règle explicite : stop, mark stale contrôlé ou fallback validé, jamais zéro silencieux.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q74. Comment éviter race conditions et deadlocks ?}{Niveau 2}
+\answerlabel{Réponse orale} Protéger les sections critiques et contrôler l'ordre d'acquisition des ressources ; limiter les états mutables partagés.
+\answerlabel{Raisonnement et démonstration} Deux workers lisent cash 100, calculent respectivement 110 et 120, puis écrivent : résultat possible 120 au lieu de 130. Le lock doit couvrir lecture-calcul-écriture. Le deadlock survient si A détient lock 1 et attend 2 tandis que B détient 2 et attend 1. Imposer ordre global, éviter les attentes imbriquées dans un pool saturé. Un ledger à écrivain unique, recevant des événements immuables par queue bornée, réduit les invariants partagés et offre backpressure.
+\answerlabel{Exemple corrigé} Producteur 1000 événements/s, consommateur 800/s : backlog croît de 200/s, donc 12000 en une minute sans régulation.
+\answerlabel{Relance du recruteur} Un lock protège-t-il plusieurs processus par défaut ? Non, utiliser mécanismes inter-processus ou éviter le partage d'état.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\clearpage\section{Exercices pratiques de programmation}
+Exécuter chaque exemple comme script autonome avec Python 3.11+. NumPy, pandas et Polars sont des dépendances optionnelles pour les exercices correspondants. Les sorties sont des assertions ou diagnostics illustratifs.
+\Needspace{8\baselineskip}\subsection{Structures de données et copies}
+\answerlabel{Énoncé} Créer un book, modifier une copie superficielle et montrer pourquoi un tuple est immuable.
+\answerlabel{Explication de la solution} Le tuple interdit le remplacement de références, pas la mutation des objets référencés. Une copie profonde isole les listes imbriquées ; en production préférer un snapshot immuable. Le set déduplique et le dict indexe.
+\begin{lstlisting}
+from copy import deepcopy
+prices = [100, 102, 99]
+prices.append(105)
+prices.extend([103, 104])
+prices.insert(1, 101)
+prices.remove(99)
+prices.sort()
+assert prices == [100, 101, 102, 103, 104, 105]
+key = ("SPX", 202701, 100)
+try:
+    key[2] = 110
+except TypeError:
+    print("tuple is immutable")
+book = {key: [1, 2]}
+shallow = book.copy()
+independent = deepcopy(book)
+shallow[key].append(3)
+assert book[key] == [1, 2, 3]
+assert independent[key] == [1, 2]
+assert len(set(["SPX", "SPX", "SX5E"])) == 2
+\end{lstlisting}
+\Needspace{8\baselineskip}\subsection{Recherche as-of et complexité}
+\answerlabel{Énoncé} Récupérer la dernière quote disponible avant une décision, avec limite de staleness.
+\answerlabel{Explication de la solution} bisect\_right trouve la borne supérieure en temps logarithmique, puis on recule d'une position. Les timestamps doivent être triés et la politique de doublons explicite. Une quote future ou trop ancienne ne doit pas être utilisée.
+\begin{lstlisting}
+from bisect import bisect_right
+
+def asof(times, prices, decision, max_age):
+    i = bisect_right(times, decision) - 1
+    if i < 0 or decision - times[i] > max_age:
+        return None
+    return prices[i]
+
+times, prices = [0, 5, 10], [100, 101, 99]
+assert asof(times, prices, 7, 3) == 101
+assert asof(times, prices, 4, 3) is None
+assert asof(times, prices, -1, 3) is None
+\end{lstlisting}
+\Needspace{8\baselineskip}\subsection{Décorateur de mesure et cache}
+\answerlabel{Énoncé} Instrumenter un pricer sans changer sa valeur et conserver un cache lié au snapshot.
+\answerlabel{Explication de la solution} Le finally journalise aussi les erreurs, wraps conserve les métadonnées et lru\_cache mémorise les arguments hashables. Ne jamais cacher un prix avec une clé qui omet la date ou les données de marché.
+\begin{lstlisting}
+from functools import wraps, lru_cache
+from time import perf_counter
+from math import exp
+
+def timed(fn):
+    @wraps(fn)
+    def wrapper(*args, **kwargs):
+        start = perf_counter()
+        try:
+            return fn(*args, **kwargs)
+        finally:
+            print(fn.__name__, perf_counter() - start)
+    return wrapper
+
+@timed
+@lru_cache(maxsize=256)
+def forward(snapshot_id, spot, rate, dividend, tau):
+    return spot * exp((rate - dividend) * tau)
+
+assert forward("v1", 100, .03, .01, 1) > 100
+\end{lstlisting}
+\Needspace{8\baselineskip}\subsection{Black-Scholes, delta et tests}
+\answerlabel{Énoncé} Implémenter un call européen et vérifier le delta numérique, les limites et la monotonie.
+\answerlabel{Explication de la solution} Le delta centré a une erreur de troncature quadratique si le prix est régulier. Tester plusieurs bumps ; à maturité le payoff est non différentiable au strike. Les valeurs de volatilité et taux sont en décimales.
+\begin{lstlisting}
+from math import erf, exp, log, sqrt, isfinite
+
+def N(x):
+    return (1 + erf(x / sqrt(2))) / 2
+
+def call(s, k, r, q, vol, t):
+    if not all(map(isfinite, (s, k, r, q, vol, t))):
+        raise ValueError("non-finite input")
+    if min(s, k) <= 0 or min(vol, t) < 0:
+        raise ValueError("invalid domain")
+    if t == 0:
+        return max(s - k, 0)
+    f, d = s * exp((r-q)*t), exp(-r*t)
+    if vol == 0:
+        return d * max(f-k, 0)
+    a = vol * sqrt(t)
+    d1 = log(f/k)/a + a/2
+    return d * (f*N(d1) - k*N(d1-a))
+
+p = call(100, 100, .05, 0, .2, 1)
+h = .01
+delta = (call(100+h,100,.05,0,.2,1)
+         -call(100-h,100,.05,0,.2,1))/(2*h)
+assert abs(p-10.45058357) < 1e-7
+assert abs(delta-N(.35)) < 1e-6
+assert call(110,100,.05,0,.2,0) == 10
+assert call(101,100,.05,0,.2,1) > p
+print(round(p,6), round(delta,6))
+\end{lstlisting}
+\Needspace{8\baselineskip}\subsection{NumPy : allocation et covariance}
+\answerlabel{Énoncé} Calculer covariance, poids minimum variance et contributions au risque.
+\answerlabel{Explication de la solution} Les lignes sont les dates et les colonnes les actifs. solve évite de former un inverse. Une covariance mal conditionnée exige diagnostic, shrinkage ou autre régularisation validée.
+\begin{lstlisting}
+import numpy as np
+x = np.array([[.01,.02],[-.01,.01],[.02,-.01],
+              [-.02,-.02],[.01,.00]])
+z = x - x.mean(axis=0)
+cov = z.T @ z / (len(x)-1)
+assert np.allclose(cov, np.cov(x, rowvar=False))
+u = np.linalg.solve(cov, np.ones(2))
+w = u / u.sum()
+variance = w @ cov @ w
+rc = w * (cov @ w) / np.sqrt(variance)
+assert np.isclose(rc.sum(), np.sqrt(variance))
+assert np.isclose(w.sum(), 1)
+print(w, rc)
+\end{lstlisting}
+\Needspace{8\baselineskip}\subsection{Pandas : signal causal et jointure temporelle}
+\answerlabel{Énoncé} Calculer un signal de volatilité et vérifier le décalage. Joindre une quote passée à une décision.
+\answerlabel{Explication de la solution} Le rolling de t inclut le rendement t ; le poids appliqué à t doit provenir de t-1. Ici le modèle close-to-close est idéal ; une exécution réelle exige un cutoff ou une exécution ultérieure. merge\_asof backward évite les quotes futures.
+\begin{lstlisting}
+import pandas as pd
+import numpy as np
+p = pd.Series([100., 101., 99., 102., 103., 101.])
+r = p.pct_change()
+vol = r.rolling(3, min_periods=3).std() * np.sqrt(252)
+w = (.10 / vol.clip(lower=.01)).clip(upper=1.5)
+held = w.shift(1).fillna(0)
+nav = (1 + held * r.fillna(0)).cumprod()
+assert held.iloc[3] == 0
+assert held.iloc[4] == w.iloc[3]
+quotes = pd.DataFrame({"t": [0, 5], "px": [100, 101]})
+decisions = pd.DataFrame({"t": [3, 6]})
+out = pd.merge_asof(decisions, quotes, on="t",
+                    direction="backward", tolerance=2)
+assert pd.isna(out.px.iloc[0])
+assert out.px.iloc[1] == 101
+print(nav.tolist())
+\end{lstlisting}
+\Needspace{8\baselineskip}\subsection{Polars : pipeline lazy, rolling et plan optimisé}
+\answerlabel{Énoncé} Construire une volatilité par ticker, conserver le warm-up et inspecter le plan avant collect.
+\answerlabel{Explication de la solution} Les expressions sont déclaratives. Trier par ticker et temps, utiliser over pour isoler les groupes, séparer les étapes dépendantes. Ne filtrer les dates de sortie qu'après les rolling. scan\_parquet permet projection/predicate pushdown selon la sémantique du plan. Exemple API Polars 1.x.
+\begin{lstlisting}
+import polars as pl
+from tempfile import TemporaryDirectory
+from pathlib import Path
+
+with TemporaryDirectory() as d:
+    path = Path(d) / "prices.parquet"
+    pl.DataFrame({"ticker": ["A"]*6 + ["B"]*6,
+                  "t": list(range(6))*2,
+                  "close": [100.,101.,99.,102.,103.,101.,
+                            50.,51.,50.,52.,53.,54.]}).write_parquet(path)
+    query = (pl.scan_parquet(path)
+        .select("ticker", "t", "close")
+        .sort(["ticker", "t"])
+        .with_columns(pl.col("close").pct_change()
+                      .over("ticker").alias("r"))
+        .with_columns((pl.col("r").rolling_std(3)
+                      .over("ticker") * 252**.5).alias("vol"))
+        .with_columns((.10 / pl.col("vol").clip(lower_bound=.01))
+                      .clip(upper_bound=1.5).alias("target"))
+        .with_columns(pl.col("target").shift(1)
+                      .over("ticker").fill_null(0).alias("held"))
+        .filter(pl.col("t") >= 3))
+    print(query.explain(optimized=True))
+    result = query.collect()
+    assert result.height == 6
+    assert result.filter(pl.col("t") == 3)["held"].to_list() == [0.,0.]
+\end{lstlisting}
+\Needspace{8\baselineskip}\subsection{Asyncio : event loop, semaphore et timeout}
+\answerlabel{Énoncé} Simuler la récupération de huit quotes en limitant les opérations en vol à quatre.
+\answerlabel{Explication de la solution} gather planifie les coroutines et restitue les résultats dans l'ordre des entrées. Le semaphore borne les opérations simultanées ; il ne contrôle pas un quota par seconde. timeout encadre ici chaque requête après acquisition. Le sommeil simule une I/O, pas un vrai fournisseur.
+\begin{lstlisting}
+import asyncio
+
+async def fetch(ticker, semaphore):
+    async with semaphore:
+        async with asyncio.timeout(1):
+            await asyncio.sleep(.03)
+            return ticker, 100.0
+
+async def main():
+    sem = asyncio.Semaphore(4)
+    tickers = [f"A{i}" for i in range(8)]
+    quotes = await asyncio.gather(
+        *(fetch(ticker, sem) for ticker in tickers))
+    assert [t for t, _ in quotes] == tickers
+    print(dict(quotes))
+
+if __name__ == "__main__":
+    asyncio.run(main())
+\end{lstlisting}
+\Needspace{8\baselineskip}\subsection{Threads, processus et agrégation}
+\answerlabel{Énoncé} Comparer une tâche I/O simulée sur threads et une tâche CPU sur processus ; agréger des lots de tailles différentes.
+\answerlabel{Explication de la solution} Les fonctions envoyées aux processus sont au niveau module et le point d'entrée est protégé. Les résultats par lot incluent somme et taille ; une moyenne de moyennes non pondérée est incorrecte. Les temps dépendent de la machine, donc aucun speedup n'est promis.
+\begin{lstlisting}
+from concurrent.futures import ThreadPoolExecutor, ProcessPoolExecutor
+from time import sleep
+
+def fetch(i):
+    sleep(.03)
+    return i
+
+def batch(n):
+    return sum(i*i for i in range(n)), n
+
+if __name__ == "__main__":
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        assert list(pool.map(fetch, range(8))) == list(range(8))
+    sizes = [10000, 20000, 30000]
+    with ProcessPoolExecutor(max_workers=2) as pool:
+        results = list(pool.map(batch, sizes))
+    mean = sum(s for s,n in results) / sum(n for s,n in results)
+    assert mean == sum(batch(n)[0] for n in sizes)/sum(sizes)
+    print(mean)
+\end{lstlisting}
+\Needspace{8\baselineskip}\subsection{POO : contrats, composition et adapter}
+\answerlabel{Énoncé} Créer une interface de pricer et adapter un moteur legacy qui renvoie un prix par contrat.
+\answerlabel{Explication de la solution} Le contrat est immuable car tous ses champs sont immuables. Le moteur dépend d'un Protocol ; l'adapter convertit exactement une fois le multiplicateur. Le test vérifie la substituabilité sur un payoff simple.
+\begin{lstlisting}
+from dataclasses import dataclass
+from typing import Protocol
+
+@dataclass(frozen=True)
+class Call:
+    strike: float
+    multiplier: int
+
+class Pricer(Protocol):
+    def price(self, trade: Call, spot: float) -> float: ...
+
+class ExpiryPricer:
+    def price(self, trade, spot):
+        return max(spot-trade.strike, 0)
+
+class LegacyPricer:
+    def price_contract(self, trade, spot):
+        return trade.multiplier * max(spot-trade.strike, 0)
+
+class Adapter:
+    def __init__(self, legacy):
+        self.legacy = legacy
+    def price(self, trade, spot):
+        return self.legacy.price_contract(trade, spot)/trade.multiplier
+
+class Engine:
+    def __init__(self, pricer: Pricer):
+        self.pricer = pricer
+    def value(self, trade, spot, quantity):
+        return quantity*trade.multiplier*self.pricer.price(trade,spot)
+
+trade = Call(100, 100)
+assert Engine(ExpiryPricer()).value(trade,105,-2) == -1000
+assert Engine(Adapter(LegacyPricer())).value(trade,105,-2) == -1000
+\end{lstlisting}
+\Needspace{8\baselineskip}\subsection{Validation incrémentale : première divergence}
+\answerlabel{Énoncé} Identifier un défaut de sizing et distinguer erreur locale et propagation.
+\answerlabel{Explication de la solution} Les données de référence sont injectées dans chaque couche B pour isoler l'erreur locale ; le run autonome B révèle l'impact total. Un test de migration doit également contrôler les clés, NaN, unités, cash flows et résultats de non-régression.
+\begin{lstlisting}
+from math import isclose
+A = [lambda x: x, lambda x: .5*x, lambda x: 100*(1+x)]
+B = [lambda x: x, lambda x: x, lambda x: 100*(1+x)]
+a = b = .04
+first = None
+for i, (fa, fb) in enumerate(zip(A, B)):
+    out_a, out_b = fa(a), fb(b)
+    on_ref = fb(a)
+    local = on_ref - out_a
+    propagated = out_b - on_ref
+    total = out_b - out_a
+    assert isclose(total, local+propagated, abs_tol=1e-12)
+    if first is None and not isclose(local, 0, abs_tol=1e-12):
+        first = i
+    print(i, local, propagated, total)
+    a, b = out_a, out_b
+assert first == 1 and (a,b) == (102.,104.)
+\end{lstlisting}
+\Needspace{8\baselineskip}\subsection{Tests de causalité et de non-régression}
+\answerlabel{Énoncé} Détecter une fuite de données en perturbant uniquement le futur.
+\answerlabel{Explication de la solution} Un signal causal à t ne dépend que du passé admissible. Le test contrefactuel est nécessaire mais non suffisant : vérifier aussi les dates de disponibilité, l'univers et les labels.
+\begin{lstlisting}
+def causal(prices):
+    return [0] + [int(prices[i] > prices[i-1])
+                  for i in range(1,len(prices))]
+
+def leaked(prices):
+    avg = sum(prices)/len(prices)
+    return [int(p > avg) for p in prices]
+
+base = [100, 101, 102, 103]
+shock = [100, 101, 102, 1000]
+assert causal(base)[:3] == causal(shock)[:3]
+assert leaked(base)[:3] != leaked(shock)[:3]
+\end{lstlisting}
+\Needspace{8\baselineskip}\subsection{ERC : solveur par descente de coordonnées}
+\answerlabel{Énoncé} Construire les poids ERC, vérifier les contributions et comparer aux poids inverse-volatilité.
+\answerlabel{Explication de la solution} La mise à jour est la racine positive de la condition d'optimalité par coordonnée. On ne normalise qu'à la fin. La covariance est supposée définie positive et les budgets strictement positifs. Le critère de convergence porte sur le résidu économique, pas simplement sur la variation des poids.
+\begin{lstlisting}
+import numpy as np
+
+def risk_budget(cov, budgets, tol=1e-10, max_iter=1000):
+    n = len(budgets)
+    x = np.sqrt(budgets / np.diag(cov))
+    for _ in range(max_iter):
+        for i in range(n):
+            a = cov[i, i]
+            c = cov[i] @ x - a*x[i]
+            root = np.sqrt(c*c + 4*a*budgets[i])
+            x[i] = (2*budgets[i]/(c+root) if c >= 0
+                    else (root-c)/(2*a))
+        if np.max(np.abs(x*(cov @ x)-budgets)) < tol:
+            return x/x.sum()
+    raise RuntimeError("no convergence")
+
+cov = np.array([[.01,.003,.001],
+                [.003,.04,.008],[.001,.008,.09]])
+b = np.ones(3)/3
+w = risk_budget(cov,b)
+rc = w*(cov @ w)/(w @ cov @ w)
+assert np.allclose(rc,b,atol=1e-8)
+print(w,rc)
+\end{lstlisting}
+\Needspace{8\baselineskip}\subsection{Monte-Carlo : scénarios communs et équivalence}
+\answerlabel{Énoncé} Comparer deux pricers sur les mêmes innovations, estimer l'incertitude de la différence et appliquer une marge prédéfinie.
+\answerlabel{Explication de la solution} Pour illustrer une migration, le moteur B a un biais ajouté volontairement de .002. La différence appariée élimine ici presque tout bruit puisque les payoffs sont identiques sauf ce biais. En pratique les écarts sont non constants ; une marge économique de .01 doit être fixée avant le run.
+\begin{lstlisting}
+import numpy as np
+rng = np.random.default_rng(42)
+z = rng.standard_normal(100_000)
+st = 100*np.exp((.05-.2**2/2)+.2*z)
+a = np.exp(-.05)*np.maximum(st-100,0)
+b = a + .002
+paired = b-a
+mean = paired.mean()
+se = paired.std(ddof=1)/np.sqrt(len(paired))
+ci = (mean-1.645*se,mean+1.645*se)
+margin = .01
+assert -margin < ci[0] <= ci[1] < margin
+print(a.mean(), b.mean(), ci)
+\end{lstlisting}
+\Needspace{8\baselineskip}\subsection{Polars : réconciliation Pandas vers Polars}
+\answerlabel{Énoncé} Comparer deux pipelines sur les clés, rendements, volatilités, poids et P\&L ; détecter une erreur de décalage.
+\answerlabel{Explication de la solution} Chaque transformation est matérialisée pour le diagnostic. Les sorties sont triées et les clés vérifiées avant allclose. Les NaN de warm-up sont attendus ; comparer leur masque explicitement. Les deux moteurs utilisent écart-type empirique et trois rendements par fenêtre. API Polars 1.x.
+\begin{lstlisting}
+import numpy as np
+import pandas as pd
+import polars as pl
+
+data = {"t": list(range(7)),
+        "px": [100.,102.,99.,101.,105.,103.,106.]}
+a = pd.DataFrame(data).sort_values("t")
+a["r"] = a.px.pct_change()
+a["vol"] = a.r.rolling(3).std()*252**.5
+a["target"] = (.1/a.vol.clip(lower=.01)).clip(upper=1.5)
+a["held"] = a.target.shift(1).fillna(0)
+a["pnl"] = a.held*a.r.fillna(0)
+b = (pl.DataFrame(data).lazy().sort("t")
+     .with_columns(pl.col("px").pct_change().alias("r"))
+     .with_columns((pl.col("r").rolling_std(3)*252**.5).alias("vol"))
+     .with_columns((.1/pl.col("vol").clip(lower_bound=.01))
+                   .clip(upper_bound=1.5).alias("target"))
+     .with_columns(pl.col("target").shift(1)
+                   .fill_null(0).alias("held"))
+     .with_columns((pl.col("held")*pl.col("r").fill_null(0))
+                   .alias("pnl")).collect())
+assert a.t.is_unique and b["t"].n_unique() == b.height
+assert a.t.tolist() == b["t"].to_list()
+for col in ["r","vol","target","held","pnl"]:
+    x,y = a[col].to_numpy(), b[col].to_numpy()
+    assert np.array_equal(np.isnan(x),np.isnan(y)), col
+    np.testing.assert_allclose(x,y,rtol=1e-9,atol=1e-12,
+                               equal_nan=True,err_msg=col)
+wrong = b["target"].fill_null(0).to_numpy()
+assert not np.allclose(wrong,b["held"].to_numpy())
+\end{lstlisting}
+\Needspace{8\baselineskip}\subsection{Asyncio : TaskGroup et annulation}
+\answerlabel{Énoncé} Faire échouer une requête et vérifier que les autres tâches sont annulées proprement.
+\answerlabel{Explication de la solution} TaskGroup fournit une concurrence structurée. Les tâches restantes sont annulées si une tâche lève une exception non liée à l'annulation ; finally permet de nettoyer les ressources. Dans un vrai pipeline, publier uniquement un snapshot complet validé ou un résultat partiel explicitement marqué.
+\begin{lstlisting}
+import asyncio
+
+async def worker(i, cleaned):
+    try:
+        if i == 1:
+            await asyncio.sleep(.01)
+            raise ValueError("bad quote")
+        await asyncio.sleep(.1)
+        return i
+    finally:
+        cleaned.add(i)
+
+async def main():
+    cleaned = set()
+    try:
+        async with asyncio.TaskGroup() as tg:
+            for i in range(3):
+                tg.create_task(worker(i,cleaned))
+    except* ValueError as errors:
+        print(len(errors.exceptions), "failure(s)")
+    assert cleaned == {0,1,2}
+
+if __name__ == "__main__":
+    asyncio.run(main())
+\end{lstlisting}
+\clearpage\section{Études de cas de desk et entretiens blancs}
+\Needspace{8\baselineskip}\subsection{Straddle 3 mois contre call 1 an}
+\answerlabel{Énoncé} Spot et strike 100, taux et dividendes nuls, volatilité 20\%. Comparer les prix, les Greeks et le risque recherché. Le recruteur demande si le straddle est nécessairement plus cher puisqu'il contient deux options.
+\answerlabel{Correction détaillée} À ATM et taux nuls, $d_1=\sigma\sqrt T/2$, $d_2=-d_1$. Le call vaut $S[2\Phi(d_1)-1]$. Par parité le put a même prix. Pour $T=.25$, $d_1=.05$, $C=3.98776$, straddle $=7.97552$. Pour $T=1$, $d_1=.1$, call $=7.96557$. Les prix sont proches mais non égaux : la règle ATM de premier ordre $C\approx S\sigma\sqrt T/\sqrt{2\pi}$ explique cette proximité, car doubler le call 3 mois compense approximativement la racine du temps. Le gamma du call est $\phi(d_1)/(S\sigma\sqrt T)$ et le vega $S\phi(d_1)\sqrt T$. Straddle long à 3 mois : gamma $.07969$, vega $39.84$ par unité de vol ; call long : gamma $.01985$, vega $39.70$. Delta du straddle $2\Phi(.05)-1=.03988$ ; delta du call $.53983$. Couvrir delta si le mandat vise la variance, sans supposer que vega et gamma doivent être neutralisés. Le hedge du straddle se reconfigure plus rapidement ; coûts, smile et terme de vol changent la comparaison.
+\Needspace{8\baselineskip}\subsection{Migration covered call : diagnostic comptable}
+\answerlabel{Énoncé} Un portefeuille possède 100 actions à 100. Il vend un call de multiplicateur 100 à 3 par unité, paie 2 de frais. A donne NAV 9998, B donne 10298. Les marks sont identiques. Trouver la cause, proposer une correction et les tests de sign-off.
+\answerlabel{Correction détaillée} Avant le trade : actions 10000, cash 0, option 0. Après vente : quantité option -1, prime cash +300, frais -2, cash 298, mark option -300. NAV $10000+298-300=9998$. Si B a cash 598, l'excès 300 correspond à une prime comptée deux fois. Comparer les identifiants de fill, la création du cash flow et le ledger ; injecter les mêmes fills dans les deux ledgers. Corriger l'idempotence de comptabilisation, pas le pricer. À expiration avec spot 108 et strike 105, payoff cash du short call -300, suppression du mark option ; NAV $10800+298-300=10798$. Vérifier aussi expiration OTM, règlement physique (livraison des 100 actions contre 10500, pas de payoff cash additionnel), roll, frais, multiplicateur et événements dupliqués. Rejouer le golden dataset et le run historique autonome, comparer toutes les couches, puis parallel run. Une égalité du niveau final n'est pas suffisante si cash ou risques diffèrent.
+\Needspace{8\baselineskip}\subsection{Construction d'un steepener DV01 neutre}
+\answerlabel{Énoncé} Deux obligations ont des DV01 positives par lot de 200 et 800. Construire une stratégie gagnant si la pente 10 ans moins 2 ans augmente, neutre au premier ordre à un choc parallèle. Évaluer un choc 2 ans -10 bp, 10 ans +15 bp.
+\answerlabel{Correction détaillée} Pour une position long, $\Delta V\approx-DV01\,\Delta y_{bp}$. Acheter quatre lots 2 ans et shorter un lot 10 ans donne DV01 signées $+800,-800$. Leur somme vaut zéro. Sous le choc : $-800(-10)-(-800)(15)=20000$. Plus généralement $\Delta V=800(\Delta y_{10}-\Delta y_2)$. Le trade n'est pas neutre en notionnel, convexité, spread crédit ou funding. Construire la courbe, calculer key-rate DV01 avec bumps cohérents, résoudre $\min_h\|g+Ah-g^*\|^2+\lambda\|h\|^2$ sous limites de notionnel, calibrer hedge à chaque date, comptabiliser repo, borrow, coupons et roll. Tester mouvement parallèle, twist inverse, changement de convexité et coût de sortie. Le risque de base peut empêcher la neutralisation parfaite.
+\Needspace{8\baselineskip}\subsection{Design d'un backtester QIS multi-asset}
+\answerlabel{Énoncé} Le desk possède trois moteurs séparés pour cash equity, futures cross-asset et options. Proposer une architecture commune, un plan de migration et une méthode de test. L'historique contient 100 millions de quotes.
+\answerlabel{Correction détaillée} Séparer contrat Instrument (devise, multiplicateur, calendrier, settlement), DataProvider point-in-time, Strategy (signal et cible), Execution (fills), Pricer, Ledger et Risk. Utiliser un noyau événementiel pour les états persistants, vectoriser signaux et prix homogènes avec NumPy/Polars. Stocker Parquet, lire en lazy par colonnes et partitions avec historique warm-up, vérifier schema et plan. Pour appels réseau, asyncio ou pool threads borné ; pour calcul CPU pur indépendant, pool processus après profilage ; éviter la sursouscription des threads natifs. Le ledger conserve un seul écrivain, cash multi-devises, position signée et événements idempotents. Commencer migration par vol target, puis covered call, puis futures et FX. À chaque couche injecter inputs A, comparer localement, exécuter B autonome et vérifier propagation. Golden dataset indépendant, contrôles exacts des clés/quantités, tolérances absolues et relatives sur numériques, tests causaux et de non-régression. En parallel run, bloquer sign-off si une anomalie économiquement matérielle reste ouverte. Documenter les écarts intentionnels de convention, tester rollback et surveiller après déploiement. Mesurer temps, mémoire et débit à résultats identiques, non avant la validation.
+\Needspace{8\baselineskip}\subsection{Validation d'une surface de volatilité}
+\answerlabel{Énoncé} Les calls de maturité 1 an aux strikes 90,100,110 valent 14,10,5. La variance totale ATM à 6 mois vaut .045 et à 1 an .04. Détecter les anomalies et proposer une procédure de réparation.
+\answerlabel{Correction détaillée} Le butterfly vaut $14-2\times10+5=-1$. Son payoff à échéance vaut zéro hors [90,110], croît de 90 à 100 puis décroît de 100 à 110 ; il est toujours non négatif. Vérifier bid/ask avant de conclure à un arbitrage tradable. À log-moneyness forward fixe, la variance totale normalisée diminue avec la maturité, donc défaut calendar sous les hypothèses usuelles. Reconstituer forwards et discount factors, vérifier synchronisation des quotes, calculer bornes et pentes, contrôler convexité, puis calibrer une surface SVI/SSVI contrainte ou résoudre un problème de projection de prix $\min_c\sum_j\omega_j(c_j-c_j^{obs})^2$ sous contraintes de convexité et monotonie en strike et contraintes calendar cohérentes. Si seul le call central est modifiable, convexité impose $C(100)\le(14+5)/2=9.5$ ; ce n'est pas une réparation globale suffisante. Contrôler ailes, interpolation et arbitrages entre noeuds ; documenter les quotes modifiées et les Greeks de recalibration. Ne pas clipper naïvement les volatilités indépendamment par strike.
+\section{Plan de révision et références}
+Simuler un entretien de 45 minutes : 5 minutes sur les marchés (Q01--04), 10 sur le calcul stochastique et le pricing, 10 sur la couverture et les QIS, 10 sur Python, 10 sur un cas de desk. Noter chaque réponse de 0 à 3 : 0 incorrecte, 1 définition correcte, 2 raisonnement correct avec unités et hypothèses, 3 application correcte avec limites. Identifier les lacunes et refaire les exercices concernés sans notes. Pour un poste de développement QIS, prioriser la causalité temporelle, les invariants de ledger, Polars, la concurrence et la migration.
+
+Références pour approfondir : John Hull, Options, Futures, and Other Derivatives ; Steven Shreve, Stochastic Calculus for Finance II ; Paul Glasserman, Monte Carlo Methods in Financial Engineering ; Gatheral et Jacquier, Arbitrage-free SVI volatility surfaces ; documentations officielles Python, NumPy, pandas et Polars.
+\end{document}

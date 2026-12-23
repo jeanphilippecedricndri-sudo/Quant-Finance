@@ -1,0 +1,982 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=18mm,top=20mm,bottom=19mm,headheight=15pt]{geometry}
+\usepackage[T1]{fontenc}\usepackage[utf8]{inputenc}
+\usepackage{lmodern,amsmath,amssymb,mathtools,booktabs,tabularx,array,xcolor,enumitem,fancyhdr,microtype,hyperref,pgfplots,needspace}
+\pgfplotsset{compat=1.18}
+\pgfplotsset{revision/.style={width=.92\linewidth,height=5.1cm,axis lines=left,grid=major,grid style={gray!15},tick label style={font=\scriptsize},label style={font=\small},title style={font=\small\bfseries\color{navy}},legend style={font=\scriptsize,draw=none,fill=white},legend cell align=left,no markers}}
+\newcommand{\sub}[1]{\par\Needspace{4\baselineskip}\vspace{4pt}{\bfseries\color{navy}#1}\par}\allowdisplaybreaks[1]
+\definecolor{navy}{HTML}{18334D}\definecolor{teal}{HTML}{087F82}\definecolor{muted}{HTML}{536579}\definecolor{pale}{HTML}{EDF5F5}\definecolor{gold}{HTML}{B66A25}\definecolor{purple}{HTML}{74569A}
+\hypersetup{colorlinks=true,linkcolor=teal,urlcolor=teal,pdfauthor={Jean Philippe N'DRI, QIS Quant},pdftitle={Volume 13 - Backtesting, recherche et validation de modèles}}
+\pagestyle{fancy}\fancyhf{}\fancyhead[L]{\small\bfseries\color{navy}QUANT FINANCE / VOLUME 13}\fancyhead[R]{\small\color{muted}FICHES DE RÉVISION}\fancyfoot[L]{\footnotesize\color{muted}Édition française}\fancyfoot[R]{\small\bfseries\thepage}\renewcommand{\headrulewidth}{0.4pt}
+\setlength{\parindent}{0pt}\setlength{\parskip}{6pt}\setlength{\abovedisplayskip}{7pt}\setlength{\belowdisplayskip}{7pt}
+\setlist[itemize]{leftmargin=*,nosep,topsep=3pt}\renewcommand{\arraystretch}{1.2}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcommand{\E}{\mathbb E}\newcommand{\Var}{\operatorname{Var}}\newcommand{\Cov}{\operatorname{Cov}}\newcommand{\R}{\mathbb R}\newcommand{\Q}{\mathbb Q}\newcommand{\Pp}{\mathbb P}\newcommand{\F}{\mathcal F}\newcommand{\ind}{\mathbf 1}\newcommand{\dd}{\mathrm d}\newcommand{\VaR}{\operatorname{VaR}}\newcommand{\ES}{\operatorname{ES}}\newcommand{\argmin}{\operatorname*{arg\,min}}\newcommand{\argmax}{\operatorname*{arg\,max}}
+\newcommand{\key}[1]{\par\smallskip\noindent\colorbox{pale}{\parbox{\dimexpr\linewidth-2\fboxsep\relax}{\textbf{\color{teal}À retenir.} #1}}\par\smallskip}
+\newcommand{\qa}[2]{\par\Needspace{4\baselineskip}\textbf{#1}\par #2\par\smallskip}
+\emergencystretch=2em
+\setcounter{tocdepth}{1}
+\usepackage{tocloft}\setlength{\cftbeforesecskip}{0pt}
+\usepackage{titlesec}\titleformat{\section}{\Large\bfseries\color{navy}}{\color{teal}\thesection}{.8em}{}[\vspace{2pt}\titlerule]\titleformat{\subsection}{\large\bfseries\color{navy}}{\thesubsection}{.7em}{}
+\providecommand{\N}{\mathcal N}\providecommand{\G}{\mathcal G}\providecommand{\HH}{\mathcal H}\providecommand{\step}[1]{\par\smallskip\textbf{\color{teal}#1}\par}\providecommand{\refnote}[1]{\par\smallskip{\footnotesize\color{muted}#1.}\par}
+\begin{document}
+{\color{teal}\small\bfseries QUANTITATIVE FINANCE INTERVIEW HANDBOOK / 13}\par
+{\Huge\bfseries\color{navy}Backtesting, recherche et validation de modèles}\par
+{\large\color{muted}Préparation aux entretiens quantitatifs / Front Office et QIS}\par\vspace{4pt}{\normalsize\color{navy}\textbf{Auteur :} Jean Philippe N'DRI, QIS Quant}\par\vspace{5pt}\hrule height .7pt\vspace{6pt}
+\textbf{Édition révisée et approfondie — V5.} Définitions, démonstrations, exemples numériques, questions corrigées. Les données sont synthétiques sauf indication contraire. Les limites des modèles et les conventions sont précisées dans les chapitres. Ce support pédagogique ne constitue ni une validation de production ni un manuel réglementaire.
+\begingroup\small\setlength{\parskip}{0pt}\setlength{\cftbeforesecskip}{0pt}\renewcommand{\baselinestretch}{.95}\selectfont\renewcommand{\contentsname}{Sommaire}\tableofcontents\endgroup\clearpage
+\Needspace{6\baselineskip}\section{Recherche quantitative de bout en bout}
+Un backtest est une simulation historique de décisions qu'un investisseur aurait pu prendre avec l'information disponible à chaque date. Il ne prouve pas une performance future. Une recherche commence par une hypothèse économique falsifiable (par exemple vol target réduit l'exposition en régime agité), définit univers, horizon, benchmark et coûts, construit signal, dimensionnement et exécution, puis évalue performance hors échantillon. Le moteur de calcul doit être indépendant du choix du signal : on veut pouvoir changer de stratégie sans modifier la comptabilité.
+
+Distinguer validation conceptuelle (le modèle représente-t-il le problème ?), validation d'implémentation (le code résout-il les équations choisies ?), validation empirique (les hypothèses tiennent-elles hors échantillon ?) et validation de migration (les deux systèmes donnent-ils des résultats équivalents quand ils représentent le même contrat ?). Un accord entre moteurs ne prouve pas leur justesse : deux codes peuvent partager la même erreur. La documentation doit figer hypothèses, versions, dates, source et limites avant lancement. Une recherche doit aussi documenter les essais échoués pour éviter biais de sélection.
+
+\subsection{Spécification d'une stratégie et contrat de simulation}
+Avant toute simulation, écrire une spécification qui puisse être appliquée par une autre personne sans hypothèse implicite. Une stratégie est définie par son univers éligible, les observables, la règle de signal, la règle d'allocation, le calendrier, le prix d'exécution, les frais, le financement, la gestion d'événements et les critères de contrôle. Un benchmark doit avoir le même calendrier, la même devise et une convention de rendement comparable.
+
+Exemple : indice actions vol target. Définir fenêtre de 21 rendements, annualisation 252, données total return, plafond de 150 \%, cible de 10 \%, signal calculé après clôture, exécution à l'ouverture suivante avec prix et coûts distincts. La spécification doit préciser quoi faire s'il manque un rendement : suspendre le rebalancement, conserver la dernière exposition ou appliquer une règle de secours. Ce choix affecte le résultat et doit être testé.
+
+Un run est défini par une version de spécification, un snapshot de données, un calendrier, des conventions de marché, des paramètres, une version de moteur et éventuellement une graine aléatoire. Le résultat inclut le ledger de positions et flux, le journal des décisions et des diagnostics. Une courbe de performance seule ne permet pas de reproduire un backtest.
+
+\subsection{Formalisation : information, décision et rendement capturable}
+\sub{Objectif du moteur et objectif de la recherche}
+Le moteur est un instrument de mesure. Il répond à la question : que serait-il arrivé si une politique donnée avait été appliquée avec les informations et conditions d'exécution disponibles à chaque instant ? La recherche, elle, cherche une politique intéressante. Confondre ces deux tâches revient à changer la règle de mesure pour obtenir un meilleur résultat. On note $\F_t$ la filtration représentant l'information disponible au temps $t$, $X_t$ l'état du portefeuille, $\theta$ les paramètres de la stratégie, et $a_t$ son ordre ou sa décision. Une politique admissible vérifie $a_t=\pi_\theta(X_t,\F_t)$ : elle est mesurable relativement à $\F_t$. La transition $X_{t+1}=G(X_t,a_t,e_{t+1})$ utilise les événements futurs lorsqu'ils se réalisent, mais pas pour décider à $t$.
+
+Considérons un portefeuille autofinancé sans frais, un actif risqué de rendement simple $R_{t+1}$, et un cash dont le rendement $r^c_{t+1}$ est connu à $t$. Le poids $w_t$ est fixé avant le rendement. Alors
+\begin{align*}
+V_{t+1}&=w_tV_t(1+R_{t+1})+(1-w_t)V_t(1+r^c_{t+1}),\\
+R^p_{t+1}-r^c_{t+1}&=w_t(R_{t+1}-r^c_{t+1}),\\
+\E_t[R^p_{t+1}-r^c_{t+1}]&=w_t\E_t[R_{t+1}-r^c_{t+1}].
+\end{align*}
+La dernière égalité est possible précisément parce que $w_t$ est connu conditionnellement à $\F_t$. Un signal qui regarde le futur ne possède pas cette propriété. Si le rendement excédentaire est une différence de martingale sous la mesure historique, c'est-à-dire si son espérance conditionnelle est nulle, aucun poids prévisible intégrable ne crée une espérance de gain positive avant coûts. Ceci n'est pas une affirmation d'efficience universelle : c'est une conséquence de l'hypothèse conditionnelle. Sous la mesure risque-neutre, la martingale de prix actualisés sert au pricing ; elle ne constitue pas une hypothèse nécessaire pour la prévision de rendement historique.
+
+\sub{Choisir la fonction objectif, les contraintes et la baseline}
+Une recherche peut viser plusieurs objectifs, non interchangeables. Par exemple pour une stratégie de protection, maximiser le Sharpe ne suffit pas si l'on souhaite contrôler une perte de queue. Pour une stratégie de tracking, l'objectif est de répliquer, pas de maximiser le rendement absolu. Notons $r^p_t(\theta)$ les rendements nets simulés et $r^b_t$ ceux du benchmark.
+\begin{center}\begin{tabularx}{\linewidth}{lYY}\toprule
+Mandat & Exemple de fonction objectif & Contraintes à documenter\\\midrule
+Alpha & $\max_\theta\ \bar r^p-\lambda\widehat{\Var}(r^p)/2$ & Levier, liquidité, turnover, budget de risque\\
+Tracking & $\min_\theta\ \widehat{\Var}(r^p-r^b)$ & Exposition, nombre de lignes, écart de rendement moyen\\
+Vol target & $\min_w(w\hat\sigma-\sigma^*)^2$ & Poids, levier, plancher de vol\\
+Protection & $\min_\theta\ \widehat{\ES}_\alpha(-r^p)$ & Budget de prime et participation à la hausse\\\bottomrule\end{tabularx}\end{center}
+Les paramètres sont choisis sur les fenêtres de recherche et validés sur des données séparées. Une grille stable est souvent préférable à un optimum isolé. Pour un choix entre deux politiques, A de moyenne annuelle 8\% et vol 10\%, B de moyenne 10\% et vol 20\%, $\lambda=3$ donne $J_A=.08-1.5(.10)^2=.065$ contre $J_B=.10-1.5(.20)^2=.04$. B a un rendement brut supérieur, mais A est préférable pour cet objectif et cette aversion au risque. Ni ce classement ni $\lambda$ ne sont universels.
+\key{Toujours préciser : ce que l'on maximise ou minimise, les unités, les risques que l'on veut conserver, les contraintes et les données sur lesquelles les paramètres ont été choisis. Le backtester doit rester indépendant de cet objectif.}
+
+\Needspace{6\baselineskip}\section{Point-in-time : données et chronologie}
+Pour chaque observation, distinguer event time (instant économique), availability time (instant de réception/publication) et processing time (instant d'ingestion). Une révision macro ou un compte publié en avril pour décembre ne pouvait être utilisé en décembre. Une requête as-of à décision $t$ sélectionne la dernière version telle que disponibilité $\le t$, éventuellement avec limite de staleness. Un identifiant stable doit être distinct du ticker (qui change). Univers point-in-time : titres réellement éligibles à chaque date, y compris ceux qui ont disparu ensuite. Les historiques d'indices reconstitués avec constituents actuels créent survivorship bias. Les prix de delisting, dividendes, splits et fusions doivent être comptabilisés.
+
+Heures et calendriers : conserver timestamp UTC et calendrier de place avec timezone, DST, jours fériés, demi-séances, jours de règlement et échéances. Deux closes portant la même date civile ne sont pas forcément simultanées. Ne pas forward-fill au-delà d'une expiration ou masquer une cotation absente ; distinguer marché fermé, prix inchangé, donnée manquante et illiquide. Contrôler unicité clé (instrument, event time, version), domaines, prix négatifs possibles pour futures, prix non positifs impossibles pour log-rendements, cohérence bid $\le$ ask, corporate actions et courbes. Une valeur aberrante doit être examinée, pas automatiquement supprimée si elle correspond à un gap réel.
+
+\textbf{Exemple de fuite.} Rendement $r_t=P_t/P_{t-1}-1$ est connu après fixing à $t$. Un signal qui utilise $r_t$ ne peut pas obtenir $r_t$ dans sa performance : il est appliqué au rendement $r_{t+1}$ si exécution au fixing $t$ faisable, sinon plus tard. Avec annonces après close, première exécution au prochain open. Les labels de rendement futur ne peuvent entrer dans entraînement avant leur date de fin. Ne jamais remplir une donnée passée avec interpolation utilisant une donnée future.
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=.82\linewidth,height=6.2cm,grid=major,grid style={gray!15},tick label style={font=\small},label style={font=\small},legend style={font=\scriptsize,draw=none,fill=white},legend pos=north east,xlabel={Date},ylabel={Poids / signal},xtick={0,1,2,3,4}]
+\addplot[teal,thick,no marks] coordinates {(0,0) (1,0) (1,1) (2,1) (2,0.4) (3,0.4) (3,0.8) (4,0.8)};
+\addlegendentry{Signal}
+\addplot[gold,thick,dashed] coordinates {(0,0) (1,0) (2,0) (2,1) (3,1) (3,0.4) (4,0.4) (4,0.8)};
+\addlegendentry{Poids durant période}
+\end{axis}
+\end{tikzpicture}
+\par\small Signal observé en fin de date, exposition applicable au rendement suivant.
+\end{center}
+
+\subsection{Données bitemporelles : as-of, corrections et horaires de marché}
+Une base point-in-time conserve au moins deux dates : la date économique (valid time) et la date de connaissance (availability time). Une correction peut porter sur un prix ancien mais n'être connue que plusieurs jours après. Exemple : bénéfice annuel publié le 20 mars à 18 h, révisé le 3 avril à 10 h. Le backtest du 20 mars à 16 h ne doit utiliser aucune version ; celui du 21 mars utilise la première ; celui du 4 avril la révision. Si la révision remplace l'ancienne ligne dans la base, la reconstruction historique devient impossible.
+
+Pour décision à l'instant $t$, définir la clé (actif, type de donnée, date économique) et choisir la version la plus récente dont la date de connaissance est inférieure ou égale à $t$. Pour cotations intraday, choisir aussi une cotation de date économique non future. Si plusieurs quotes partagent le même timestamp, appliquer une règle déterministe de priorité (source, séquence, qualité). Enregistrer la quote effectivement utilisée pour audit.
+
+Les fuseaux horaires et jours fériés sont essentiels en cross-asset : une clôture Tokyo précède une clôture Paris, elle n'est pas simultanée. Une jointure sur la date calendaire peut mélanger des informations de moments différents. Stocker les instants en UTC, conserver le calendrier local de chaque instrument et appliquer explicitement les règles de fixing. Un prix ancien peut être acceptable pour un indice fermé mais doit être signalé comme stale ; ne pas le traiter comme un vrai prix nouveau.
+
+\subsection{Cas pratique point-in-time : reconstruire un snapshot sans fuite}
+\sub{Un exemple entièrement daté}
+Un indicateur de bénéfice de décembre vaut 100 lors de sa publication en mars, puis 80 après correction en avril. Il existe trois dates distinctes : date économique, date de connaissance et heure de chargement dans le système. On suppose ici que la disponibilité pour la stratégie est l'heure de réception effective, et que la publication et la réception coïncident. Voici les versions conservées (heures dans le même fuseau).
+\begin{center}\begin{tabularx}{\linewidth}{llllY}\toprule
+Instrument & Date économique & Connaissance & Valeur & Version\\\midrule
+A & 31 déc. & 20 mars 18h & 100 & initiale\\
+A & 31 déc. & 3 avr. 10h & 80 & corrigée\\\bottomrule\end{tabularx}\end{center}
+Pour une clé $k$ (instrument, champ, date économique), l'ensemble des versions admissibles à la décision $t$ est $\mathcal V_t(k)=\{v: a(v)\le t\}$. La sélection est
+\[v^*(k,t)=\argmax_{v\in\mathcal V_t(k)}(a(v),\operatorname{seq}(v)),\]
+où $a(v)$ est l'instant de disponibilité et $\operatorname{seq}(v)$ une séquence de départage déterministe. Si l'ensemble est vide, retourner une donnée manquante, pas zéro ni la version la plus récente actuelle. Le 20 mars à 16h, aucun bénéfice n'est connu ; le 21 mars, 100 ; le 3 avril à 11h, 80. Un stockage de la seule valeur 80 rend la décision historique non reproductible. Pour prix et séries d'observations, on filtre aussi la date économique et l'instrument actif, puis on recherche la dernière observation autorisée ; les versions d'une même observation et les observations successives ne sont pas la même dimension.
+
+\sub{Fixing versus exécution : le gap overnight}
+Un signal de clôture est calculé avec $S_t=100$ à 17h30. L'ouverture suivante vaut 105 et la clôture 102. Acheter sur la base de ce signal à 100 serait impossible si aucune exécution admissible n'est organisée au fixing. Le rendement réellement capturable par l'achat à l'ouverture est $102/105-1=-2.857\%$, alors que le rendement close-to-close vaut $102/100-1=+2\%$. La différence n'est pas un problème de décalage d'indice informatique : le moteur utilise une mauvaise fenêtre de détention. Pour 10 actions achetées à 105 et revendues à 102, le P\&L est $-30$ avant frais. Si une stratégie avait déjà une position avant le gap, cette position ancienne supporte le mouvement 100 vers 105. Séparer chaque intervalle selon les quantités réellement détenues.
+\begin{center}\begin{tikzpicture}[>=stealth]
+\draw[->,thick,navy] (0,0)--(12,0);
+\foreach \x/\lab/\val in {1/{Clôture $t$}/{100},6/{Open $t+1$}/{105},11/{Clôture $t+1$}/{102}}{\draw[teal,thick] (\x,-.15)--(\x,.15);\node[above,font=\small] at (\x,.2){\lab};\node[below,font=\small] at (\x,-.15){\val};}
+\draw[<->,gold,thick] (1,-1.15)--node[below,font=\small]{Gap non capturé par le nouvel ordre}(6,-1.15);
+\draw[<->,teal,thick] (6,-1.15)--node[below,font=\small]{Nouvelle position détenue}(11,-1.15);
+\end{tikzpicture}\end{center}
+\sub{Workflow de contrôle des données}
+\begin{enumerate}[leftmargin=*,nosep]
+\item Geler les sources brutes, identifiants stables, calendriers, timezones et versions de données.
+\item Définir les cutoffs par signal, par marché et par type de publication ; vérifier que la date de réception respecte le cutoff.
+\item Construire l'univers point-in-time, y compris entrants, sortants, radiations et changements de ticker ; contrôler les corporate actions.
+\item Construire un snapshot daté, tracer les versions choisies, flaguer les valeurs stale et distinguer mark indicatif de prix tradable.
+\item Perturber les données futures, les versions tardives et les jours fériés ; vérifier que les états historiques antérieurs ne bougent pas.
+\end{enumerate}
+
+\Needspace{6\baselineskip}\section{Architecture : vectorisé ou event-driven}
+Un moteur vectorisé utilise des matrices de rendements et de poids décalés ; adapté aux stratégies simples à fréquence fixe et exécution idéalisée. Il est rapide mais les événements asynchrones, positions persistantes, marge et roll sont difficiles à représenter avec simple multiplication de DataFrames. Un moteur event-driven traite événements ordonnés (market data, corporate action, signal, ordre, fill, settlement) et met à jour état du portefeuille. Plus flexible, mais overhead et complexité ; les deux approches doivent produire même résultat sur cas commun. Un moteur hybride vectorise calculs de signaux/pricing/scénarios et garde ledger chronologique.
+
+Composants et contrats : DataProvider fournit snapshots point-in-time ; Calendar définit sessions ; Instrument décrit identifiant, devise, multiplicateur, échéance et règlement ; Strategy calcule cible sans muter le portefeuille ; Portfolio convertit cible en ordres ; Execution simule fills partiels, prix, coûts ; Pricer valorise un instrument sous snapshot ; Ledger enregistre positions, cash, flux et transactions ; Risk calcule expositions ; Reporter agrège outputs. Injecter ces dépendances par interfaces (vol. 14). La stratégie ne doit pas écrire directement le cash ni appeler une source de données non datée. Les événements de même timestamp ont priorité explicite : par exemple mark/settlement, flux dus aux positions détenues, signal, fill, mark post-trade. Pour option expirant au rebalancement, traiter settlement avant choix nouveau contrat.
+\begin{center}
+\begin{tikzpicture}[node distance=7mm, every node/.style={font=\small},box/.style={draw=teal,rounded corners=2pt,minimum width=30mm,minimum height=8mm,fill=pale}]
+\node[box] (data) at (0,0) {Data / Calendar};
+\node[box] (sig) at (4,0) {Signal / Strategy};
+\node[box] (ord) at (8,0) {Target / Orders};
+\node[box] (fill) at (8,-1.5) {Execution / Fills};
+\node[box] (ledger) at (4,-1.5) {Ledger / Positions};
+\node[box] (price) at (0,-1.5) {Pricing / Marks};
+\node[box] (risk) at (4,-3) {Risk / Reporting};
+\draw[->,thick] (data)--(sig);\draw[->,thick] (sig)--(ord);\draw[->,thick] (ord)--(fill);\draw[->,thick] (fill)--(ledger);\draw[->,thick] (data)--(price);\draw[->,thick] (price)--(ledger);\draw[->,thick] (ledger)--(risk);
+\end{tikzpicture}
+\end{center}
+
+\subsection{Machine d'état et traitement des événements simultanés}
+Le moteur event-driven maintient un état : cash par devise, positions, contrats actifs, ordres ouverts, marks, collatéral et historique de signaux. Un événement est un message daté qui transforme cet état. La transition est déterministe si état, événement et configuration sont identiques. Une priorité explicite est requise lorsque plusieurs événements partagent le même instant.
+
+Un exemple de séquence à la clôture est : intégrer cotations admissibles, traiter événements contractuels applicables, calculer marks et flux, mettre à jour NAV, calculer signal à partir de cette information, créer ordres, attendre l'exécution admissible, comptabiliser fills et frais, puis produire le snapshot final. L'ordre exact peut différer selon la convention de marché. Un dividende ex-date ne doit pas être attribué à des actions achetées après la date d'éligibilité.
+
+La différence entre architecture vectorisée et événementielle n'est pas le langage : la première exprime des opérations sur des tableaux, la seconde des transitions d'état. Une stratégie à poids décalés peut être vectorisée, mais un autocall avec mémoire de coupon, exercice, collatéral et rebalancement asynchrone nécessite un état riche. On peut vectoriser les opérations de pricing tout en conservant une boucle chronologique pour le ledger.
+
+\subsection{Démonstration d'équivalence et limites de la vectorisation}
+Pour $n$ actifs cash, les poids $w_{i,t-1}$ sont fixés après le rebalancement précédent ; les rendements sont $r_{i,t}$ et les coûts sont nuls. En incluant cash dans les actifs, $\sum_iw_{i,t-1}=1$. À la fin de la période, avant trade, la quantité héritée a une valeur $V_{t-1}w_{i,t-1}(1+r_{i,t})$. Le ledger additionne ces valeurs ; le trade au mid préserve la richesse. Donc
+\[V_t=V_{t-1}\Big(1+\sum_iw_{i,t-1}r_{i,t}\Big),\qquad V_t=V_0\prod_{j=1}^t\Big(1+w_{j-1}^\top r_j\Big).\]
+La première formule est la transition de la boucle, la seconde l'expression vectorisée. Preuve par récurrence : pour $t=0$ le produit vide vaut 1. Si l'expression est vraie à $t-1$, la multiplication par le facteur de croissance suivant donne exactement celle à $t$. Cette preuve suppose mêmes poids, mêmes prix, mêmes intervalles et absence de flux externes. Elle ne s'étend pas sans modification aux coûts endogènes, aux options exercées, aux ordres partiellement remplis ou au collatéral.
+
+\sub{Complexité, état et choix d'architecture}
+Avec $T$ dates et $N$ instruments, le produit poids-rendements demande $O(TN)$ opérations. La version vectorisée peut stocker plusieurs matrices $T\times N$, soit $O(TN)$ mémoire ; une boucle avec sorties écrites au fil de l'eau peut ne conserver que $O(N)$ état hors historiques requis par le signal. Une simulation événementielle avec $E$ événements déjà triés peut coûter $O(E)$ transitions élémentaires, mais une revalorisation complète de $N$ positions à chaque événement coûterait $O(EN)$. Ces coûts sont asymptotiques et non un benchmark chronométré. Pré-calculer les observables purs et ne recalculer que les marks affectés est souvent plus efficace qu'une boucle naïve. Le moteur hybride est un compromis : calculs de données et de pricing batchés, état du ledger géré chronologiquement.
+
+\begin{center}\begin{tabularx}{\linewidth}{lYY}\toprule
+Architecture & Avantage & Limite / contrôle\\\midrule
+Vectorisée & Débit élevé sur tableaux réguliers, recherche rapide & Le décalage de poids et l'état implicite peuvent masquer les événements\\
+Event-driven & Ordre des flux, fills, positions et échéances explicites & Overhead, réconciliation des transitions, ordre déterministe\\
+Hybride & Calculs purs séparés de la comptabilité & Interfaces, cohérence des timestamps, invalidation de cache\\\bottomrule\end{tabularx}\end{center}
+\sub{Exemple : un ordre partiellement exécuté}
+NAV 1000, cash initial 1000, cible 10 actions à 50. Seulement 6 actions sont exécutées à 50.2 et frais 1. Cash $697.8$, position $6$, mark $50$, NAV $997.8$. Le risque réellement détenu vaut 300, soit 30.07\% de NAV, et non le poids cible 50\%. Quatre actions restent dans l'ordre ouvert si sa durée de validité le permet. Si le prix monte à 55 avant les fills restants, le gain de mark vaut 30 et non 50. Le moteur ne doit jamais utiliser la cible comme si elle était l'exécution.
+
+\Needspace{6\baselineskip}\section{Ledger : démonstration de l'invariant de NAV}
+NAV (net asset value) est la valeur nette du portefeuille. Soit $B_t$ cash, $q_{i,t}$ quantité signée, $m_i$ multiplicateur, $p_{i,t}$ prix mark, $f_{i,t}$ taux de change exprimé en devise de reporting par unité de devise locale. Pour instruments au comptant ou options premium-style (hors futures réglés quotidiennement),
+\[V_t=B_t+\sum_i q_{i,t}m_ip_{i,t}f_{i,t}.\]
+Trade $\delta q_i$ au prix exécution $p_i^{exec}$, coût $c_i$ en devise de reporting ; supposer conversion FX simultanée. Cash change de $-\delta q_i m_i p_i^{exec} f_i-c_i$ ; quantité devient $q_i+\delta q_i$. À mark fixé $p_i$, soustraire NAV avant et après :
+\begin{align*}\Delta V_{trade}&=-\delta q_i m_ip_i^{exec} f_i-c_i+\delta q_i m_ip_if_i\\
+&=\delta q_i m_i f_i(p_i-p_i^{exec})-c_i.\end{align*}
+Si exécution au mark, NAV baisse uniquement du coût, quel que soit achat/vente. Exemple : cash 1000, achat 5 titres à 100, commission 1 : cash 499, positions 500, NAV 999. Spot monte à 102 : NAV 1009. Dividende 1 par titre (détenu à date éligible) : cash 504, NAV 1014. Vendre 2 titres à 101.8 (mark 102), coût .5 : cash +203.6-.5, quantité 3, NAV diminue de .9 = .4 de slippage + .5 commission. Short option : encaisser prime mais position négative de même valeur ; pas de création instantanée de richesse.
+
+Entre trades, P\&L = $\sum q_i m_i(p_{i,t+1}f_{i,t+1}-p_{i,t}f_{i,t})+CF+\text{funding}$, plus variation margin futures. Décomposer FX : $\Delta(pf)=f\Delta p+p\Delta f+\Delta p\Delta f$. Pour plusieurs devises, tenir ledger par devise plutôt que convertir fictivement chaque flux ; convertir les soldes au mark. L'invariant quotidien est $V_{t+1}-V_t=\text{market P\&L}+\text{cash flows}+\text{funding}-\text{execution costs}+\text{external flows}$. Le résidu doit être proche de zéro selon tolérance numérique. Il faut enregistrer chaque composante, pas reconstruire toutes à partir du NAV final.
+
+\subsection{Ledger : invariant de richesse et preuve d'absence de P\&L instantané}
+Supposons un instrument premium-style de prix de marché $P$, quantité $q$, multiplicateur $m$ et cash $B$, tous exprimés en une devise. Avant trade, $V=B+qmP$. Acheter $\delta q$ unités au prix $P^{exec}$ avec frais $c\ge0$. Les écritures sont $q'=q+\delta q$ et $B'=B-\delta q mP^{exec}-c$. Revaloriser au même mark $P$ :
+
+\[
+\begin{aligned}V'&=B-\delta q mP^{exec}-c+(q+\delta q)mP\\&=V+\delta q m(P-P^{exec})-c.\end{aligned}
+\]
+Au mid sans frais, le trade ne crée pas de P\&L. Si le prix d'achat est supérieur au mark, la différence est le slippage. Exemple : cash 1 000, achat de 4 titres au prix 101, mark 100, frais 2. Cash 594, valeur des titres 400, NAV 994. Perte 6 = 4 de slippage + 2 de frais. Une erreur de signe sur le cash produirait une hausse artificielle de NAV. Cette identité est un test unitaire fondamental.
+
+Pour une position short option, la prime reçue augmente le cash et la valeur de position devient négative du même montant au mark. À expiration, le paiement du payoff et la suppression du contrat doivent être traités une seule fois. Pour un future margé quotidiennement, la variation de prix entre settlements est transférée au cash ; valoriser ensuite aussi le notionnel comme actif doublerait le bilan.
+
+\subsection{Autofinancement, flux externes et rendement de la NAV}
+\sub{Démonstration de la conservation de richesse}
+Pour un portefeuille cash/positions premium-style, posons $V_t=B_t+\sum_i q_{i,t}m_i p_{i,t}$. Sans variation de quantité entre deux marks, $V^-_{t+1}-V^+_t=\sum_iq_{i,t}m_i(p_{i,t+1}-p_{i,t})+CF_{t+1}+I_{t+1}$, où $CF$ désigne les flux contractuels nets et $I$ le financement net. Un trade de quantité $\delta q$ exécuté à $e_i$ change le cash de $-\sum_i\delta q_i m_i e_i-c$. En substituant dans la nouvelle NAV, on obtient
+\begin{align*}
+V^+_{t+1}-V^+_t={}&\underbrace{\sum_i q_{i,t}m_i(p_{i,t+1}-p_{i,t})}_{\text{market P\&L}}+CF_{t+1}+I_{t+1}\\
+&+\underbrace{\sum_i\delta q_i m_i(p_{i,t+1}-e_i)-c}_{\text{execution P\&L}}+F_{t+1}.
+\end{align*}
+$F$ désigne un flux externe (souscription/rachat) distinct d'un revenu de placement. L'identité s'étend aux créances, collatéraux et marges si chaque compte et transfert est inclus une seule fois. À $F=0$ et exécution mid sans frais, le rebalancement est autofinancé : l'argent provient du cash et des ventes, non d'une création de richesse. L'invariant $\varepsilon=\Delta V-\sum_j P\&L_j-F$ est testé par événement, puis agrégé, avec tolérance en unité monétaire.
+
+\sub{Pourquoi le rendement n'est pas toujours $V_t/V_{t-1}-1$}
+Supposons NAV initiale 100, gain de 10 avant un apport externe de 40 en milieu de période ; la NAV post-apport devient 150. Puis le portefeuille perd 5\%, NAV finale 142.5. Le rendement brut de la NAV, 42.5\%, confond performance et apport. Le time-weighted return (TWR) neutralise les flux : découper aux dates des flux et chaîner les rendements, $(110/100)(142.5/150)-1=4.5\%$. Si le seul flux arrive à la fin, le rendement est $(V_t-F_t)/V_{t-1}-1$. À défaut de marks au moment du flux, Modified Dietz approxime le rendement par
+\[R_{MD}=\frac{V_T-V_0-\sum_jF_j}{V_0+\sum_j\omega_jF_j},\qquad \omega_j=\frac{T-t_j}{T}.\]
+Ici $t_j$ est le temps depuis début de période ; les flux sont pondérés par la durée restant investie. Le TWR mesure la performance de la règle ; un money-weighted return ou IRR dépend du calendrier des capitaux de l'investisseur. Pour un indice synthétique sans flux externes, chaîner les rendements de NAV suffit. Ne pas traiter la prime d'option, la variation margin ou les dividendes comme des souscriptions externes.
+
+\Needspace{6\baselineskip}\section{Multi-asset : actions, obligations, futures, options et FX}
+\textbf{Actions.} Prix non ajusté et dividende cash séparé, ou série total-return avec unité d'indice et aucun dividende additionnel. Un split de ratio $a$ transforme quantité $q\to aq$, prix $p\to p/a$, valeur constante ; ajuster strike/multiplicateur des dérivés selon règles de l'échange. Une annonce de dividende annulé n'est pas flux déjà payé : modifier forward/price à date de disponibilité, ne pas effacer l'histoire. Short doit payer dividende équivalent et coût borrow.
+
+\textbf{Obligations.} Dirty price = clean + accrued interest. NAV doit utiliser dirty (ou clean et accrued séparé). Lorsque coupon versé, accrued retombe, cash augmente ; ne pas compter coupon deux fois. Pour nominal 1000, prix coté 102 par 100 de nominal et accrued 1.5 par 100, dirty 103.5 par 100, valeur 1035. Si amortissement du principal, réduire nominal restant après paiement. Pour zéro-coupon, à maturité rembourser principal et sortir position.
+
+\textbf{Futures.} À chaque settlement, variation margin $q_{t-1}m(F_t-F_{t-1})$ créditée cash ; valeur futures après settlement zéro dans ce modèle. Entre settlements il peut exister mark non réalisé, préciser. Marge initiale est collatéral immobilisé, pas une dépense de NAV ; transfert cash libre vers restreint. Le roll ferme ancien contrat et ouvre nouveau à prix propres. Pour ancien 100 vers 103 et nouveau 110, $q=2,m=10$, variation margin 60, pas 200. Éviter comparaison de deux prix de contrat différents. Les séries ajustées servent au signal, prix bruts au ledger. Gérer livraison, échéance, limites de position, changement de multiplicateur.
+
+\textbf{Options.} Identifier style, strike, échéance et calendrier. À settlement cash européen, retirer contrat et ajouter $qm(S_T-K)^+$ pour call ou $qm(K-S_T)^+$ pour put. Si physique, exercice call long crée $qm$ actions et débite $qmK$ ; ne pas ajouter payoff cash en plus. Option américaine : modèle d'exercice/assignation explicite. Contrôler autoexercise, jours fériés, cotations stale, nouveaux strikes, hedge et roll. Delta en unités de sous-jacent = quantité fois multiplicateur fois delta unitaire ; ajuster au multiplicateur du future hedge.
+
+\textbf{FX.} Si long forward devise étrangère de notionnel $N_f$, contrat à $K$ domestique/étranger, payoff domestique $N_f(S_T-K)$ pour cash settlement. Valorisation et cash flows datés ; convention de spot/forward, settlement et cross rate cohérents. Hedge foreign asset par forward short de montant actuel, rebalancer selon règle, documenter basis et coût.
+
+\subsection{Événements de cycle de vie : split, dividende, coupon et expiration}
+Un split 2 pour 1 transforme 10 actions de prix 100 en 20 de prix 50, richesse inchangée 1 000. Le retour calculé sur prix bruts sans correction serait -50 \%, ce qui est faux économiquement. Sur actions cash, conserver les prix bruts et traiter le split en quantité ; pour séries ajustées, ne pas appliquer à nouveau le split. Les options peuvent voir leur multiplicateur, strike ou deliverable modifiés par l'échange.
+
+Un dividende de 2 sur action passant mécaniquement de 100 à 98 laisse la valeur économique inchangée avant autres mouvements : pour 10 actions, perte de mark 20 et dividende 20. Si la date de paiement suit l'ex-date, enregistrer une créance de dividende à l'éligibilité, puis la convertir en cash au paiement. Un moteur qui ignore la créance introduit une baisse temporaire de NAV. La retenue à la source doit être paramétrée.
+
+Pour une obligation, utiliser prix dirty (clean plus intérêt couru) pour le bilan, avec coupon comptabilisé au paiement. Si mark dirty baisse exactement du coupon au détachement, le cash reçu compense. À maturité, recevoir principal et dernier coupon puis supprimer la position. Pour une option cash-settled, payoff $m(S_T-K)^+$ pour un call long, puis quantité nulle. Pour une livraison physique, échanger strike contre sous-jacent selon le contrat, pas un payoff cash fictif.
+
+\subsection{Devises : cash multi-devises, translation et couverture FX}
+Le prix d'un titre coté en dollars n'est pas directement additionnable à un cash en euros. Notons $f_t$ le nombre d'euros par dollar, $P_t$ le prix en dollars, $q$ la quantité. La valeur de marché en euros est $qP_tf_t$. Pour quantité constante, décomposer exactement le changement :
+
+\[
+\Delta V=q[f_{t-1}\Delta P+P_{t-1}\Delta f+\Delta P\Delta f].
+\]
+Exemple : 10 actions à 100 USD, taux 0.90 EUR/USD. Jour suivant, prix 105 et taux 0.88. Valeur initiale 900 EUR, finale 924 EUR, gain 24. Contributions : prix $10(0.90)(5)=45$, FX $10(100)(-0.02)=-20$, interaction $10(5)(-0.02)=-1$. La somme vaut 24. Le rendement local 5 \% n'est pas le rendement en euros 2.67 \%. Un moteur doit convertir chaque flux à la date et selon le fixing définis.
+
+Pour portefeuille multi-devises, conserver un compte de cash par devise et valoriser chaque solde dans la devise de reporting. Une couverture FX forward a un notionnel, strike contractuel et maturité ; valoriser son mark jusqu'au règlement. Ne pas supprimer arbitrairement l'exposition FX du sous-jacent ni compter le notionnel du forward comme cash. Si le hedge est réinitialisé mensuellement, les mouvements de spot et les changements de valeur d'actif laissent un résidu entre deux rolls.
+
+\subsection{Futures, marge et roll : réconciliation sans double comptage}
+Soit un future de multiplicateur 10, deux contrats longs et cash initial 1000. Prix d'entrée 100. Le notionnel économique vaut 2000 mais la valeur du contrat à l'ouverture au marché est nulle. Supposons marge initiale 200 transférée vers un compte de collatéral : cash disponible 800, collatéral 200, NAV 1000. La marge initiale est un transfert interne, non un coût définitif.
+
+Au settlement suivant 103, variation margin $2(10)(103-100)=60$ créditée au cash, NAV 1060. Au roll, l'ancien est clôturé à 103 après règlement ; nouveau future à 107, ouvert avec deux contrats et frais 4. NAV 1056. Le spread 4 entre contrats n'est pas un gain de 80. Jour suivant nouveau settlement 104 : perte 60, NAV 996. À fermeture du nouveau contrat, libérer la marge initiale selon les règles de collatéral sans changer la NAV. Le résultat total -4 correspond aux frais seulement.
+
+Dans un moteur intraday, mark depuis dernier settlement et cash de variation margin doivent être conciliés au moment du règlement pour éviter de comptabiliser deux fois la même variation. La règle peut différer pour contrats collateralised-to-market et settled-to-market : documenter le contrat et le ledger. Les données nécessaires sont identifiant de contrat, settlement, multiplicateur, heure de roll, exécution et mouvements de marge.
+
+\subsection{Valorisation et règlement : démonstrations par famille d'actifs}
+\sub{Forward et futures : même exposition, comptabilités différentes}
+Pour un forward long de quantité $n$ et strike de livraison $K$, sous taux et dividendes continus déterministes, $F_{t,T}=S_te^{(r-q)(T-t)}$. La valeur du contrat historique est
+\[V_t=nD(t,T)(F_{t,T}-K)=n[S_te^{-q\tau}-Ke^{-r\tau}],\quad \tau=T-t.\]
+En effet, acheter un nouveau forward de strike $F_{t,T}$ coûte zéro ; combiner un ancien long et un nouveau short produit le flux certain $n(F_{t,T}-K)$ à $T$, qu'il faut actualiser. La valeur initiale à strike de marché est nulle, mais le notionnel n'est pas nul. À échéance $D=1$, $F_{T,T}=S_T$, donc $V_T=n(S_T-K)$. Pour un future en settlement quotidien, la variation $nm(F_t-F_{t-1})$ est transférée en cash ; ne pas ajouter le même mark déjà réglé. Avec taux stochastiques, forward et futures peuvent différer par convexité : ce n'est pas une identité universelle de pricing.
+
+Exemple forward long 100 unités, strike 100, forward courant 104, facteur d'actualisation .98 : valeur 392. À échéance spot 103 : paiement 300 et sortie du mark de 300, sans second gain. Si un dividende futur est annulé, le forward augmente toutes choses égales ; long forward gagne, short perd. Une annulation annoncée aujourd'hui change la valorisation à partir d'aujourd'hui, pas les cash flows historiques.
+
+\sub{Option : prime, mark et exercice}
+Acheter un call européen de strike 100, multiplicateur 10, deux contrats, prime 4 par unité. Débit de cash 80, mark initial +80 : NAV inchangée hors frais. À expiry, spot 107, payoff 140. Le mark passe à 140 et P\&L économique total $140-80=60$. Lors du règlement cash, le débit/crédit correspondant au payoff remplace la position ; NAV constante à cet événement. Si livraison physique, réception 20 actions de valeur 2140 et paiement 2000, plus disparition du mark 140 : même valeur instantanée, mais exposition ultérieure très différente. Pour short call, inverser tous les signes. Tester indépendamment le type de settlement, les multiplicateurs et l'arrondi contractuel.
+
+\sub{Obligation : rendement, intérêt couru et coupon}
+Pour une obligation sans défaut à flux déterministes $CF_j$, $P_{dirty}(t)=\sum_{j:t_j>t}D(t,t_j)CF_j$. Le prix clean est $P_{dirty}-AI$, où $AI$ désigne l'intérêt couru. Avec coupon annuel 5\% sur nominal 1000, une période de coupon de 360 jours et 90 jours écoulés en convention 30/360 simplifiée, $AI=50\times90/360=12.5$. Si le clean vaut 101 par 100 de nominal, dirty vaut 1022.5 euros. Au paiement d'un coupon de 50, en l'absence d'autres changements de courbe ou de risque, le dirty immédiatement avant et après diffère de 50. Le cash augmente de 50 : aucune richesse nouvelle n'apparaît à l'événement. La hausse de l'intérêt couru entre dates contribue à la performance. Un prix clean utilisé seul sous-estime le bilan ; un prix dirty plus intérêt couru ajouté séparément le surestime.
+
+\sub{FX et collatéral : positions et cash par devise}
+Pour un actif de prix local $P$ et FX $f$ en EUR par unité locale, $\Delta(Pf)=f_0\Delta P+P_0\Delta f+\Delta P\Delta f$ se démontre en développant $(P_0+\Delta P)(f_0+\Delta f)-P_0f_0$. Une couverture FX short forward de notionnel local $N$ réduit l'exposition au taux de change, mais pas exactement si l'actif évolue ou si les conventions de settlement diffèrent. Si l'actif vaut 10000 USD et le hedge porte sur 10000 USD, une hausse de l'actif à 11000 USD laisse 1000 USD de notionnel économique non couvert, à conventions simplifiées et juste après le mouvement. Les marks des forwards, le collatéral et sa rémunération doivent figurer dans leurs comptes propres. Transférer 200 du cash libre vers un compte de marge diminue le cash disponible de 200 mais pas la NAV, à condition que ce collatéral reste un actif du portefeuille.
+
+\Needspace{6\baselineskip}\section{Coûts, exécution, capacité et slippage}
+Un ordre est une intention ; un fill est l'exécution effective (quantité, prix, heure, identifiant, frais). L'ordre peut être partiellement exécuté, annulé, rejeté. Le ledger ne comptabilise que fills confirmés. Un market order n'est pas garanti au mid ; un limit order peut ne jamais être exécuté. Spread (ask-bid), commissions, impact, borrow et financement doivent être modélisés séparément pour attribuer la performance. Si bid 99.9, ask 100.1, mid 100, achat 100 titres à ask coûte 10 de spread et frais en plus. Pour 5 bp de coût proportionnel sur 20 k€ de turnover brut, coût 10 €.
+
+Impact temporaire dépend taille/volume, volatilité, horizon et liquidité ; une approximation en racine du volume a été introduite au vol. 9. Modèle linéaire de coût $c|\delta q|p$ est simple et convexe mais ignore impact croissant. Modèle $a|\delta q|+b|\delta q|^{3/2}$ peut illustrer capacité. Ne pas calibrer sur prix futurs. Contraintes de participation : exécuter au plus $\eta ADV$ par jour, avec $ADV$ volume moyen disponible à décision, reporter restant. Pour short, vérifier disponibilité emprunt et coût ; un signal short indisponible ne peut être simulé comme tradable. Taux de financement et cash collatéral peuvent différer, margin call peut forcer liquidation. Tester coût multiplié par 2/5, spread de stress et dégradation de capacité ; une stratégie qui ne survit pas à frais modestes est fragile.
+
+\subsection{Exécution réaliste : spread, impact, borrow et capacité}
+Le bid est le prix auquel un acheteur de marché propose d'acheter, l'ask celui auquel un vendeur propose de vendre. Un ordre agressif acheteur traverse l'ask, un vendeur le bid ; le mid est leur moyenne, non un prix garanti. Pour un trade de montant absolu $Q$ et spread relatif $s$, un coût de demi-spread est approximativement $Qs/2$. À cela s'ajoutent commissions et impact.
+
+Un modèle illustratif d'impact relatif est $k\sigma\sqrt{Q/ADV}$, où $ADV$ est le volume moyen quotidien en montant, $\sigma$ la volatilité journalière et $k$ un coefficient calibré. Ce n'est pas une loi universelle. Exemple : $Q=1$ million, $ADV=20$ millions, vol 2 \%, $k=0.5$. Impact relatif $0.01\sqrt{0.05}=0.002236$, coût 2 236 euros. Doubler le trade augmente son coût d'impact d'un facteur $2^{3/2}$ dans ce modèle.
+
+Pour ventes à découvert, contrôler disponibilité de titres, coût d'emprunt et risque de rappel. Pour futures, contrôler marge initiale, variation margin et liquidité de collatéral. Définir la capacité comme le capital pour lequel les contraintes de volume, de financement et d'impact restent satisfaites. Une stratégie dont le rendement brut est proportionnel au capital mais le coût croît plus vite n'a pas une capacité infinie.
+
+\subsection{Implémentation shortfall, capacité et optimisation de l'exécution}
+\sub{Décomposer le coût d'un ordre}
+Acheter une quantité cible $Q$ au prix de décision $P_0$. Pour des fills $u_j$ au prix $e_j$, des commissions totales $c$ et un reliquat $Q-\sum_j u_j$ valorisé au prix final $P_T$, l'implementation shortfall (pour un achat) est
+\[IS=\sum_j u_j(e_j-P_0)+c+(Q-\sum_j u_j)(P_T-P_0).\]
+C'est la différence entre le coût économique de la stratégie effective et l'achat idéal immédiat au benchmark. Il combine slippage des fills et coût d'opportunité du reliquat ; ce dernier peut être négatif. Exemple : $Q=100$, $P_0=50$, 60 titres exécutés à 50.2, 20 à 50.4, frais 2, prix final 51. Alors $IS=12+8+2+20=42$, soit 84 bp du notionnel théorique de 5000. Le ledger, lui, ne comptabilise que les fills ; le manque à gagner du reliquat est une mesure de performance relative, pas une dépense de cash. Pour une vente, inverser le signe de l'écart de prix.
+
+\sub{Optimiser l'impact avec volumes hétérogènes}
+Supposons $H$ périodes, ordre $Q>0$, et coût temporaire quadratique $\eta_j u_j^2$ où $u_j$ est la quantité exécutée en période $j$, $\eta_j>0$. Le coût est exprimé en euros ; $\eta_j$ a une unité adaptée à des euros par quantité au carré. On cherche la répartition la moins coûteuse, sous contrainte de terminer l'ordre. Sans autres contraintes,
+\[\min_{u_j\ge0}\sum_{j=1}^H\eta_j u_j^2\quad\text{s.c.}\quad\sum_j u_j=Q.\]
+La Lagrangienne $\mathcal L=\sum_j\eta_j u_j^2-\nu(\sum_j u_j-Q)$ donne $2\eta_j u_j=\nu$. En sommant $u_j=\nu/(2\eta_j)$, on obtient
+\[\boxed{u_j^*=Q\frac{1/\eta_j}{\sum_k1/\eta_k}}.\]
+La Hessienne $2\operatorname{diag}(\eta_j)$ est définie positive, donc cette solution intérieure positive est l'unique minimum. Si $Q=300$, $\eta=(1,2,4)$ en unités de coût normalisées, $u^*=(171.43,85.71,42.86)$. Les périodes moins coûteuses reçoivent plus de volume. Avec cap de participation $u_j\le\rho ADV_j$, appliquer les conditions KKT : saturer les caps actifs et redistribuer le reliquat entre périodes non saturées. L'ordre est infaisable si $Q>\sum_j\rho ADV_j$. Avec risque de prix pendant attente, ajouter $\lambda\sum_j\sigma_j^2X_j^2$, où $X_j=Q-\sum_{k\le j}u_k$ ; une plus forte aversion au risque favorise une exécution plus rapide. Ce modèle est simplifié, ignore impact permanent et incertitude sur volume, et doit être calibré sur des données réellement disponibles.
+
+\sub{Capacité : pourquoi le Sharpe net peut baisser avec l'encours}
+Supposons un capital $A$, rendement brut anticipé $g$, frais proportionnels $kA$, et coût d'impact $bA^{3/2}$ avec $b>0$. Le gain net prévu est $(g-k)A-bA^{3/2}$ ; le rendement net $g-k-b\sqrt A$ diminue quand le capital augmente. Si $g>k$, le seuil de rentabilité de ce modèle vaut $A=((g-k)/b)^2$. Le capital qui maximise le gain en euros vérifie $(g-k)-(3/2)b\sqrt A=0$, donc $A^*=[2(g-k)/(3b)]^2$, plus petit que le seuil de rentabilité. Ce sont deux objectifs différents. Les chiffres réels dépendent de la stratégie, du marché et de la capacité ; il faut aussi imposer des contraintes de liquidité, de marge et de participation.
+
+\Needspace{6\baselineskip}\section{Biais de backtest : exemples et tests préventifs}
+Look-ahead : poids construit avec clôture future et appliqué au rendement déjà connu. Test de causalité : modifier uniquement les données après date $t$, le signal, les positions et NAV jusqu'à $t$ doivent être identiques. Data leakage : scaler fit sur tout l'échantillon, labels chevauchants, données révisées. Survivorship : univers actuel utilisé dans le passé. Selection bias : choisir meilleure stratégie parmi essais non reportés. Data snooping : réutiliser même test OOS pour choix paramètres. Overfitting : modèle trop flexible, s'adapte bruit ; tester baseline, ablation et perturbations. Stale pricing : options sans cotation récente semblent peu volatiles, Sharpe artificiellement élevé et risques sous-estimés.
+
+Exemple chiffré : stratégie long si $r_t>0$, cash sinon, rendement simulé $\max(r_t,0)$. Pour $r_t$ iid normal centré de sd $\sigma$, espérance $\E\max(r_t,0)=\sigma/\sqrt{2\pi}>0$, mais impossible si signal après observation du rendement. Appliquer le signal à $r_{t+1}$ indépendant donne espérance $\E[\ind_{r_t>0}r_{t+1}]=0$ avant coût. La performance artificielle est entièrement due au timing. Test unitaire : un spike à la dernière date ne doit pas changer poids antérieurs.
+
+Un autre biais vient des prix adjusted : si rendement inclut dividende, ajouter cash dividend surestime NAV. Comparer un split fictif sans mouvement : invariance de valeur. Une option en chaîne absente ne vaut pas zéro ; une politique de fallback (dernier prix sous limite, modèle validé, arrêt) doit être explicite, tracée et stressée.
+
+\subsection{Biais : tests contrefactuels et données manquantes}
+Look-ahead : comparer deux backtests qui ne diffèrent que par des observations après une date $t$. Tous les signaux, ordres et états jusqu'à $t$ doivent être identiques. Un modèle normalisant par moyenne et écart-type de l'échantillon complet échouera généralement ce test. Un modèle de régime utilisant des probabilités lissées au lieu de filtrées échoue également.
+
+Survivorship : une action radiée après faillite doit rester dans l'univers historique jusqu'à sa sortie réellement observable. Un échantillon de sociétés encore cotées élimine les perdants. Le biais de sélection vient aussi de la recherche de centaines de paramètres et du choix a posteriori du meilleur Sharpe. Il faut enregistrer les essais, pas seulement le modèle gagnant.
+
+Une donnée manquante n'est pas zéro. Un prix manquant peut être une suspension ou une fermeture de marché, un volume manquant n'est pas un volume nul. Les méthodes de forward fill, exclusion et imputation ont des conséquences distinctes. Exemple : prix 100 lundi, absent mardi, 110 mercredi. Forward fill crée rendement mardi 0 et mercredi 10 \%, mais ne démontre pas qu'il était possible de négocier mardi au prix 100. Séparer mark indicatif et prix d'exécution admissible.
+
+\subsection{Quantifier les biais : deux démonstrations et un protocole}
+\sub{Look-ahead : d'où vient le gain artificiel ?}
+Soit $R\sim\mathcal N(0,\sigma^2)$ et une stratégie fictive qui n'est longue que lorsque le rendement du jour est positif. Son rendement est $R^+$. Par changement de variable $z=r/\sigma$,
+\[\E[R^+]=\int_0^\infty r\frac{e^{-r^2/(2\sigma^2)}}{\sigma\sqrt{2\pi}}\dd r=\frac{\sigma}{\sqrt{2\pi}}\int_0^\infty ze^{-z^2/2}\dd z=\frac{\sigma}{\sqrt{2\pi}}.\]
+La dernière intégrale vaut 1 car une primitive est $-e^{-z^2/2}$. Pour vol quotidienne 1\%, le gain artificiel moyen est environ 0.399\% par jour. En revanche avec $w_t=\ind_{R_t>0}$ et $R_{t+1}$ indépendant de moyenne nulle, $\E[w_tR_{t+1}]=\E[w_t]\E[R_{t+1}]=0$. La correction du timing détruit le gain attendu. Même si la dépendance existe, il faut la démontrer hors échantillon, non la présupposer.
+
+\sub{Survivorship : exemple de sélection d'univers}
+Deux titres A et B sont disponibles initialement à 100. A termine à 120, B fait faillite et termine à 0. Un portefeuille équipondéré buy-and-hold (50 euros par titre) termine à 60, soit -40\%. En reconstruisant l'univers avec les seuls survivants finaux, on retient A et obtient +20\%. Écart de 60 points de pourcentage. Le choix de l'univers a utilisé l'issue finale. Les séries de delisting, les corporate actions et la date d'annonce de sortie doivent être intégrées ; supprimer les actifs manquants parce qu'ils compliquent la base crée un biais.
+\begin{center}\begin{tikzpicture}\begin{axis}[revision,height=4.6cm,ymin=0,ymax=130,xlabel={Date},ylabel={Valeur},xtick={0,1,2},legend pos=south west]
+\addplot[teal,thick,mark=*] coordinates{(0,100)(1,110)(2,120)};\addlegendentry{Survivant A}
+\addplot[gold,thick,mark=*] coordinates{(0,100)(1,80)(2,0)};\addlegendentry{Titre B radié}
+\addplot[navy,thick,mark=*] coordinates{(0,100)(1,95)(2,60)};\addlegendentry{Portefeuille réel}
+\end{axis}\end{tikzpicture}\end{center}
+\sub{Matrice de tests préventifs}
+\begin{center}\begin{tabularx}{\linewidth}{lYY}\toprule
+Risque & Test & Résultat attendu\\\midrule
+Look-ahead & Changer uniquement les données futures & État jusqu'au cutoff inchangé\\
+Leakage ML & Refit scaler sur train seulement ; purger labels & Aucun label non échu dans train\\
+Survivorship & Inclure titre radié et payout réel & Perte réellement comptabilisée\\
+Stale pricing & Supprimer une quote et avancer horloge & Flag stale ou blocage, pas prix zéro\\
+Overfitting & Geler paramètres, tester période intacte & Résultat OOS et incertitude reportés\\
+Double comptage & Comparer TR seul vs prix brut + flux & Richesse identique à conventions égales\\\bottomrule\end{tabularx}\end{center}
+
+\Needspace{6\baselineskip}\section{Évaluation statistique et robustesse}
+Séparer in-sample (fit), validation (choix hyperparamètres) et out-of-sample final. Walk-forward avec fenêtre roulante ou croissante, purging des labels chevauchants, aucun refit sur test sauf date réelle de mise à jour programmée. Mesures : rendement cumulé et CAGR, vol annualisée, Sharpe/Sortino, drawdown et Calmar, TE/IR (vol. 10), turnover, exposition brute/nette, hit rate, VaR/ES (vol. 9). Hit rate n'est pas espérance : 90\% gains 1, 10\% pertes 20 donne $0.9-2=-1.1$. Montrer distribution des rendements et des trades, périodes de crise et contributions par facteur. Comparer baseline de risque comparable, stratégie sans overlay, stratégie sans coûts et net coûts ; ablation d'un signal doit isoler le reste.
+
+Sharpe est estimé, pas connu. Pour rendements iid normaux, ratio de Sharpe par période $s=\mu/\sigma$, variance asymptotique de $\hat s$ environ $(1+s^2/2)/n$ : par delta method, variance de moyenne $\sigma^2/n$, variance de sd $\sigma^2/(2n)$, indépendance sous normalité, gradients $1/\sigma,-\mu/\sigma^2$. Sous moments finis plus généraux, Probabilistic Sharpe Ratio (PSR) approxime probabilité statistique qu'un Sharpe estimé dépasse une référence $s_0$ sous modèle asymptotique. Pour skewness $\gamma_3$, kurtosis non excédentaire $\gamma_4$, formule usuelle (conventions par période) :
+\[PSR(s_0)=\Phi\left(\frac{(\hat s-s_0)\sqrt{n-1}}{\sqrt{1-\gamma_3\hat s+(\gamma_4-1)\hat s^2/4}}\right).\]
+Cette formule n'est pas une probabilité bayésienne et peut être fausse pour rendements dépendants ; adapter incertitude avec HAC/blocs. Deflated Sharpe Ratio (DSR) relève le benchmark pour tenir compte de la sélection parmi essais et non-normalité ; nécessite estimation du nombre effectif d'essais et dispersion des Sharpes. Ne pas inventer ce nombre. En cas d'essais indépendants normaux de variance $v$, le maximum attendu augmente approximativement comme $\sqrt{2v\log m}$ pour grand $m$ (ordre asymptotique, non formule exacte DSR). Bootstrap en blocs pour distribution de performance ; sensibilité des paramètres par grille construite sur validation et report de régions stables, pas du meilleur point uniquement. Stress coûts, données manquantes, décalage d'une session, variations de vol/corrélation. Toute stratégie peut être invalidée par shift de régime.
+
+\subsection{Performance, drawdown et Sharpe sous dépendance}
+Pour une série de NAV positive sans contributions externes, $r_t=V_t/V_{t-1}-1$. Le pic historique est $M_t=\max_{s\le t}V_s$, le drawdown relatif $d_t=1-V_t/M_t$, maximum drawdown $\max_t d_t$. Pour NAV 100,120,90,108,130, le maximum vaut 25 \% entre 120 et 90 ; le retour au pic exige 33.33 \% de hausse depuis 90, et 108 reste 10 \% sous le pic.
+
+Le Sharpe journalier est $\bar x/s_x$ où $x_t$ est le rendement excédentaire du cash et $s_x$ son écart-type. Annualiser par $\sqrt A$ suppose une variance additive indépendante à l'horizon. Si autocorrélation, la variance de la somme des $A$ rendements vaut $A\gamma_0+2\sum_{k=1}^{A-1}(A-k)\gamma_k$. La moyenne annuelle est $A\mu$ dans le modèle additif. Un lissage de prix ou une illiquidité peut produire un Sharpe naïf artificiellement élevé.
+
+Le benchmark doit être comparé sur les mêmes dates, et les frais et taux cash doivent être cohérents. Tracking error est l'écart-type des rendements actifs $r_p-r_b$ ; information ratio est moyenne active divisée par cet écart-type. Un benchmark différent peut changer les conclusions sans modifier le portefeuille.
+
+\subsection{Validation de recherche : walk-forward, stress de paramètres et multiplicité}
+Un processus de recherche sépare exploration, validation et test final. Pour chaque fenêtre walk-forward, estimer uniquement sur le passé admissible, sélectionner paramètres sur validation, appliquer la règle figée sur la fenêtre suivante et avancer. Si le label est le rendement sur les cinq prochains jours, éliminer de l'entraînement les observations dont la période cible chevauche la validation. Le purging empêche l'utilisation indirecte des prix futurs.
+
+La stabilité des paramètres compte davantage qu'un optimum isolé. Exemple : une stratégie de moyenne mobile testée sur lookbacks 15,20,25,30,35 donne Sharpes 0.6,0.7,1.8,0.5,0.4. Le pic à 25 peut refléter un alignement fortuit de quelques trades. Examiner surfaces de performance, sous-périodes, coûts doublés, délai d'exécution supplémentaire et changement d'univers. Une bonne robustesse historique n'est pas une garantie de performance future.
+
+Le test multiple est un problème quantitatif : pour $M$ tests indépendants nuls au niveau $\alpha$, probabilité d'au moins un faux positif $1-(1-\alpha)^M$. Avec 100 essais à 5 \%, elle dépasse 99 \%. Les essais réels sont souvent corrélés ; conserver toutes les expérimentations et estimer l'impact de sélection avec des méthodes adaptées, plutôt que traiter le meilleur Sharpe comme une observation choisie avant recherche.
+
+\subsection{Mesures de performance et incertitude : démonstrations détaillées}
+Pour une NAV sans flux externes et $n$ rendements simples, $V_n=V_0\prod_{t=1}^n(1+r_t)$. Avec $A$ périodes par an, la croissance annualisée composée est $CAGR=(V_n/V_0)^{A/n}-1$, et la volatilité naïve est $\sqrt A\,s_r$ sous hypothèse de variance additive. Le Sharpe utilise les rendements excédentaires $x_t=r_t-r^c_t$, $\widehat S_A=\sqrt A\,\bar x/s_x$. Le Sortino divise une moyenne excédentaire par le risque baissier par rapport à une cible $\tau$, par exemple $\sqrt{n^{-1}\sum_t\min(r_t-\tau,0)^2}$ en unités de période. Le Calmar rapporte croissance annualisée au maximum drawdown absolu ; il est indéfini si aucun drawdown, et sensible à la période. Le tracking error est $\sqrt A\,s(r^p-r^b)$ et l'information ratio annualise la moyenne active divisée par son risque actif sous hypothèses analogues au Sharpe.
+
+\sub{Dérivation de la variance asymptotique du Sharpe}
+Sous rendements excédentaires iid normaux de moyenne $\mu$, variance $\sigma^2>0$, les estimateurs $\bar x$ et $s$ sont indépendants. On a $\Var(\bar x)=\sigma^2/n$ et $(n-1)s^2/\sigma^2\sim\chi^2_{n-1}$. Comme $\Var(s^2)=2\sigma^4/(n-1)$, la delta method appliquée à $g(v)=\sqrt v$, $g'(\sigma^2)=1/(2\sigma)$, donne $\Var(s)\approx\sigma^2/(2n)$. Pour $f(\mu,\sigma)=\mu/\sigma$, gradient $(1/\sigma,-\mu/\sigma^2)$ ; donc
+\[\Var(\hat s)\approx\frac{1}{\sigma^2}\frac{\sigma^2}{n}+\frac{\mu^2}{\sigma^4}\frac{\sigma^2}{2n}=\frac{1+s_0^2/2}{n},\]
+où $s_0=\mu/\sigma$ désigne ici le vrai Sharpe par période. En annualisant, la variance est multipliée par $A$ sous ces hypothèses. Exemple : 252 rendements journaliers, Sharpe annualisé estimé 1.5, Sharpe journalier .0945. Erreur standard annuelle approximative $\sqrt{252(1+.0945^2/2)/252}=1.002$, intervalle normal illustratif environ $[-.46,3.46]$. Une seule année ne suffit pas à conclure avec précision. Ce calcul ne tient pas compte d'autocorrélation, sélection de modèle ou non-normalité.
+
+\sub{PSR et DSR : distinguer performance estimée et preuve}
+Le Probabilistic Sharpe Ratio (PSR) utilise le Sharpe par période et des moments empiriques (skewness et kurtosis non excédentaire). Pour $n=1000$, Sharpe journalier .06 (soit .952 annualisé sous iid), seuil $s_b=0$, skewness $-1$, kurtosis 5, le dénominateur est $\sqrt{1-(-1)(.06)+(5-1)(.06)^2/4}=\sqrt{1.0636}$. Le score vaut $.06\sqrt{999}/\sqrt{1.0636}\approx1.84$, donc PSR $\Phi(1.84)\approx96.7\%$ sous approximation. Cela n'est ni probabilité de profit futur ni probabilité bayésienne que la stratégie soit vraie. Le Deflated Sharpe Ratio (DSR) relève le seuil de référence pour prendre en compte le maximum attendu des essais, par exemple au moyen de l'approximation des maxima gaussiens de Bailey et López de Prado. Si $M>1$ essais indépendants ont Sharpe nul et écart-type $s_{trial}$, une approximation est
+\[s_b\approx s_{trial}\left[(1-\gamma_E)\Phi^{-1}(1-1/M)+\gamma_E\Phi^{-1}(1-1/(Me))\right],\]
+$\gamma_E\approx0.5772$ constante d'Euler. Le DSR applique alors le PSR avec ce benchmark ajusté. En pratique les essais sont corrélés et la variance estimée : ne pas inventer $M$ indépendant, documenter la recherche et les hypothèses. L'approximation n'est pas un test universel exact.
+
+\sub{HAC : estimation de la variance de long terme}
+Pour une série stationnaire, $\gamma_k=\Cov(x_t,x_{t-k})$. La variance de la somme des $A$ rendements est $A\gamma_0+2\sum_{k=1}^{A-1}(A-k)\gamma_k$. Sous dépendance faible, la variance de long terme est $\Omega=\gamma_0+2\sum_{k\ge1}\gamma_k$. Un estimateur de Newey--West utilise
+\[\widehat\Omega=\hat\gamma_0+2\sum_{k=1}^{L}\left(1-\frac{k}{L+1}\right)\hat\gamma_k,\qquad \widehat{SE}(\bar x)=\sqrt{\widehat\Omega/n}.\]
+$L$ est le bandwidth et les poids triangulaires limitent la contribution des lags éloignés. Il faut le choisir de façon documentée. Cet estimateur concerne l'incertitude de la moyenne ; un IC du Sharpe complet doit aussi tenir compte de l'estimation de la variance, par delta method multivariée avec HAC ou bootstrap en blocs. Une série lissée peut sembler artificiellement régulière : contrôler cotations, marks, autocorrélations et P\&L de liquidation.
+
+\Needspace{6\baselineskip}\section{Migration A vers B : protocole incrémental}
+Objectif : prouver qu'un nouveau moteur B respecte la spécification de l'ancien A sur périmètre défini, sauf changements approuvés. Commencer par inventaire instruments, stratégies, calendars, conventions, versions de données et pricers. Figer un golden dataset (petit jeu représentatif avec résultats attendus indépendants) et un jeu historique de référence. Identifiants, timestamp, FX, corporate actions, multiplicateurs, dates de roll, maturité, discounting, day count et frais doivent correspondre. Baseline A doit être reproductible ; si A est erroné, documenter écart intentionnel et valider contre spécification indépendante, ne pas reproduire aveuglément bug.
+
+Approche incrémentale : 1) comparer ingestion et snapshots, 2) remplacer signal, 3) remplacer pondération/target, 4) remplacer execution, 5) remplacer ledger et settlement, 6) remplacer pricers, 7) comparer métriques. À chaque couche, garder les autres identiques ou injecter les mêmes inputs pour isoler. Pour chaque stratégie, comparer d'abord clé/date/instrument, puis données brutes et ajustées, signal, poids, quantités, ordres, fills, cash, marks, P\&L par facteur, NAV, risques. Un NAV égal peut cacher deux erreurs compensées (cash +10, positions -10). Le premier écart chronologique indique où regarder, pas toujours cause ultime : remonter aux entrées et dépendances. Comparer événements manquants et supplémentaires par full outer join sur clés stables, pas seulement intersection.
+
+Double run (parallel run) : exécuter A et B sur mêmes données et calendrier, B en shadow sans impacts externes, comparer chaque jour. Validation progressive par instrument/stratégie/régime : vol target simple, puis covered call (expiry, delta, cash), puis futures cross-asset (roll, FX, variation margin). Définir critères sign-off avant run : tolérance, nombre d'écarts acceptables, seuils risque, cas limites, documentation et responsables. Plan rollback vers baseline validée, sauvegarder état et événements, vérifier réexécution idempotente. Monitoring post-migration avec alertes d'écart et contrôles de drift.
+
+\subsection{Migration : isoler le premier événement divergent}
+La validation incrémentale ne consiste pas simplement à comparer les résultats après chaque version du logiciel. Elle consiste à maintenir un périmètre commun et à remplacer une couche à la fois. On construit d'abord un run de référence A avec snapshot et conventions figés, puis B avec mêmes entrées. Comparer successivement données normalisées, signaux, poids cibles, sélection de contrats, ordres, fills, positions, marks, cash flows, coûts, cash et NAV. La première différence explique souvent toutes les suivantes.
+
+Exemple : ancien moteur applique poids 0.5 au rendement de +4 \% ; nouveau moteur utilise par erreur le poids 1 calculé en fin de journée. Ancienne NAV 102, nouvelle 104. Les pricers peuvent pourtant être identiques. Rechercher la première divergence à la date du signal puis vérifier l'instant d'exécution. En corrigeant le décalage, le test doit passer sur tous les horizons, pas seulement la NAV finale.
+
+Une méthode de diagnostic consiste à injecter les positions de A dans B et revaloriser avec le même pricer. Si l'écart disparaît, le problème vient du signal ou de l'exécution ; s'il persiste, inspecter marks, conventions et flux. Ensuite injecter les marks A et examiner cash/ledger. Cette substitution contrôlée n'est pas la validation finale : celle-ci exige une exécution autonome de B.
+
+
+\subsection{Validation incrémentale : le protocole de qualification couche par couche}
+\sub{Pourquoi procéder par incréments ?}
+L'objectif est de démontrer que chaque composant migré conserve son comportement économique, puis que leur assemblage fonctionne. Il ne suffit pas de constater que les deux courbes de NAV se ressemblent. La validation incrémentale (incremental validation) réduit le périmètre de recherche d'une anomalie et empêche qu'une erreur en amont contamine tous les tests en aval. Elle combine trois niveaux : tests isolés à entrées communes, substitution progressive des composants et validation autonome de bout en bout.
+
+Notons $f_i^A,f_i^B$ les transformations de la couche $i$ (données, signal, allocation, exécution, ledger, valorisation). À partir d'une entrée canonique $x_0$, le moteur de référence donne $x_i^A=f_i^A(x_{i-1}^A)$. Le test isolé calcule $\widetilde x_i^B=f_i^B(x_{i-1}^A)$ ; le test intégré calcule $x_i^B=f_i^B(x_{i-1}^B)$. On distingue donc :
+\[e_i^{\rm local}=f_i^B(x_{i-1}^A)-f_i^A(x_{i-1}^A),\qquad e_i^{\rm total}=x_i^B-x_i^A.\]
+La différence totale se décompose exactement (pour sorties numériques comparables) :
+\[e_i^{\rm total}=e_i^{\rm local}+\underbrace{f_i^B(x_{i-1}^B)-f_i^B(x_{i-1}^A)}_{\text{propagation des écarts amont}}.\]
+Si la transformation B est Lipschitz de constante $L_i$, alors $\|e_i^{\rm total}\|\le\|e_i^{\rm local}\|+L_i\|e_{i-1}^{\rm total}\|$. Par récurrence, pour $e_0=0$ :
+\[\|e_n^{\rm total}\|\le\sum_{j=1}^n\|e_j^{\rm local}\|\prod_{k=j+1}^{n}L_k.\]
+Ce résultat explique pourquoi une petite erreur de donnée peut devenir importante en aval. Les seuils de sélection, arrondis et décisions de roll peuvent être discontinus : dans ce cas, tester explicitement les deux côtés du seuil plutôt que supposer une borne Lipschitz globale.
+
+\sub{Les étapes et leurs portes de validation (quality gates)}
+\begin{center}\begin{tabularx}{\linewidth}{lYY}\toprule
+Incrément & Entrées et sorties contrôlées & Condition de passage \\\midrule
+0. Baseline & Version A, snapshot, paramètres, golden cases & Reproductibilité et résultats indépendants \\
+1. Data & Dates, identifiants, prix, courbes, corporate actions & Clés exactes, aucune donnée future \\
+2. Signal & Features, scores et timestamps & Écarts numériques admissibles, mêmes décisions \\
+3. Allocation & Poids, caps, quantités, contrats & Contraintes respectées, mêmes règles de sizing \\
+4. Execution & Ordres, fills, coûts et date d'effet & Aucun événement manquant, coûts réconciliés \\
+5. Ledger & Positions, cash, flux, collatéral & Invariants comptables et lifecycle validés \\
+6. Pricing/Risk & Marks, Greeks, scénarios & Tolérances et cas analytiques validés \\
+7. End-to-end & NAV, P\&L, risques et reporting & Run autonome B et absence de blocant \\
+8. Shadow run & Nouvelles données, incidents, latence & Critères ex ante et sign-off \\\bottomrule\end{tabularx}\end{center}
+À chaque incrément, exécuter les tests de la nouvelle couche ET les tests de non-régression des couches déjà validées. En cas d'échec, bloquer la promotion de cet incrément, archiver le premier écart, corriger la cause et rejouer les tests. Les tests isolés peuvent être menés en parallèle ; une couche en échec ne doit pas être considérée comme validée dans le run intégré.
+
+\sub{Cas pratique : migration d'un covered call sur deux moteurs}
+Capital initial 10\,000, achat de 100 actions à 100 et vente d'un call européen cash-settled de multiplicateur 100, strike 105, prime 3 par action. Commission d'ouverture 2, pas de financement ni dividende. Le lendemain, spot 108 et call marké à 4. À expiration, spot 110. Les deux moteurs utilisent exactement les mêmes cotations et le même contrat. B contient volontairement un bug : la prime à l'ouverture est comptabilisée deux fois.
+\begin{center}\begin{tabularx}{\linewidth}{Yrrr}\toprule
+Contrôle & A & B erroné & B corrigé\\\midrule
+Quantité actions & 100 & 100 & 100\\
+Contrats call & -1 & -1 & -1\\
+Prime cash & 300 & 600 & 300\\
+Cash après frais & 298 & 598 & 298\\
+Mark initial call & -300 & -300 & -300\\
+NAV initiale & 9998 & 10298 & 9998\\
+NAV lendemain & 10698 & 10998 & 10698\\
+Cash après expiry & -202 & 98 & -202\\
+NAV finale & 10798 & 11098 & 10798\\\bottomrule\end{tabularx}\end{center}
+Démonstration : $B_0=10000-100(100)+100(3)-2=298$. La NAV initiale est $298+10000-300=9998$. Le lendemain $V_1=298+10800-400=10698$. À expiry, le call short paie $100(110-105)=500$ ; le cash devient $298-500=-202$, le contrat disparaît et $V_T=-202+11000=10798$. Le gain net est 798 depuis le capital initial. On suppose le cash négatif autorisé au règlement. Si B reçoit deux fois la prime, le gain fictif de 300 reste dans la NAV jusqu'à la fin. La première divergence est le flux de prime, pas le pricer ni le payoff. Injecter le flux A dans le ledger B confirme le diagnostic sur ce cas, puis corriger le traitement de l'événement (identifiant unique, écriture idempotente), ajouter un test de replay et relancer B sans injection.
+
+\sub{Décider objectivement si la migration est réussie}
+Définir avant les tests un contrat d'acceptation. Pour chaque valeur numérique de référence $a_j$ et résultat $b_j$, définir $\tau_j=a_{tol,j}+r_{tol,j}|a_j|$ et l'indicateur $I_j=\ind_{|b_j-a_j|\le\tau_j}$. Le taux de passage $\sum_j I_j/N$ n'est qu'un indicateur : les contrôles contractuels (identifiants, quantité de contrats, dates de règlement, cash flows obligatoires) sont bloquants. Mesurer aussi l'écart maximal de NAV en bp du capital de référence, le résidu du ledger, le nombre de clés manquantes et l'écart de P\&L par jambe.
+\[D_{NAV}=10^4\max_t\frac{|V_t^B-V_t^A|}{V_0^{ref}},\qquad V_0^{ref}>0.\]
+Exemple : le bug de prime donne $D_{NAV}=300$ bp pour capital 10\,000. Un seuil illustratif de 1 bp rejette le run ; même avec un seuil NAV plus large, le flux dupliqué reste bloquant. Les seuils réels doivent être approuvés selon le produit, les unités et la matérialité ; aucune valeur n'est universelle. Si A contient un bug connu, utiliser un oracle indépendant et documenter l'écart approuvé plutôt que forcer l'égalité.
+
+\key{Migration réussie sur le périmètre testé = couverture complète des cas obligatoires + zéro anomalie bloquante non résolue + tolérances justifiées respectées + run B autonome + shadow run et sign-off. Une forte corrélation des NAV ou un taux de réussite de 99\% ne suffit pas.}
+
+\subsection{Architecture de migration : matrice de couverture et contrats d'interface}
+Une migration d'un backtester actions vers un moteur multi-assets doit inventorier les comportements, pas seulement les noms de stratégies. Pour chaque stratégie, identifier types d'instruments, données requises, calendrier, logique de rebalancement, financement, événements de cycle de vie, modèle de prix et statistiques de sortie. Puis construire une matrice de tests croisant stratégie, instrument, événement et cas limite. Un test de stratégie covered call ne couvre pas automatiquement l'exercice physique d'une option américaine.
+
+Le contrat d'interface doit préciser unités et dimensions : une vol peut être fournie 0.2 ou 20 points, un prix par unité ou par contrat, un taux en décimal ou bp, une quantité entière ou fractionnaire. Une erreur de facteur 100 ou 10 000 peut donner des résultats plausibles si le moteur applique ailleurs une conversion opposée. Tester chaque interface isolément avant de vérifier l'ensemble.
+
+Un rapport de comparaison doit contenir au minimum clé d'instrument, timestamp, résultat A, résultat B, écart signé et absolu, tolérance, statut, cause et lien vers la preuve. Pour une stratégie, inclure nombre d'événements et de lignes réconciliées, pas seulement un pourcentage de conformité. Une seule erreur de roll peut avoir une importance économique disproportionnée. Séparer blocants, écarts acceptés et changements approuvés.
+
+\subsection{Choisir une stratégie de migration et isoler la première divergence}
+\sub{Objectif : équivalence économique, pas égalité aveugle}
+Notons $X^A_k$ et $X^B_k$ les états après événement $k$, $e_k$ l'événement normalisé et $g_A,g_B$ les transitions des deux moteurs. Sur périmètre commun, les états doivent être comparables dans une représentation canonique $h_A,h_B$. La propriété recherchée est
+\[h_A(X^A_k)\simeq h_B(X^B_k)\quad\text{pour chaque }k,\]
+avec égalité des clés, unités contractuelles et états discrets, et tolérance justifiée des valeurs numériques. Si état initial identique et transitions canonisées identiques pour chaque événement admissible, la preuve par induction donne égalité de tous les états : l'égalité à $k$ implique l'égalité après application de $e_{k+1}$. La validation sur un historique fini ne prouve pas cette propriété pour tout événement possible. Elle doit être complétée par propriétés, cas limites et modèle indépendant.
+
+Une différence d'agrégat $V_B-V_A$ peut masquer des erreurs : $\sum_i\Delta V_i=0$ même si $\sum_i|\Delta V_i|>0$. Pour comparer deux portefeuilles, mesurer aussi $\|\Delta q\|_1$, $\|\Delta CF\|_1$ par devise et événement, et les expositions. On peut définir un score de tri $J=\sum_j a_j|\Delta x_j|/s_j$, avec échelles $s_j$ de même unité que les champs et poids de matérialité $a_j\ge0$. L'objectif est de prioriser les diagnostics, pas d'optimiser artificiellement B pour minimiser $J$. Une erreur de date d'expiry ou de quantité ne peut être compensée par un meilleur score de NAV.
+
+\sub{Exemple : remplacer une seule couche à la fois}
+Les moteurs commencent avec NAV 100 et poids hérité .5. Le rendement du jour est +4\%. A obtient NAV 102 ; B obtient 104 car il applique le nouveau poids 1. Pour diagnostiquer, on injecte dans B les poids hérités de A et on conserve ses prix et ledger. B revient à 102 : l'écart est lié à une décision/séquence plutôt qu'au pricing, sous réserve de tester la comptabilité séparément. Ensuite on compare timestamp du signal, date d'effet, position avant trade et position après trade. Si le signal est correct mais son effet trop précoce, la cause est le contrat de chronologie, pas la formule de prévision. Après correction, exécuter B sans injection, rejouer les cas limites et l'historique complet. L'injection est un outil de diagnostic, pas un sign-off.
+\begin{center}\begin{tabularx}{\linewidth}{lrrY}\toprule
+Champ & A & B & Diagnostic\\\midrule
+NAV initiale & 100 & 100 & Identique\\
+Rendement & .04 & .04 & Identique\\
+Poids cible fin de jour & 1 & 1 & Identique\\
+Poids détenu avant rendement & .5 & 1 & Première divergence de contrat\\
+NAV fin de jour & 102 & 104 & Conséquence de l'erreur\\\bottomrule\end{tabularx}\end{center}
+\sub{Workflow d'une migration complète}
+\begin{enumerate}[leftmargin=*,nosep]
+\item Inventaire fonctionnel : stratégies, instruments, calendriers, données, conventions, pricers, interfaces et sorties ; identifier ce que B doit conserver ou changer volontairement.
+\item Baseline : reproduire A avec dataset, version, paramètres et configuration gelés ; valider des cas manuels indépendants, non produits par A.
+\item Contrats : normaliser unités, clés, événements, dates et champs ; créer des adaptateurs et journaliser les outputs intermédiaires.
+\item Comparaison incrémentale : ingestion, signal, cible, instrument, ordre, fill, ledger, marks, risque, NAV ; full outer join pour détecter les lignes manquantes ou surnuméraires.
+\item Diagnostic : chercher le premier événement divergent, isoler la couche, reproduire un cas minimal, classifier la cause et fixer la correction ; ajouter test de non-régression.
+\item Étendre la couverture par stratégie puis asset class : cash equity, options, futures, obligations, FX, puis cas multi-actifs et événements simultanés.
+\item Double run avec mêmes inputs, B en shadow ; seuils ex ante, exceptions justifiées, preuve indépendante et sign-off ; bascule progressive et plan de retour.
+\end{enumerate}
+\begin{center}\begin{tikzpicture}[>=stealth,every node/.style={font=\small},b/.style={draw=teal,fill=pale,rounded corners,minimum width=3.1cm,minimum height=.85cm}]
+\node[b] (data) at (0,0) {Snapshot commun};
+\node[b] (a) at (-3,-1.5) {Moteur A};\node[b] (b) at (3,-1.5) {Moteur B};
+\node[b] (diff) at (0,-3) {Diff par couche};
+\node[b] (diag) at (-3,-4.5) {Premier écart};\node[b] (ok) at (3,-4.5) {Sign-off / preuves};
+\draw[->,thick,navy](data)--(a);\draw[->,thick,navy](data)--(b);\draw[->,thick,navy](a)--(diff);\draw[->,thick,navy](b)--(diff);\draw[->,thick,gold](diff)--(diag);\draw[->,thick,teal](diff)--(ok);\draw[->,thick,gold](diag.west) --++(-.7,0)|-(b.west);
+\end{tikzpicture}\end{center}
+
+\Needspace{6\baselineskip}\section{Tolérances numériques et comparaison statistique}
+Pour valeur référence $a$ et nouvelle valeur $b$, utiliser $|b-a|\le atol+rtol|a|$ : $atol$ unité absolue (euro, delta, poids), $rtol$ sans dimension. Près de zéro, erreur relative explose ; near-zero doit avoir tolérance absolue justifiée. Une date ou identifiant doit correspondre exactement, une quantité entière aussi, un prix peut nécessiter tolerance. Séparer précision numérique (écart calcul) et exactitude (conformité économique). Comparer également max, quantiles et sommes signées des écarts, nombre d'exceptions, traces par date/instrument et impact risque. Ne pas arrondir toutes valeurs avant tests (masque erreurs) ; arrondir seulement à étape contractuelle définie.
+
+Monte-Carlo : deux prix avec graines indépendantes ont bruit. Pour scénarios communs, calculer différences $d_i=Y_{B,i}-Y_{A,i}$ sur mêmes chocs et actualisation. Moyenne $\bar d$, erreur standard $s_d/\sqrt n$, intervalle approximatif $\bar d\pm1.96s_d/\sqrt n$ sous iid. Corrélation positive des estimations réduit variance de différence : $\Var(Y_B-Y_A)=\Var Y_B+\Var Y_A-2\Cov(Y_A,Y_B)$. Une différence non significative n'établit pas équivalence ; définir bande économique $[-\delta,\delta]$, vérifier intervalle entièrement dedans (test d'équivalence conservateur selon niveau choisi). Distinguer biais de discrétisation et bruit de MC : raffiner pas avec common random numbers, comparer analytique si possible. Graine seule ne garantit pas mêmes trajectoires si ordre d'appels RNG différent ; figer chocs ou identifiants de scénarios.
+
+\subsection{Tolérances, Monte-Carlo apparié et test d'équivalence}
+Pour comparaison déterministe, l'écart absolu $|b-a|$ se juge selon unité économique, erreur numérique attendue et matérialité. Une tolérance relative seule échoue près de zéro. Une tolérance trop large masque des erreurs de signe, trop étroite rejette les arrondis légitimes. Pour cash, positions entières, identifiants, dates et événements, préférer des invariants exacts lorsque la représentation le permet.
+
+Pour deux estimateurs Monte-Carlo utilisant les mêmes scénarios iid, notons $A_i,B_i$ leurs contributions et $D_i=B_i-A_i$. La variance de leur différence de moyenne vaut :
+
+\[
+\Var(\bar D)=\frac{\Var(B_i)+\Var(A_i)-2\Cov(A_i,B_i)}{n}.
+\]
+Les nombres aléatoires communs réduisent souvent la variance par covariance positive. Si $n=10\,000$, moyenne des différences 0.002 et écart-type 0.10, erreur standard 0.001, intervalle approximatif à 95 \% $[0.00004,0.00396]$. Il ne contient pas zéro, mais si la marge d'équivalence économique est $\pm0.01$, il se trouve entièrement dans cette marge. Une différence statistiquement significative peut être négligeable économiquement.
+
+À l'inverse, ne pas rejeter égalité ne prouve pas équivalence : un intervalle très large peut contenir zéro et des écarts inacceptables. Fixer la marge avant les tests, documenter le niveau et corriger la multiplicité si beaucoup de produits sont évalués. Pour scénarios temporels corrélés, utiliser méthodes adaptées et non un TCL iid automatique.
+
+
+\subsection{Contrôles numériques des méthodes de pricing}
+
+Rappel appliqué, issu du volume 4, pour rendre le raisonnement autonome dans ce chapitre. 
+On note $S$ le spot, $K$ le strike, $T$ la maturité, $\tau$ le temps restant, $r$ le taux sans risque, $q$ le rendement de dividende, $\sigma$ la volatilité, $D$ le facteur d’actualisation, $F$ le forward et $\Phi$ la fonction de répartition normale standard.
+
+\subsubsection{Comparer les pricers : benchmark et validation}
+
+
+\sub{Même modèle, mêmes données, mêmes conventions}
+
+
+Le benchmark ci-dessous fixe $S=K=100$, $r=5\%$ continu, $q=0$, $\sigma=20\%$ et $\tau=1$ an. Tous les prix sont par unité de sous-jacent et sans frais. La référence est le call européen Black--Scholes $10.4505835722$. Les arbres et différences finies ont une erreur de discrétisation, la quadrature et Fourier une erreur de troncature/intégration, Monte-Carlo une erreur statistique. Les valeurs numériques du benchmark sont reprises de l’édition de référence ; elles ne sont pas des cotations de marché ni un nouveau benchmark de performance.
+
+
+\begin{center}\begin{tabularx}{\linewidth}{Yrr}\toprule Méthode & Prix & Erreur absolue\\\midrule
+Black--Scholes & 10.450584 & 0.000000\\
+CRR (500 pas) & 10.446585 & 0.003998\\
+Trinomial (500 pas) & 10.446829 & 0.003754\\
+Explicite (200 x 400) & 10.416893 & 0.033691\\
+Implicite (400 x 400) & 10.438918 & 0.011666\\
+Crank--Nicolson (800 x 800) & 10.448328 & 0.002255\\
+Quadrature directe & 10.450584 & 0.000000\\
+Fourier (intégrale amortie) & 10.450584 & 0.000000\\
+\bottomrule\end{tabularx}\end{center}
+
+Pour les différences finies, les nombres sont le nombre d'intervalles en espace puis en temps, sur log-grille $[-4,4]$ ; CN utilise deux demi-pas implicites initiaux. Pour le trinomial numérique, les moments du spot (et non seulement du log-spot) sont ajustés exactement par pas. L'erreur signée n'est pas forcément du même signe lorsque la grille ou le strike change. Une comparaison de vitesse/temps de calcul demanderait une machine, une précision et des conventions de code identiques ; ces chiffres ne constituent pas un classement universel des algorithmes.
+
+
+\begin{center}\begin{tikzpicture}\begin{loglogaxis}[width=.85\linewidth,height=6cm,xlabel={Intervalles ou pas},ylabel={Erreur absolue},grid=both,grid style={gray!17},legend style={font=\small,draw=none},legend pos=south west]\addplot[thick,teal,mark=*] coordinates {(10,0.197174527) (20,0.099323383) (40,0.049832095) (80,0.024956868) (160,0.012488413) (320,0.006246673) (640,0.003123949)};\addlegendentry{CRR}\addplot[thick,gold,mark=*] coordinates {(10,0.192566817) (20,0.094940652) (40,0.047177332) (80,0.023519417) (160,0.011742844) (320,0.005867259) (640,0.002932595)};\addlegendentry{Trinomial}\addplot[thick,navy,mark=*] coordinates {(10,4.512520368) (20,3.151494980) (40,1.133610310) (80,0.239156621) (160,0.057081133) (320,0.014133529) (640,0.003525164)};\addlegendentry{CN (log-grille)}\end{loglogaxis}\end{tikzpicture}\end{center}
+
+Le graphique utilise les mêmes pas pairs pour les deux arbres et, pour CN, autant d'intervalles spatiaux que temporels sauf un minimum de 20 pas de temps. La pente dépend du payoff, de la position du strike, du domaine et de la méthode. La grille CN très grossière ne représente pas encore suffisamment la région de diffusion autour du strike. On ne compare pas le coût à nombre de pas identique (un arbre et une EDP ont des complexités différentes). Raffiner séparément l'espace, le temps et la frontière pour isoler chaque erreur.
+
+
+\sub{Monte-Carlo : comparer à budget d’évaluations identique}
+
+
+\begin{center}\begin{tabularx}{\linewidth}{Yrrr}\toprule Méthode & Prix & SE & Demi-largeur 95\%\\\midrule
+Standard & 10.451762 & 0.032860 & 0.064406\\
+Antithétiques & 10.453019 & 0.023357 & 0.045780\\
+Variable de contrôle & 10.464008 & 0.012558 & 0.024614\\
+\bottomrule\end{tabularx}\end{center}
+
+200 000 évaluations de payoff par méthode, avec 100 000 paires pour les antithétiques. Le contrôle utilise 20 000 scénarios pilotes supplémentaires pour estimer $\beta\simeq0.67652$ et 200 000 scénarios indépendants pour pricer. Les erreurs standards mesurées diminuent, mais le prix estimé peut s'écarter de la référence selon la graine : la variable de contrôle est ici plus précise statistiquement sans que sa réalisation soit la plus proche du prix exact. Une réduction de variance doit se comparer sur la variance (ou l'erreur quadratique moyenne pour estimateur biaisé) à coût total comparable, pas sur une réalisation isolée.
+
+
+\begin{center}\begin{tikzpicture}\begin{axis}[ybar,width=.75\linewidth,height=4.8cm,ymin=0,ymax=.04,bar width=24pt,symbolic x coords={Standard,Antithetic,Control},xticklabels={Standard,Antithétique,Contrôle},xtick=data,ylabel={Erreur standard},grid=major,grid style={gray!15},nodes near coords,point meta=y,every node near coord/.append style={font=\scriptsize,/pgf/number format/fixed,/pgf/number format/precision=5}]\addplot[fill=teal!80,draw=teal] coordinates {(Standard,0.032860) (Antithetic,0.023357) (Control,0.012558)};\end{axis}\end{tikzpicture}\end{center}
+
+\sub{Choisir la méthode selon le produit}
+
+
+Il n'existe pas de meilleur pricer universel. Le nombre de facteurs, le type d'exercice, la présence de barrières et le besoin de Greeks déterminent la méthode. Un prix analytique est idéal lorsqu'il existe sous les hypothèses pertinentes ; pour une nouvelle implémentation, il sert de référence aux méthodes numériques.
+
+
+\begin{center}\begin{tabularx}{\linewidth}{lYY}\toprule Méthode & Très adaptée à & Limites principales\\\midrule
+Formule fermée & Vanilles BS/Black/normal & Modèle et payoff spécifiques\\
+Arbres & Options américaines 1D, pédagogie & Explosion dimensionnelle, dividendes cash\\
+EDP / DF & Barrières et américaines 1--2 facteurs & Frontières, grilles, couplages\\
+Monte-Carlo & Paniers, autocalls, dépendance au chemin & Bruit, discrétisation, arrêt optimal\\
+Quadrature & Faible dimension avec densité & Coût exponentiel en dimension\\
+Fourier / COS & Vanilles Heston/Merton, nombreux strikes & Transformée disponible, intégrabilité\\\bottomrule\end{tabularx}\end{center}
+
+
+\sub{Validation d’un moteur et migration : démarche de desk}
+
+
+Pour comparer deux moteurs A et B, figer d'abord la définition exacte du contrat et toutes les données d'entrée. Tester les cas analytiques simples (forward, zéro-volatilité, maturité immédiate, vanille BS), les relations d'arbitrage et les limites. Ensuite comparer une grille de strikes, maturités, volatilities, taux, dividendes et styles d'exercice, puis les Greeks et le P\&L sur des scénarios de marché. Ne pas comparer uniquement un prix ATM isolé. Pour un moteur stochastique, utiliser des seeds contrôlées ou des common random numbers et des critères statistiques ; pour une méthode de grille, effectuer un raffinement et un test du domaine. Une migration qui change les conventions de calendrier ou de dividende doit être documentée séparément de l'écart de modèle.
+
+
+Pour un prix $V^{ref}$ et $V^{new}$, une tolérance combinée possible est $|V^{new}-V^{ref}|\le\epsilon_{abs}+\epsilon_{rel}|V^{ref}|$. La tolérance absolue évite une division instable par un prix proche de zéro. Elle doit être justifiée par la précision cible, la liquidité, les unités de risque et les méthodes. Monte-Carlo : un test statistique tient compte des erreurs standards, voire de la covariance des estimateurs appariés. Un écart hors tolérance déclenche une analyse : payoff, données, actualisation, dynamique, grille/seed, interpolation, bug ou vraie différence de modèle. Enregistrer version de code, paramètres, hypothèses, seed, résultats et explication des écarts. Cette démarche est directement pertinente pour la migration de pricers et backtesters QIS.
+
+
+
+
+\subsection{Greeks et AAD : tests de sensibilités lors d'une migration}
+
+Rappel appliqué, issu du volume 8, pour rendre le raisonnement autonome dans ce chapitre. 
+
+\subsubsection{Greeks numériques : différences finies et AAD}
+
+Pour $V(x)$ régulière, Taylor donne
+
+\[\Delta_h=\frac{V(x+h)-V(x-h)}{2h}=V'(x)+O(h^2),\quad\Gamma_h=\frac{V(x+h)-2V(x)+V(x-h)}{h^2}=V''(x)+O(h^2).\]
+Bump minuscule amplifie arrondi et bruit MC ($1/h$ ou $1/h^2$) ; trop grand crée troncature et non-linéarités. Balayer tailles de bump et comparer Greeks analytiques. En MC utiliser mêmes nombres aléatoires up/down/base pour réduire variance ; resimulations indépendantes souvent bruitées.
+
+\sub{Pathwise contre likelihood ratio}
+Pour call terminal GBM exact $Y=D(S_T-K)^+$, $\partial_S S_T=S_T/S$. Permuter dérivée et espérance sous domination adaptée :
+
+\[\Delta=D\E[\ind_{S_T>K}S_T/S].\]
+Sans biais pour loi terminale continue. Payoff digital discontinu ; delta pathwise naïf nul p.s. et faux. Likelihood ratio dérive plutôt densité :
+
+\[\partial_x\E_x[H(Y)]=\E_x[H(Y)\partial_x\ln p_x(Y)].\]
+Pour delta spot GBM, score $Z/(S\sigma\sqrt T)$, donc $\Delta=D\E[H(S_T)Z/(S\sigma\sqrt T)]$. Fonctionne pour digitale mais variance parfois forte. Lissage conditionnel peut combiner méthodes.
+
+AAD (différentiation automatique mode inverse) propage adjoints en arrière dans graphe de calcul. Efficace pour un prix et nombreuses entrées ; stockage intermédiaires ou checkpointing. Dérive algorithme implémenté, pas automatiquement sensibilité financière réelle (logique exercice, recalibration, payoffs non lisses).
+
+\key{Préciser paramètres de modèle gelés contre sensibilités de marché recalibrées. AAD n'élimine ni risque modèle ni biais discrétisation.}
+
+\sub{Bump-and-revalue : variance, biais et unités}
+
+Le Greek est une dérivée du prix par rapport à une variable de marché. Delta $\partial_S V$, gamma $\partial_{SS}V$, vega $\partial_\sigma V$, rho $\partial_rV$, theta $\partial_tV$ à échéance fixée. Le bump est une perturbation finie $h$ de l'entrée ; calculer le prix de base et les prix bumpés. Une différence centrée d'ordre deux suppose la régularité locale et des inputs cohérents. Pour un vega exprimé par point de vol, diviser la dérivée par 100 ; pour rho par point de base (1 bp), diviser par 10 000. Theta par jour dépend de la convention de temps (365 ou calendrier de trading) et du roll de marché. Gamma par unité de spot au carré est distinct du dollar gamma $S^2\Gamma$.
+
+Avec deux estimateurs Monte-Carlo $\widehat V_+,\widehat V_-$, variance de $\widehat\Delta=(\widehat V_+-\widehat V_-)/(2h)$ vaut
+
+\[
+\Var(\widehat\Delta)=\frac{\Var(\widehat V_+)+\Var(\widehat V_-)-2\Cov(\widehat V_+,\widehat V_-)}{4h^2}.
+\]
+
+Avec simulations indépendantes, covariance nulle, variance explose quand $h\to0$. Les common random numbers (CRN, nombres aléatoires communs) utilisent les mêmes innovations pour toutes perturbations. Pour payoff régulier, la différence de chemin est $O(h)$, donc variance du quotient peut rester bornée. Pour digitale, la différence d'indicatrices n'est non nulle que lorsque spot terminal traverse le strike, événement de probabilité $O(h)$ ; après division par $h^2$, variance typique $O(1/h)$ avant division par nombre de chemins. Même CRN ne rend pas les payoffs discontinus faciles à différencier.
+
+\sub{Pathwise et likelihood ratio : démonstrations}
+
+Sous GBM à taux déterministes, $S_T=S_0A(Z)$ avec $A=e^{(r-q-\sigma^2/2)T+\sigma\sqrt T Z}$ indépendant de $S_0$. Pour un call, $V=D\E[(S_0A-K)^+]$. Le payoff est Lipschitz ; la différence divisée par un bump est dominée par $A$ intégrable. Si $\Pr(S_0A=K)=0$, la dérivée existe presque sûrement. Par convergence dominée,
+
+\[
+\Delta=D\E[A\ind_{S_0A>K}]=D\E[(S_T/S_0)\ind_{S_T>K}].
+\]
+
+On peut aussi dériver $S_T$ en volatilité : $\partial_\sigma S_T=S_T(-\sigma T+\sqrt T Z)$, donc vega pathwise $D\E[\ind_{S_T>K}S_T(-\sigma T+\sqrt T Z)]$ sous domination locale. Pour gamma, dériver naïvement l'indicatrice donnerait zéro p.s., résultat faux : il manque une contribution de frontière. Le digital a le même problème dès le delta.
+
+Likelihood ratio method (LRM) : écrire $V(x)=D\int H(y)p_x(y)\dd y$, où $x$ est le paramètre (ici spot), $p_x$ densité du terminal. Si payoff et discount ne dépendent pas directement de $x$ et dérivation sous intégrale justifiée,
+
+\[
+\partial_x V=D\int H(y)p_x(y)\partial_x\ln p_x(y)\dd y=D\E[H(Y)\partial_x\ln p_x(Y)].
+\]
+
+Pour GBM, $p_{S_0}(s)=(s a\sqrt{2\pi})^{-1}\exp(-z^2/2)$, $a=\sigma\sqrt T$, $z=(\ln(s/S_0)-(r-q-\sigma^2/2)T)/a$. À $s$ fixé, $\partial_{S_0}z=-1/(aS_0)$ ; le score $\partial_{S_0}\ln p=z/(aS_0)$. LRM calcule le delta même d'une digitale. Pour gamma, $p''/p=(\partial\ln p)^2+\partial^2\ln p$ et $\partial_{S_0}[z/(aS_0)]=-1/(a^2S_0^2)-z/(aS_0^2)$. Donc
+
+\[
+\Gamma=D\E\left[H(S_T)\frac{Z^2-1-aZ}{a^2S_0^2}\right].
+\]
+
+La variance LRM peut être élevée, surtout à maturité courte ($a$ petit). Le lissage conditionnel consiste à intégrer analytiquement le dernier incrément avant de différencier : remplace une indicatrice par une probabilité conditionnelle $\Phi(\cdot)$, plus régulière. Pour un contrat avec exercice optimal, distinguer la dérivée de la politique gelée et celle du prix avec nouvelle politique optimisée. La non-différentiabilité de la décision peut nécessiter un traitement spécifique.
+
+Benchmark 200 000 chemins : delta analytique 0.63683065 ; pathwise 0.63765535 (SE 0.001289) ; LRM 0.64081989 (SE 0.003309).
+
+\sub{AAD : mode direct, mode inverse et graphe de calcul}
+
+AD signifie automatic differentiation ; AAD (adjoint algorithmic differentiation) désigne le mode inverse utilisé en finance. Une fonction composée d'opérations élémentaires est dérivée par règle de chaîne, sans pas de différence finie. Pour $y=F(x_1,\dots,x_d)$, mode direct propage une perturbation tangente $\dot v$ de chaque nœud $v$. Si $v=g(u,w)$, alors $\dot v=g_u\dot u+g_w\dot w$. Un sweep donne une dérivée directionnelle. En mode inverse, définir adjoint $\bar v=\partial y/\partial v$. Initialiser $\bar y=1$, autres adjoints zéro, visiter le graphe en ordre inverse et accumuler $\bar u\mathrel{+}=\bar v g_u$, $\bar w\mathrel{+}=\bar v g_w$ (addition car un nœud peut alimenter plusieurs opérations). Un sweep donne toutes les dérivées d'une sortie scalaire, avec coût souvent un petit multiple de l'évaluation mais stockage des valeurs intermédiaires.
+
+Exemple simple, prix d'un forward $F=Se^{(r-q)\tau}$, où $\tau=T-t$ : définir $a=r-q$, $b=a\tau$, $c=e^b$, $F=Sc$. En avant calculer $a,b,c,F$ ; en arrière : $\bar F=1$, $\bar S=c$, $\bar c=S$, $\bar b=c\bar c=F$, $\bar a=\tau\bar b=\tau F$, $\bar\tau=a\bar b=aF$, $\bar r=\bar a=\tau F$, $\bar q=-\bar a=-\tau F$. On retrouve toutes les sensibilités par une seule remontée. Dans un pricer MC, le mode inverse se combine avec pathwise sur chaque trajectoire, mais ne résout pas la dérivation des événements discontinus. Checkpointing stocke certains états et recalcule les autres, compromis mémoire/temps.
+
+\sub{Sensibilités de calibration et différentiation implicite}
+
+Soit $\theta^*(m)$ le paramètre calibré sur cotations $m$, solution intérieure régulière du système $g(\theta,m)=\nabla_\theta L(\theta,m)=0$. Différencier : $g_\theta\,\partial_m\theta^*+g_m=0$. Si $g_\theta$ inversible, résoudre $g_\theta\partial_m\theta^*=-g_m$. Pour un prix exotique $V(\theta^*(m),m)$, règle de chaîne donne
+
+\[
+\frac{\dd V}{\dd m}=V_m+V_\theta\frac{\partial\theta^*}{\partial m}=V_m-V_\theta g_\theta^{-1}g_m.
+\]
+
+Ne pas calculer l'inverse explicitement. Pour sortie scalaire, résoudre le système adjoint $g_\theta^\top\lambda=V_\theta^\top$, puis gradient total $V_m-\lambda^\top g_m$. Avec contraintes actives, changement de régime, paramètres non identifiables ou calibration non convergée, cette formule simple ne s'applique pas telle quelle. En entretien, préciser toujours Greek à modèle gelé, sticky strike, sticky delta ou recalibration complète. Un système AAD doit être validé contre bump-and-revalue avec exactement les mêmes conventions.
+
+
+\subsection{Tolérance, erreur numérique et décision de validation}
+\sub{Exemple de tolérance par champ}
+Pour prix de référence 100, prix B 100.008, $atol=.001$, $rtol=10^{-4}$, seuil $.001+.01=.011$ : l'écart .008 passe. Pour prix de référence .002 et prix B .004, seuil .0010002, écart .002 : échec. La même erreur absolue n'a pas la même importance selon échelle et liquidité. Il faut distinguer l'arrondi contractuel (par exemple tick), la précision du pricer et la matérialité d'un risque. Pour $n=500$ contrats de multiplicateur 100, un écart unitaire .008 peut représenter 400 euros ; le prix unitaire passe mais le risque agrégé peut justifier une revue. Une tolérance n'est pas un droit de dépasser une contrainte économique.
+
+\sub{Monte-Carlo apparié : preuve et dimensionnement}
+Posons $D_i=B_i-A_i$, contributions actualisées sur le même scénario, indépendantes d'un scénario à l'autre. Alors $\bar B-\bar A=n^{-1}\sum_iD_i$, et par indépendance inter-scénarios,
+\[\Var(\bar D)=\frac{\Var(D_i)}{n}=\frac{\sigma_A^2+\sigma_B^2-2\rho\sigma_A\sigma_B}{n}.\]
+Si $\sigma_A=\sigma_B=2$, $n=10000$ et corrélation .99, la variance de différence par scénario vaut $.08$, l'erreur standard .002828. Avec simulations indépendantes, elle vaut $\sqrt{8/10000}=.02828$, dix fois plus grande. Les CRN rendent visibles des écarts de modèle plus petits, sans garantir une corrélation positive pour tous les produits. Si l'on veut une demi-largeur normale $h$ à 95\%, choisir approximativement $n\ge(1.96s_D/h)^2$ sur estimation pilote indépendante de $s_D$. Par exemple $s_D=.10$, $h=.002$, $n\ge9604$. L'IC de la moyenne n'est pas une borne sur les différences scénario par scénario. Valider aussi max, quantiles et Greeks ; contrôler biais de discrétisation séparément.
+
+\sub{Prouver l'ordre du bump central}
+Pour une fonction suffisamment régulière, écrire
+\begin{align*}
+V(x+h)&=V(x)+hV'(x)+\tfrac12h^2V''(x)+\tfrac16h^3V'''(x)+O(h^4),\\
+V(x-h)&=V(x)-hV'(x)+\tfrac12h^2V''(x)-\tfrac16h^3V'''(x)+O(h^4).
+\end{align*}
+En soustrayant puis divisant par $2h$, on obtient $V'(x)+h^2V'''(x)/6+O(h^3)$. En additionnant et retranchant $2V(x)$ puis divisant par $h^2$, on obtient $V''(x)+O(h^2)$ si la fonction admet des dérivées suffisantes. L'erreur de troncature diminue en $h^2$, mais si chaque évaluation contient une erreur de taille $\epsilon$, le quotient de delta peut contenir un terme $O(\epsilon/h)$ et celui de gamma $O(\epsilon/h^2)$. Le bump optimal n'est pas le plus petit possible. Pour $V(S)=S^2$, $\Delta=2S$ et $\Gamma=2$ : la différence centrée est exacte en arithmétique réelle pour tout $h$. Pour un payoff discontinu, les conditions de régularité échouent ; valider avec méthode adaptée, lissage ou benchmark analytique.
+
+\sub{Workflow de validation d'un pricer et de ses Greeks}
+\begin{enumerate}[leftmargin=*,nosep]
+\item Geler modèle et conventions : calendrier, discount, forward, dividendes, surface, unités et paramètres de calibration.
+\item Comparer aux formules fermées quand disponibles et aux limites (maturité, vol, ITM/OTM) ; contrôler parité call-put et convexité en strike dans le périmètre applicable.
+\item Raffiner espace, temps, domaine ou nombre de chemins séparément ; estimer erreur et convergence ; comparer à budget de calcul documenté.
+\item Comparer delta/gamma/vega/rho/theta en mêmes unités, modèle gelé puis recalibré si requis ; balayer les bumps et appliquer CRN pour MC.
+\item Vérifier P\&L de scénarios : prix revalorisé contre approximation Taylor, stress de spot, vol, skew et taux ; expliquer résidu et non-linéarités.
+\item Réconcilier la valorisation intégrée au ledger, les cash flows et l'attribution de risque ; signer uniquement le périmètre réellement testé.
+\end{enumerate}
+
+\Needspace{6\baselineskip}\section{Tests de logiciel et réconciliation}
+Unit test : une fonction isolée (payoff call, cash trade, split, roll, delta). Integration test : événement complet entre composants. Regression test : résultat de référence approuvé ne change pas sans intention. Property-based test : générer cas valides et vérifier propriété plutôt qu'une seule valeur. Exemples : prix call croît avec spot, parité call-put, position nulle P\&L nul, portefeuille autofinancé invariant au trade mid, split invariant, permutation des instruments n'affecte pas NAV, doublement quantité double P\&L pour coûts linéaires, pas de signal futur. Pour erreurs numériques, tests de convergence, comparaison analytique et cas limites. Pour test de calendrier, vérifier DST, jours fériés, expiry simultané et missing quote. Mock du DataProvider rend test indépendant du réseau ; fixture définit données versionnées. Tests d'intégration doivent couvrir SQL/as-of et sérialisation, pas seulement fonctions en mémoire.
+
+Reconciliation : chaque ligne du ledger porte event id unique, timestamp, instrument id, quantity delta, prix, coût, devise, référence. Replay déterministe : même séquence et état initial donne même état final. Idempotence : rejouer un événement déjà appliqué ne modifie pas deux fois cash/positions ; déduplication et transaction atomique (même commit). Atomicité empêche moitié trade appliquée. En cas de fail, rollback ou reprendre à checkpoint avec offset enregistré. Auditer doublons, trous, ordre des événements et total des soldes. Ne pas supprimer un écart sans ticket : qualifier bug, donnée, convention, numérique ou changement approuvé ; test de non-régression après correction.
+
+\subsection{Tests métamorphiques : invariants et cas limites}
+Un test métamorphique vérifie comment un résultat doit changer lorsque l'entrée est transformée. Exemples : multiplier toutes les quantités et le cash initial par $a>0$ doit multiplier le P\&L et la NAV par $a$ dans un modèle linéaire sans coûts fixes ni impact non linéaire. Ajouter une position nulle ne change rien. Permuter l'ordre des actifs doit laisser invariant le résultat agrégé si les clés et règles de sélection sont stables.
+
+Pour les options, un call européen doit être décroissant et convexe en strike à maturité et autres paramètres fixés ; la parité call-put doit tenir sous conventions identiques. Pour un portefeuille delta-hedgé, annuler le mouvement du spot ne signifie pas annuler le theta, le financement ou le vega. Pour un future, ouvrir au mark sans coûts ne change pas la richesse, et la somme des variations réglées doit retrouver la variation du contrat détenu.
+
+Les cas limites comprennent prix manquant, taux négatif admissible, maturité zéro, contrat expiré, option très ITM/OTM, changement de devise, calendrier non ouvré, split, portefeuille vide, doublon d'événement et défaut de source de données. Le test doit vérifier soit un résultat attendu, soit une erreur explicite. Accepter silencieusement une entrée invalide est souvent plus dangereux qu'un échec immédiat.
+
+\subsection{Tests d'intégration : cas de calendrier et de settlement}
+Construire un cas avec une option expirant un jour non ouvré selon le calendrier de l'échange et préciser la règle contractuelle de fixing. Un moteur ne doit pas décider arbitrairement de reporter ou anticiper le fixing ; le produit définit la règle. Vérifier dates de dernière négociation, exercice, livraison et règlement cash. Une stratégie peut rouler avant l'expiration afin d'éviter l'exercice, mais ce roll doit être planifié et testé.
+
+Pour une option cash-settled long de strike 100, multiplicateur 10, quantité 2, fixing 107, le règlement est $2\times10\times7=140$. Si le mark juste avant règlement vaut 140, remplacer mark par une créance ou cash de 140 ne crée pas de P\&L instantané. Le moteur doit supprimer le contrat une seule fois. Si le lendemain un événement de règlement est rejoué, la NAV doit rester identique ; tester cette idempotence avec un identifiant unique.
+
+Pour un call livré physiquement, avec mêmes paramètres, le droit exercé donne 20 unités de sous-jacent contre paiement de 2000. Leur valeur au fixing vaut 2140, gain économique 140 avant coûts. Les positions et cash sont donc très différents du règlement cash même si la valeur instantanée coïncide. Un moteur agrégeant seulement la NAV peut ne pas détecter une erreur de type de règlement.
+
+\Needspace{6\baselineskip}\section{Étude de cas : trois erreurs de migration injectées}
+L’étude de cas simule un book synthétique composé de 5 actions, un call short de multiplicateur 5 et un future de multiplicateur 2. Au départ cash 1000 ; achat actions 500 + 1 frais, vente call prime 20, ouverture future à valeur zéro. Cash 519, mark actions 500, call -20, NAV 999. À $t_1$, action 102, call 5, future 103, dividende 1 par action détenue, achat 1 action à 102 + 1 frais. Au $t_2$, action 105, call cash settlement 25, future passe à 106 puis roll vers contrat 110 avec frais 1. Au $t_3$, action 101 et nouveau future 109. Les sorties de référence sont recalculées par ledger. Injecter trois erreurs séparément : rebalancement retardé d'un jour, dividende omis, gain fictif au roll. Le détecteur repère premier champ divergent. Le cas est intentionnellement minimal : il ne couvre pas marge initiale, FX multicurrency ni assignation américaine. Ces extensions nécessitent tests dédiés.
+
+Pour migration vol target, utiliser la même série synthétique et même règle que vol. 12, exporter forecast/target à chaque date puis ledger ; décaler volontairement signal et vérifier date du premier écart. Pour covered call, figer option chain, strike, expiry, premium, settlement ; comparer avant/après roll les positions et cash (pas uniquement NAV). Pour futures trend, figer identifiants de contrats et roll schedule ; vérifier variation margin par contrat et absence de jump artificiel. La matrice de validation doit inclure date, champ, attendu, obtenu, tolérance, cause et décision. Exemple rapport : roll, $t_2$, cash +8 par rapport à A, cause comparaison 106 à 110 sur deux contrats, corriger référence de settlement du nouveau, ajouter test d'entrée future à valeur zéro, re-run et sign-off indépendant.
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=.82\linewidth,height=6.2cm,grid=major,grid style={gray!15},tick label style={font=\small},label style={font=\small},legend style={font=\scriptsize,draw=none,fill=white},legend pos=north east,xlabel={Étape},ylabel={NAV},xtick={0,1,2,3}]
+\addplot[teal,thick,mark=*] coordinates {(0,999) (1,1014) (2,1037) (3,1011)};
+\addlegendentry{A}
+\addplot[gold,thick,mark=*] coordinates {(0,999) (1,1015) (2,1034) (3,1008)};
+\addlegendentry{late}
+\addplot[purple,thick,mark=*] coordinates {(0,999) (1,1009) (2,1032) (3,1006)};
+\addlegendentry{omit dividend}
+\addplot[navy,thick,mark=*] coordinates {(0,999) (1,1014) (2,1045) (3,1019)};
+\addlegendentry{bad roll}
+\end{axis}
+\end{tikzpicture}
+\par\small Référence et erreurs injectées : timing, dividende, roll.
+\end{center}
+
+\Needspace{6\baselineskip}\section{Industrialisation et gouvernance}
+Une configuration déclarative versionnée décrit univers, lookback, calendrier, seuils, pricing, coût et stratégie, sans hardcoding caché. Chaque run doit enregistrer commit Git, version configuration, hash/snapshot des données, dépendances, seed, timezone, date as-of, paramètres et versions des modèles. Les outputs incluent ledger, positions, diagnostics et statistiques, pas seulement graphique de NAV. En pipeline, ingestion brute immutable, validation schéma et qualité, transformation point-in-time, calcul incrémental, réconciliation et publication atomique. Une correction tardive doit déclencher recalcul des partitions affectées, avec lineage, plutôt qu'écraser silencieusement les résultats historiques.
+
+CI/CD (continuous integration/deployment) : tests automatiques sur chaque changement, build reproductible, artefacts signés/versionnés selon organisation, environnement staging, approbation, rollout progressif et rollback. Logs structurés et métriques : durée, mémoire, nombre de lignes, stale quotes, résidu NAV, erreur de pricer, différences baseline, statut de job. Retry seulement erreurs transitoires avec backoff et jitter, jamais boucle infinie sur donnée invalide ; idempotence indispensable. Secrets hors code et logs, contrôle d'accès et least privilege. Un rapport de validation comprend périmètre, données, résultats, écarts, limites, critères d'acceptation, décisions et responsabilités. Le laboratoire ne remplace pas un sign-off institutionnel.
+
+\subsection{Production, audit et stratégie de déploiement}
+Le double run consiste à exécuter A et B sur les mêmes journées de production, sans que B ne contrôle encore les décisions officielles. Chaque run produit un rapport de réconciliation par instrument, stratégie et facteur de risque. Les écarts sont classés : données, spécification, erreur numérique, erreur de logique, changement approuvé. Chaque exception possède propriétaire, preuve, statut et seuil. Un changement voulu n'est pas une régression s'il est approuvé et documenté.
+
+La bascule exige une stratégie de rollback, une sauvegarde de l'état initial et la capacité de rejouer les événements manqués. L'idempotence signifie qu'un événement identifié de manière unique, traité une seconde fois, ne modifie pas deux fois le bilan. Si un règlement de dividende est rejoué après incident, le cash ne doit pas être crédité deux fois. L'ordre des événements et leur identifiant sont donc des éléments fonctionnels, pas seulement techniques.
+
+Une validation finale doit être signée sur un périmètre explicite : produits couverts, périodes, cas limites, métriques, seuils et écarts résiduels. La couverture de code ne prouve pas la couverture des risques économiques. Une migration ne valide pas automatiquement le modèle original : A et B peuvent partager une erreur commune, ce qui justifie des benchmarks indépendants et des cas calculés manuellement.
+
+\subsection{Contrat de production : reproductibilité, replay et réconciliation}
+Un run peut être identifié par une empreinte de $(\text{code},\text{config},\text{data},\text{calendar},\text{as-of},\text{seed},\text{environment})$. Une empreinte identique n'est pas à elle seule une preuve d'exactitude ; elle permet de retrouver précisément l'expérience. Un événement porte une clé stable, par exemple source, instrument, timestamp, séquence et identifiant contractuel. Si une correction représente un nouvel événement économique ou une révision, on crée une nouvelle version ; on ne la déduplique pas comme un simple replay.
+
+\sub{Idempotence et atomicité : raisonnement par état}
+Soit $X$ l'état, $H$ l'ensemble d'identifiants déjà traités, et $e$ d'identifiant $id$. Définir la transition $G((X,H),e)=(X,H)$ si $id\in H$, sinon $(g(X,e),H\cup\{id\})$. En traitant deux fois le même événement, après la première transition $id\in H$, donc $G(G((X,H),e),e)=G((X,H),e)$. L'état et le registre doivent être commis atomiquement ; sinon une panne entre le crédit de cash et l'enregistrement de l'identifiant provoque un double crédit au retry. Une requête externe n'est pas rendue atomique par une transaction de base locale. Utiliser une outbox persistée et des identifiants de demande idempotents lorsque les systèmes le permettent.
+
+\sub{Workflow de déploiement et surveillance}
+\begin{enumerate}[leftmargin=*,nosep]
+\item Geler le contrat et les versions ; exécuter tests unitaires, propriétés, intégration et non-régression ; générer rapport et empreintes des données.
+\item En staging, rejouer un historique complet et un golden dataset indépendant. Tester reprises après panne, ordres dupliqués, cours manquants, échéances et corporate actions.
+\item En shadow, produire A et B sur mêmes journées ; mesurer couverture des lignes, premiers écarts, P\&L, risques, temps et mémoire ; chaque exception a un propriétaire et une preuve.
+\item Bascule contrôlée après approbation sur périmètre explicite ; préparer checkpoint et rollback ; comparer résultats post-bascule avant extension du périmètre.
+\item Surveiller quotidiennement résidu de NAV, données stale, contrats non réglés, événements dupliqués, dérive de résultats et erreurs de calcul ; les seuils sont justifiés et versionnés.
+\end{enumerate}
+\key{Le bon résultat de migration n'est pas seulement une courbe de performance superposable : c'est un ensemble de preuves traçables reliant chaque décision, position, flux, mark et risque à la spécification économique.}
+
+\Needspace{6\baselineskip}\section{Réconciliation intégrale du ledger multi-actifs}
+Reprenons le laboratoire précédent et calculons toutes les valeurs intermédiaires à la main. Le capital initial vaut 1000 EUR. Les cinq actions et le short call sont comptabilisés au mark ; le future est réglé quotidiennement et ne contribue donc pas une seconde fois à la NAV. Son multiplicateur vaut 2, celui du call vaut 5. À l'ouverture : cash $1000-5(100)-1+5(4)=519$ ; actions $500$, call $-20$ ; NAV $999$. Le coût est exactement 1. Le future est ouvert à 100, sans flux autre que marge initiale (omise dans ce laboratoire).
+\begin{align*}
+B_1&=519+2(103-100)+5(1)-102-1=427,\\
+V_1&=427+6(102)-5(5)=1014,\\
+B_2&=427-5(105-100)+2(106-103)-1=407,\\
+V_2&=407+6(105)=1037,\\
+B_3&=407+2(109-110)=405,\\
+V_3&=405+6(101)=1011.
+\end{align*}
+À $t_1$, le dividende est versé sur cinq actions détenues avant le trade, puis achat d'une sixième action. À $t_2$, le call est réglé à 25 ; ancien future clôturé à 106 puis nouveau ouvert à 110. Le passage 106 vers 110 n'est pas un gain de 4 par unité : il concerne deux contrats distincts. Frais de roll 1. À $t_3$, seul le nouveau future réalise une perte de 2. Décomposer la variation de NAV par facteur :
+\begin{center}\begin{tabular}{lrrrrrr}\toprule
+Step & Equity & Dividend & Option & Futures & Fees & $\Delta V$\\\midrule
+$t_1$ & 10 & 5 & -5 & 6 & -1 &15\\
+$t_2$ &18 &0 &0 &6 &-1 &23\\
+$t_3$ &-24 &0 &0 &-2 &0 &-26\\\bottomrule\end{tabular}\end{center}
+Le short call mark à $t_1$ vaut -25 et sa valeur avant règlement à $t_2$ vaut aussi -25 : P\&L option de $t_1$ à $t_2$ nul malgré décaissement 25. Ce contrôle est essentiel : comptabiliser à la fois le changement de valeur et le cash settlement sans retirer le contrat créerait un double compte. Pour un book avec marges, distinguer cash disponible, collatéral posté et rémunération ; transférer cash vers compte de marge ne constitue pas en soi une perte. Pour un contrat en devise étrangère, comptabiliser en devise locale puis traduire chaque solde en reporting currency à FX mark cohérent. Exemple : action USD 100, EUR par USD .90, valeur EUR 90. Si prix monte à 110 et FX baisse à .85, nouvelle valeur 93.5, P\&L 3.5. Décomposition exacte $f_0\Delta S+S_0\Delta f+\Delta S\Delta f=9-5-.5=3.5$ EUR. Le terme croisé disparaît seulement dans approximation premier ordre.
+\Needspace{6\baselineskip}\section{Migration de trois stratégies : moteur vectorisé versus boucle}
+Pour valider la migration d'un moteur historique, il faut une implémentation de référence indépendante. La comparaison repose sur une boucle chronologique et une formule vectorisée pour trois stratégies minimales. Elles partagent des données fixées et des conventions simplifiées ; elles ne constituent pas une validation complète d'un moteur institutionnel. La première stratégie a $w_t$ cible calculée en fin de date $t$, et rendement $r_t$ déjà observé à cette date. Avec cash non rémunéré, pas de coûts et réallocation exactement à la clôture, le facteur de croissance est $1+w_{t-1}r_t$. Si $w_{-1}=0$, la NAV vectorisée vaut $100\prod_{i=0}^t(1+w_{i-1}r_i)$. La boucle applique le rendement puis met à jour le poids ; ces deux implémentations doivent coïncider par induction.
+\begin{center}\begin{tabular}{rrrrr}\toprule
+$t$ & $r_t$ & $w_t$ & $w_{t-1}$ & NAV\\\midrule
+0 &1\%&.6&0&100\\
+1 &-2\%&.8&.6&98.8\\
+2 &4\%&.4&.8&101.9616\\
+3 &-1\%&.5&.4&101.55375\\
+4 &1.5\%&.5&.5&102.31541\\\bottomrule\end{tabular}\end{center}
+Un retard de poids supplémentaire produit une NAV de 100 plutôt que 98.8 à la date 1. Le test doit localiser cette date et vérifier le champ held weight avant d'inspecter performance. Le covered call utilise une action et un short call cash-settled avec règlement/roll au troisième fixing : cash initial égal à prime ; à chaque dividende augmenter cash ; au roll acheter l'ancien call à son mark (payoff si expiry) et vendre le nouveau. Formule vectorisée : cash $=C_0+\sum d_i+\sum_{\mathrm{roll}}(C_i^{new}-C_i^{old})$, NAV $=S_t+B_t-C_t^{held}$. La boucle donne mêmes résultats. Enfin un future est réglé par différence des marques du contrat détenu sur chaque intervalle ; un roll ne crée pas de P\&L fictif. La référence utilise ancien contrat jusqu'à l'intervalle finissant à la date de roll et le nouveau ensuite. Voici les premiers écarts observés dans les cas synthétiques avec les erreurs volontairement injectées :
+\begin{center}\begin{tabularx}{\linewidth}{lrrrY}\toprule
+Strategy & Date & Ref. & Bad & Cause\\\midrule
+Vol target &1&98.8&100& Extra lag\\
+Covered call &1&102&101& Dividend omitted\\
+Futures &2&112&120& Cross-contract jump\\\bottomrule\end{tabularx}\end{center}
+En production, exporter les résultats intermédiaires pour un univers, comparer instrument/date/event id, quantité, flux, mark, cash et NAV, puis classer écarts. Une comparaison champ par champ peut trouver une erreur même si la NAV s'annule avec une autre erreur. Une convention possible utilise explicitement $|x-y|\le atol+rtol|x|$ avec $x$ référence ; une autre convention utilise un maximum symétrique des tolérances. Choisir une convention et la documenter avant migration. Les corrections consistent à revenir à la convention de référence, puis rejouer les cas et ajouter tests de non-régression. Un résultat statistique positif ne dispense pas de contrôler les flux exacts.
+
+
+\Needspace{6\baselineskip}\section{Conception d'un moteur unifié : contrats, événements et invariants}
+Le problème de migration d'un backtester ne consiste pas seulement à convertir les fonctions d'un langage ou d'un framework. Il faut d'abord formaliser le sens des données et des flux. Une architecture unifiée sépare les contrats (ce qui est détenu), les données (ce qui est observable), la stratégie (ce que l'on souhaite détenir), l'exécution (ce qui a effectivement été traité), le ledger (ce qui est comptabilisé) et la valorisation (ce que les positions valent). Cette séparation permet d'utiliser la même boucle pour une action et un future sans imposer leur même sémantique de cash.
+
+Une position doit être identifiée par un identifiant stable du contrat, sa quantité signée, son multiplicateur et sa devise. Une transaction possède un identifiant unique, le timestamp d'ordre, le timestamp d'exécution, le prix exécuté et les frais. Le snapshot de marché contient les marques et les références de courbes, avec date de disponibilité. Un événement de cycle de vie peut créer un flux ou transformer la quantité : dividende, coupon, split, exercice, expiration, variation margin. Un événement ne doit pas être rejoué deux fois sans mécanisme d'idempotence.
+
+Exemple : un indice long action et short call roule chaque fin de mois. Le contrat de stratégie produit une cible de quantité pour deux instruments, pas un rendement déjà agrégé. L'exécution calcule l'écart entre position avant trade et cible et génère des transactions. Le ledger règle séparément le rachat de l'ancien call, la prime du nouveau et les frais. Le valorisateur utilise le nouvel identifiant seulement après l'exécution. La NAV est mesurée avant et après le trade. À prix de transaction égaux aux marques, la différence de NAV est uniquement le coût de transaction.
+
+\[
+\begin{aligned}\Delta Q_i&=Q_i^{\mathrm{target}}-Q_i^-,\\ B^+&=B^- -\sum_i m_i\Delta Q_i p_i^{\mathrm{exec}}-c,\\ V^+-V^-&=\sum_i m_i\Delta Q_i(p_i^{\mathrm{mark}}-p_i^{\mathrm{exec}})-c.\end{aligned}
+\]
+Ici $Q_i$ désigne le nombre d'unités signées de l'instrument $i$, $m_i$ le multiplicateur, $p_i^{\rm exec}$ le prix d'exécution, $p_i^{\rm mark}$ le prix de valorisation, $B$ le cash et $c$ le coût total. La formule suppose même devise et instrument dont la valeur est réglée au prix payé ; un future nécessite son adaptateur de marge, pas une déduction du prix notionnel. Si une différence de NAV apparaît hors coûts et spread, chercher d'abord une mauvaise quantité, une prime non enregistrée, un mauvais multiplicateur ou un ordre des événements incorrect.
+
+La validation doit établir une matrice de couverture. Pour chaque famille d'actifs, choisir au moins un scénario normal, un scénario de cycle de vie, un scénario de cotation manquante, un scénario de changement de devise et un scénario de coût non nul. Pour chaque scénario, comparer le flux individuel, l'état du ledger et la NAV. Exiger une explication pour les écarts attendus entre l'ancien moteur et le nouveau (correction d'un défaut connu par exemple). On ne doit pas corriger le nouveau moteur simplement parce qu'il diffère d'un moteur historiquement erroné.
+
+\Needspace{6\baselineskip}\section{Étude de cas : reconstituer les écarts de migration avec des événements ordonnés}
+Supposons un portefeuille à 1000 EUR, initialement entièrement en cash. Il achète dix actions à 50 EUR chacune, avec frais de 2 EUR. À l'instant de l'achat la marque est 50 : cash 498, valeur des actions 500, NAV 998. Le lendemain l'action cote 52 et verse un dividende de 1 par action. Supposons que 52 est une marque ex-dividende. Cash 508, valeur des actions 520, NAV 1028. Le troisième jour l'action subit un split deux-pour-un, marque post-split 26. Les quantités deviennent 20 et la valeur reste 520. Le cash et la NAV ne bougent pas à cet événement.
+
+À la fin de la troisième journée le portefeuille vend 5 actions au prix de 27 (marque 27) avec 1 EUR de frais. Avant la vente, les 20 actions valent 540, NAV 1048. Après la vente, quantité 15, cash $508+135-1=642$, valeur des actions 405, NAV 1047. Cette séquence fournit un cas de test de comptabilité entièrement calculable à la main. Le split ne génère ni performance ni frais ; les 20 EUR d'appréciation entre 26 et 27 sont générés avant la vente, non après.
+
+\[
+\begin{array}{c|r|r|r} \text{Event}&Q&B&V\\\hline 0&0&1000&1000\\ 1&10&498&998\\ 2&10&508&1028\\ 3&20&508&1028\\ 4&20&508&1048\\ 5&15&642&1047\end{array}
+\]
+Imaginez que le moteur B conserve la quantité 10 après le split tout en utilisant la marque 26. Sa NAV devient 768 au lieu de 1028. L'écart de -260 apparaît immédiatement à l'événement 3. Un moteur C omet le dividende : sa NAV diffère dès l'événement 2 de -10. Un moteur D utilise à tort une série de prix ajustés des dividendes et ajoute aussi le flux cash : il peut comptabiliser le même dividende deux fois. Il est donc indispensable de distinguer les séries destinées à estimer un signal des marques destinées à la comptabilité.
+
+Le contrôle de migration doit être effectué avant et après chaque transition, et pas seulement en fin de journée. Un split et un dividende peuvent se produire le même jour : l'ordre des événements et la convention de montant par action déterminent le flux. Si l'on utilise des timestamps de fin de journée seulement, il faut conserver un numéro de séquence déterministe. Une fois la cause localisée, ajouter un test de non-régression sur le plus petit cas qui reproduit l'écart, ainsi qu'un test sur la séquence complète pour vérifier qu'aucune autre anomalie ne résulte de la correction.
+
+\Needspace{6\baselineskip}\section{Questions d’entretien et exercices corrigés}
+\qa{1. Un backtest valide-t-il l'alpha ?}{Non, il simule un historique selon hypothèses. Tester OOS, coûts, stabilité et sélection.}
+\qa{2. Quelle différence event time et availability time ?}{Date du fait économique vs date à laquelle il est connu. Une donnée peut être révisée ou publiée tard.}
+\qa{3. Pourquoi univers point-in-time ?}{Pour inclure titres réellement éligibles, y compris delistings ; éviter survivorship.}
+\qa{4. Comment tester look-ahead automatiquement ?}{Modifier futur uniquement et vérifier états antérieurs identiques. Tester aussi disponibilité de chaque feature/label.}
+\qa{5. Signal de clôture et rendement même jour ?}{Impossible sans signal préalable. Appliquer au prochain intervalle tradable.}
+\qa{6. Vectorized vs event-driven ?}{Matrices rapides pour règles simples ; événements gèrent état, fills, cash et expiries. Approche hybride possible.}
+\qa{7. Ordre vs fill ?}{Ordre intention, fill exécution. Ledger ne comptabilise que quantités réellement exécutées.}
+\qa{8. Pourquoi vente option ne crée pas NAV ?}{Cash prime et dette de marché se compensent au mid avant frais.}
+\qa{9. Comment traiter dividende sur adjusted price ?}{Si TR inclut dividende, ne pas ajouter cash séparé ; sinon prix brut et flux.}
+\qa{10. Qu'est-ce qu'un invariant de ledger ?}{NAV = cash + marks positions, variation NAV égale marché + flux + funding - coûts + flux externes.}
+\qa{11. Future mark-to-market ?}{Variation margin change cash ; valeur future après settlement zéro dans convention du lab.}
+\qa{12. Comment gérer roll ?}{Fermer ancien, ouvrir nouveau, P\&L sur prix du même contrat, coûts explicites.}
+\qa{13. Cash settlement vs physique d'un call ?}{Cash ajoute payoff ; physique échange strike contre actions. Ne pas cumuler les deux.}
+\qa{14. Pourquoi dirty price en NAV obligation ?}{Il inclut accrued réellement dû ; clean seul omet intérêt couru.}
+\qa{15. Quel effet d'un spread bid/ask ?}{Trade à ask pour achat ou bid pour vente diminue NAV par rapport au mid.}
+\qa{16. Un Sharpe élevé suffit-il ?}{Non, tester queues, coûts, drawdowns, sélection, lissage et liquidité.}
+\qa{17. Pourquoi PSR/DSR ?}{Quantifier incertitude et pénaliser sélection parmi essais, sous hypothèses.}
+\qa{18. Qu'est-ce qu'une ablation ?}{Retirer un composant du signal et comparer mêmes données/exécution pour mesurer contribution.}
+\qa{19. Comment commencer une migration ?}{Inventaire des conventions, baseline reproductible, golden data, tests de couche et périmètre signé.}
+\qa{20. NAV final identique valide migration ?}{Non, erreurs compensées possibles. Réconcilier états intermédiaires.}
+\qa{21. Comment localiser un écart ?}{Premier timestamp/champ divergent, vérifier entrées, isoler couche et reproduire cas minimal.}
+\qa{22. Pourquoi tolérance absolue et relative ?}{Erreur relative mal définie près de zéro ; absolue seule trop stricte pour grandes valeurs.}
+\qa{23. Comparer pricers MC ?}{Chocs communs, différences appariées, IC, tolérance économique, biais de discrétisation distinct.}
+\qa{24. Qu'est-ce que shadow mode ?}{Nouveau moteur tourne sur mêmes inputs mais sans impact opérationnel avant validation.}
+\qa{25. Unit vs integration vs regression ?}{Composant isolé, interactions, préservation des résultats de référence.}
+\qa{26. Exercice : achat 10 à 100.2, mid 100, frais 1.}{NAV trade $10(100-100.2)-1=-3$. Cash baisse 1003, positions augmentent 1000.}
+\qa{27. Exercice : futures 3 contrats mult 5, prix 80 vers 78.}{Variation margin $3\times5\times(-2)=-30$. La marge initiale ne constitue pas cette perte.}
+\qa{28. Exercice : tolérance $atol=.01,rtol=10^{-4}$, ref=1000, new=1000.08.}{Seuil .11, écart .08, passe. Près de zéro ref=.001, new=.02, écart .019 > seuil .0100001, échoue.}
+\qa{29. Exercice : 250 simulations de différences sd .5, moyenne .03.}{SE .03162, IC approximatif $[-.032,.092]$. Pour bande ±.05, équivalence non établie.}
+\qa{30. Comment gérer correction data tardive ?}{Versionner raw, identifier partitions affectées via lineage, recomputer, réconcilier, publier version atomique.}
+\qa{31. Pourquoi idempotence ?}{Retry ou replay ne doit pas compter un fill/coupon deux fois. Dédupliquer event id et commit atomique.}
+\qa{32. Que contient sign-off ?}{Critères ex ante, résultats, exceptions expliquées, changements intentionnels, limites, décision des responsables et rollback.}
+
+\subsection{Questions complémentaires de raisonnement}
+\qa{1. Pourquoi conserver les versions des données ?}{Pour reconstruire exactement ce qui était observable à chaque décision.}
+\qa{2. Différence entre ordre et fill ?}{L'ordre est une intention, le fill une exécution confirmée qui modifie les positions et le cash.}
+\qa{3. Que devient la NAV au split ?}{À prix ajusté mécaniquement et quantité inversement ajustée, richesse inchangée.}
+\qa{4. Pourquoi un dividende peut-il nécessiter une créance ?}{L'éligibilité et le paiement ne coïncident pas ; enregistrer la créance évite un trou artificiel de NAV.}
+\qa{5. Pourquoi une NAV finale identique est insuffisante ?}{Des erreurs opposées peuvent s'annuler ; comparer états, événements et flux intermédiaires.}
+\qa{6. Pourquoi des nombres aléatoires communs ?}{Une covariance positive entre estimateurs diminue la variance de la différence.}
+\qa{7. Non-rejet d'égalité prouve-t-il équivalence ?}{Non, il faut vérifier une marge d'équivalence définie à l'avance.}
+\qa{8. Que teste une modification du futur ?}{La causalité : les résultats jusqu'à la date de modification doivent rester identiques.}
+\qa{9. Pourquoi deux moteurs peuvent-ils avoir la même erreur ?}{Ils peuvent partager une spécification erronée ; utiliser des benchmarks indépendants et des cas manuels.}
+\qa{10. Que veut dire idempotence d'un événement ?}{Le retraitement d'un identifiant déjà comptabilisé ne produit pas un second flux.}
+\section{Atelier approfondi : de la recherche au moteur QIS unifié}
+\subsection{Formaliser le problème avant de coder}
+L'objectif d'un backtester n'est pas de maximiser le Sharpe historique : c'est de mesurer fidèlement les conséquences d'une règle de décision sous des hypothèses explicites. L'optimiseur de recherche et le simulateur sont deux composants distincts. Soit $\theta$ le vecteur des paramètres de stratégie, $\mathcal D_t$ les informations admissibles, et $x_t$ l'état avant décision. On écrit
+\[u_t=\pi_\theta(x_t,\mathcal D_t),\qquad x_{t+1}=G(x_t,u_t,e_{t+1}).\]
+La politique $\pi$ produit une intention ; $G$ applique les événements effectivement survenus. L'objectif de recherche peut être, par exemple,
+\[\max_{\theta\in\Theta}\;\widehat{\E}[r^{net}(\theta)]-\frac{\lambda}{2}\widehat{\Var}(r^{net}(\theta)),\]
+sous contraintes de levier, turnover et liquidité. On maximise le rendement net estimé en pénalisant la variance ; $\lambda$ traduit l'aversion au risque. Les contraintes éliminent les stratégies impossibles à exécuter. Cette fonction est évaluée sur les fenêtres de recherche, jamais optimisée sur le test final. Le simulateur lui-même n'a pas besoin d'une fonction objectif : il applique la règle choisie.
+
+\step{Workflow commun à toutes les stratégies}
+\begin{enumerate}[leftmargin=*]
+\item Hypothèse économique, exposition recherchée et benchmark.
+\item Données point-in-time, univers, calendrier et conventions de prix.
+\item Signal calculé sur information disponible, puis cible sous contraintes.
+\item Conversion cible en quantités, génération des ordres et simulation des fills.
+\item Traitement des flux contractuels, valorisation, financement et réconciliation du ledger.
+\item Attribution du P\&L et des risques, comparaison hors échantillon et stress.
+\item Validation indépendante, documentation des exceptions, déploiement et surveillance.
+\end{enumerate}
+\subsection{Volatility targeting : construction et preuve}
+Objectif : stabiliser le risque anticipé, non garantir un rendement. Pour un actif de volatilité estimée $\hat\sigma_t>0$, une exposition $w\ge0$ donne une volatilité conditionnelle approximative $w\hat\sigma_t$. On cherche à minimiser l'écart quadratique à une cible $\sigma^*$ sous contrainte de levier :
+\[\min_{0\le w\le L}(w\hat\sigma_t-\sigma^*)^2.\]
+La dérivée vaut $2\hat\sigma_t(w\hat\sigma_t-\sigma^*)$ et la dérivée seconde est positive. Le minimum sans contrainte vaut $\sigma^*/\hat\sigma_t$ ; la convexité implique que le minimum contraint est sa projection sur $[0,L]$. Ainsi $w_t=\min(L,\sigma^*/\hat\sigma_t)$. Avec une cible 10\%, volatilité 20\%, exposition 50\%. Si la vol tombe à 5\%, le poids non contraint est 200\%, plafonné par exemple à 150\%.
+
+\textbf{Workflow.} Collecter rendements disponibles ; estimer la vol (rolling ou EWMA) ; appliquer un plancher de vol et plafond de levier ; calculer le poids cible ; exécuter au prochain instant admissible ; enregistrer financement et coûts ; comparer volatilité réalisée, drawdown et turnover à une exposition fixe. Avantages : règle transparente, maîtrise du risque prévisionnel. Limites : retard d'estimation, ventes après chocs, financement et risque de gap. Pour une stratégie réellement exécutée au prochain open, utiliser les rendements correspondant aux prix d'exécution, pas un simple décalage close-to-close sans justification.
+
+\subsection{Covered call : construction, exposition et roll}
+Objectif : monétiser une partie de la hausse future en échange d'une prime, tout en conservant une exposition actions. Pour une action et un call vendu, à échéance la valeur hors cash de prime est
+\[S_T-(S_T-K)^+=\min(S_T,K)=K-(K-S_T)^+.\]
+La dernière égalité montre l'équivalence terminale avec un cash de $K$ et un put short. Avant échéance, par parité européenne avec dividendes continus, $S e^{-q\tau}-C=Ke^{-r\tau}-P$. Une action spot entière diffère du prepaid forward de la valeur des dividendes modélisés. Le covered call est généralement long delta, short gamma et short vega ; le theta dépend du book complet et des conventions.
+
+\textbf{Workflow.} Fixer univers, fréquence de roll, maturité et règle de strike (moneyness ou delta) ; charger chaîne point-in-time ; filtrer cotations et liquidité ; dimensionner le call par quantité et multiplicateur ; acheter l'action et vendre le call aux prix exécutables ; valoriser et comptabiliser dividendes ; racheter ou régler le call à échéance ; ouvrir le nouveau contrat ; mesurer P\&L, delta, gamma, vega et coûts. Le strike peut être choisi par une règle déterministe : minimiser $|\Delta(K)-\Delta^*|$ sur strikes éligibles, avec tie-break explicite. Ce n'est pas une optimisation de rendement futur. Avantage : prime et exposition lisible. Limites : hausse plafonnée, baisse largement conservée, risque de gap et coût de roll.
+
+\subsection{Trend following sur futures : signal et comptabilité}
+Objectif : capturer une persistance directionnelle, avec risque dimensionné. Exemple de signal $z_t=\operatorname{sign}(P_t^{adj}/P_{t-L}^{adj}-1)$, série ajustée construite sans information future. Pour un budget de risque monétaire $R$, une quantité indicative est
+\[n_t=\operatorname{round}\left(\frac{z_t R}{m F_t\hat\sigma_t}\right).\]
+En effet, l'écart-type approximatif du P\&L annuel du future est $|n|mF\hat\sigma$. Le dimensionnement vise cette cible sous contraintes de marge, levier et liquidité ; l'arrondi et les plafonds créent un écart résiduel. Cette formule suppose un prix positif et une volatilité relative pertinente ; pour contrats pouvant avoir des prix négatifs, préférer une estimation en variation monétaire par contrat.
+
+\textbf{Workflow.} Définir contrats éligibles et roll schedule ; construire série de signal avec données disponibles ; calculer direction et risque ; convertir en nombre de contrats ; vérifier marge et liquidité ; exécuter ; transférer variation margin au cash ; fermer ancien contrat puis ouvrir le nouveau ; réconcilier P\&L par identifiant de contrat. Avantages : exposition long/short, diversification possible. Limites : whipsaw, gaps, coût de roll, marge et risque de modèle de série continue. Le carry économique n'est pas un gain instantané égal au spread entre deux contrats.
+
+\subsection{Long straddle delta-hedgé : exemple de stratégie optionnelle}
+Objectif : isoler autant que possible une exposition à la convexité et à la volatilité, sans conserver volontairement le delta directionnel. Acheter call et put de même strike et échéance. Le payoff terminal est $|S_T-K|$. Sous Black--Scholes à vol constante, sans dividendes ni taux pour simplifier, l'EDP donne $\Theta+\frac12\sigma_{imp}^2S^2\Gamma=0$. Sur un court intervalle, après neutralisation du delta,
+\[\Delta\Pi\approx\tfrac12\Gamma[(\Delta S)^2-\sigma_{imp}^2 S^2\Delta t].\]
+On obtient cette expression en développant le prix au second ordre en spot et au premier ordre en temps, puis en retirant $\Delta\,\Delta S$ avec le hedge. Si la vol implicite change, ajouter notamment $\mathrm{Vega}\,\Delta\sigma$ et les termes croisés pertinents. Le gamma est positif pour le straddle long, mais le gain n'est pas garanti : coûts, theta, sauts et couverture discrète importent.
+
+\textbf{Workflow.} Sélectionner strike ATM-forward et maturité ; vérifier chaîne et surface ; acheter les deux jambes ; calculer delta total avec multiplicateurs ; exécuter le hedge opposé ; recalculer Greeks à chaque date ; rebalancer selon calendrier ou seuil de delta ; traiter expiry/roll ; attribuer le P\&L à gamma, theta, vega, coûts et résidu. Comparer hedge quotidien, hebdomadaire et par seuil sur mêmes données. Le seuil peut minimiser un compromis entre variance du delta résiduel et coût de turnover, sur validation uniquement. Un gamma hedge n'est pas souhaitable si la convexité est précisément le risque recherché.
+
+\subsection{Démonstration : poids dérivants et turnover réel}
+Un poids cible n'est pas nécessairement le poids détenu juste avant le prochain trade. En absence de flux, avec cash de rendement $r_f$, le portefeuille à deux actifs (actif risqué et cash) satisfait
+\[V^-_{t+1}=V_t[1+w_t r_{t+1}+(1-w_t)r_f],\quad
+w^-_{t+1}=\frac{w_t(1+r_{t+1})}{1+w_t r_{t+1}+(1-w_t)r_f}.\]
+La deuxième relation résulte de la division de la valeur risquée après mouvement par la richesse totale. Si $w_t=0.5$, rendement 20\%, cash 0\%, NAV initiale 100, on obtient NAV 110 et poids dérivé $60/110=54.55\%$. Revenir à 50\% exige une vente de 5, même si les deux poids cibles sont identiques. Calculer le turnover par différence des seules cibles donnerait zéro, donc sous-estimerait les frais. En présence de coûts dépendant de la NAV post-trade, résoudre la cible et les coûts conjointement ou documenter l'approximation retenue.
+
+\subsection{Optimisation de l'exécution : objectif et contraintes}
+Pour une cible de quantité $Q$, répartir l'ordre sur $H$ périodes avec quantités $u_j\ge0$. Une formulation pédagogique est
+\[\min_{u}\sum_{j=1}^H \eta_j u_j^2+\lambda\sum_{j=1}^H\sigma_j^2 X_j^2,\quad X_j=Q-\sum_{k=1}^j u_k,\]
+\[\sum_j u_j=Q,\qquad 0\le u_j\le \rho ADV_j.\]
+On minimise impact temporaire et risque de conserver une quantité non exécutée, tout en terminant l'ordre et respectant les limites de participation. Les unités des coefficients doivent rendre les deux termes comparables. Si $\lambda=0$ et $\eta_j=\eta>0$ constants sans contraintes actives, Cauchy--Schwarz donne $\sum u_j^2\ge Q^2/H$, égalité pour $u_j=Q/H$. Si le risque d'attente augmente, on tend à accélérer l'exécution. Avantage : compromis explicite ; limite : paramètres et volumes incertains, impact permanent ignoré. Une contrainte de volume trop restrictive peut rendre le problème infaisable : ne pas masquer ce cas par des fills fictifs.
+
+\subsection{Laboratoire chiffré : vol target, covered call, futures et straddle}
+\sub{Vol target : forecast, poids dérivant et coûts}
+NAV initiale 100, poids hérité .5, cash non rémunéré, cible annuelle 10\%, cap 1.5. Le rendement de l'actif du jour vaut +4\% : la poche risquée passe de 50 à 52, cash reste 50, NAV pré-trade 102, poids dérivant $52/102=.5098$. Une vol prévue de 12.5\% donne une cible .8. Sans frais, achat de $102(.8)-52=29.6$. Avec frais proportionnels $c=.001$ et cible définie sur NAV post-trade $V^+$, l'équation est $V^+=102-.001(.8V^+-52)$, puisque la transaction est un achat. Donc $V^+=102.052/1.0008\approx101.9704$, achat $29.5763$, frais $.02958$. Le poids post-trade vaut .8 exactement avant arrondis. Le modèle naïf qui calcule frais sur changement de cibles .3 sans poids dérivant serait incohérent. Comparer exposition prévue, exposition effectivement détenue, coût et risque réalisé. Avantages : risque cible interprétable ; limites : turnover, estimation retardée et levier en régime calme.
+
+\sub{Covered call : résultat et roll, pas seulement prime encaissée}
+À $t_0$, achat d'une action à 100, vente d'un call strike 105 pour 3. Capital initial 100, cash 3, mark option -3, NAV 100. À $t_1$, spot 108, ancien call à expiry, payoff 3. Après paiement, cash 0, action 108, NAV 108. Vendre un nouveau call de strike 110 pour 4 au mid : cash 4, passif option -4, NAV toujours 108. Le P\&L de la première période est $+8$ sur action et $0$ sur option (prime 3 moins payoff 3), hors frais et dividendes. Si spot avait fini à 120, payoff 15 et P\&L option -12 ; portefeuille +8 au lieu de +20 en buy-and-hold. Si spot 90, option expire sans valeur, portefeuille -7 contre -10 pour action seule. Le call réduit une partie des pertes mais ne protège pas contre un crash. À chaque roll, tester ancien et nouveau identifiants, mark, règlement, prime et multiplicateur ; à prix mid le changement de contrat ne crée pas de P\&L.
+
+\sub{Trend futures : exposition, marge, roll}
+Budget de risque annuel 2000 euros, prix future 100, multiplicateur 50, vol relative 20\%, signal long. Risque estimé d'un contrat $50\times100\times.2=1000$, cible 2 contrats. Notionnel 10000, mais coût initial du future nul au prix de marché (hors frais et collatéral). Si settlement passe de 100 à 103, cash gagne $2\times50\times3=300$. Roll : ancien fermé à 103, nouveau ouvert à 108, frais 10. Pas de gain fictif $2\times50\times5=500$. Si nouveau passe à 106, perte 200, gain net total 90. Si volatilité estimée passe à 40\%, le nombre de contrats cible diminue ; calculer le risque avec nouveau prix/multiplicateur et vérifier marge. Comparer prix bruts par contrat et série continue de signal, jamais les confondre.
+
+\sub{Straddle delta-hedgé : gamma, theta, vega et rebalancement}
+Considérons un straddle long de delta initial .10, gamma .04 par unité de spot, vega 20 par unité de vol absolue et spot 100. Hedge initial short .10 action par unité du straddle. Sous hypothèses locales, taux/dividendes nuls et vol implicite 20\%, $\Theta=-\frac12\sigma^2S^2\Gamma=-8$ par an. Sur une séance $\Delta t=1/252$, spot monte de 2 : contribution gamma $\frac12(.04)2^2=.08$, theta $-8/252=-.03175$, P\&L delta-hedgé approximatif .04825 si vol stable, avant frais. Si vol monte de 1 point, contribution vega $20(.01)=.20$ et P\&L approximatif .24825, hors termes croisés. Nouveau delta approximatif $.10+.04(2)=.18$ si les autres effets sont ignorés ; hedge passe de -.10 à -.18, vente supplémentaire .08 action. On neutralise le delta pour conserver exposition à la convexité et à la vol ; neutraliser gamma avec un autre instrument annulerait précisément une partie du risque recherché. Pour short straddle, signes inverses : theta positif localement mais pertes en grands mouvements. Les valeurs sont pédagogiques, non un jeu de Greeks calibré à une maturité donnée. Le coût de hedge, la vanna, le volga, les jumps et le financement expliquent les résidus.
+
+\begin{center}\begin{tikzpicture}\begin{axis}[revision,height=5.1cm,xlabel={Variation du spot},ylabel={P\&L local},xmin=-5,xmax=5,legend pos=north west]
+\addplot[teal,thick,domain=-5:5,samples=61]{.02*x^2-8/252};\addlegendentry{Long gamma, net theta}
+\addplot[gold,thick,dashed,domain=-5:5,samples=61]{-.02*x^2+8/252};\addlegendentry{Short gamma, net theta}
+\addplot[navy,thin,domain=-5:5]{0};
+\end{axis}\end{tikzpicture}\par\small Approximation locale, volatilité implicite constante, sans coûts.\end{center}
+
+\section{Atelier approfondi : statistiques de recherche et validation}
+\subsection{Fonctions objectif, séparation temporelle et choix des paramètres}
+Le Sharpe empirique maximise un ratio rendement excédentaire moyen sur risque. Une recherche de paramètres peut s'écrire $\max_{\theta\in\Theta}\widehat{SR}_{validation}(\theta)$ sous contraintes de turnover, exposition et nombre minimal de trades. Ce choix favorise le rendement par unité de risque, mais peut sélectionner du bruit, et le ratio est instable lorsque la volatilité estimée est faible. Une alternative consiste à maximiser la moyenne nette moins une pénalité de risque et de turnover ; plus interprétable mais dépend de coefficients subjectifs. Une autre minimise la tracking error $\Var(r_p-r_b)$ sous contrainte de rendement ou de réplication ; pertinente pour un indice, pas forcément pour l'alpha absolu.
+
+\textbf{Workflow walk-forward.} Pour chaque date de refit, former train et validation antérieurs ; retirer les labels dont la période chevauche le bloc suivant ; ajuster scaler et modèle sur train uniquement ; choisir hyperparamètres sur validation ; figer puis simuler sur bloc futur ; concaténer uniquement les blocs hors échantillon non chevauchants. Après toute modification de recherche fondée sur le test final, ce dernier n'est plus indépendant. Un embargo peut réduire les dépendances résiduelles dans une validation temporelle à blocs, mais ne remplace ni la causalité ni le purging.
+
+\subsection{Démonstration du Sharpe sous dépendance et test de robustesse}
+Pour $A$ rendements stationnaires additifs $x_j$ avec autocovariance $\gamma_k$, développer la variance de la somme :
+\[\Var\left(\sum_{j=1}^A x_j\right)=\sum_{i=1}^A\sum_{j=1}^A\Cov(x_i,x_j).\]
+Il y a $A$ termes diagonaux $\gamma_0$ et $2(A-k)$ termes à distance $k$. On retrouve la formule du chapitre statistique. Si seule $\gamma_1=0.2\gamma_0$ est non nulle, la variance annuelle est $(252+2\cdot251\cdot0.2)\gamma_0=352.4\gamma_0$, contre $252\gamma_0$ naïvement. Le Sharpe corrigé est donc environ $\sqrt{252/352.4}=0.846$ fois le Sharpe naïf, sous ces hypothèses. Le facteur $\sqrt{252}$ n'est pas universel.
+
+\textbf{Bootstrap en blocs.} Découper les rendements en blocs contigus ou tirer des blocs mobiles ; rééchantillonner des blocs jusqu'à longueur cible ; recalculer Sharpe, drawdown et autres métriques ; étudier les quantiles. Le but est de conserver une partie de la dépendance temporelle. Des blocs trop courts détruisent l'autocorrélation ; trop longs donnent peu de diversité. Le bootstrap suppose une structure suffisamment stable et ne crée pas de régimes jamais observés.
+
+\subsection{Équivalence statistique : TOST et marge économique}
+Pour différences appariées $D_i$, objectif : établir que la moyenne vraie $\mu_D$ appartient à $(-\delta,\delta)$, non prouver une égalité exacte. Tester simultanément $H_{01}:\mu_D\le-\delta$ et $H_{02}:\mu_D\ge\delta$. Les statistiques sont
+\[t_1=\frac{\bar D+\delta}{s_D/\sqrt n},\qquad t_2=\frac{\bar D-\delta}{s_D/\sqrt n}.\]
+Au niveau unilatéral $\alpha=5\%$, rejeter les deux si $t_1>t_{n-1,.95}$ et $t_2<-t_{n-1,.95}$. Cela équivaut à contenir l'intervalle bilatéral à 90\% dans la bande. Un intervalle à 95\% entièrement contenu donne un critère plus conservateur. L'appariement réduit le bruit si les résultats sont corrélés positivement. Attention : équivalence de moyenne ne garantit pas équivalence par scénario, ni égalité de Greeks ou de pertes extrêmes.
+
+\subsection{Convergence des pricers : mesurer plutôt que supposer}
+Si $V_h=V+c h^p+o(h^p)$, alors $V_h-V_{h/2}\approx c h^p(1-2^{-p})$. En comparant trois maillages,
+\[p\approx\log_2\left|\frac{V_h-V_{h/2}}{V_{h/2}-V_{h/4}}\right|.\]
+Cette formule suppose un régime asymptotique avec coefficient dominant non nul. L'extrapolation de Richardson $(2^p V_{h/2}-V_h)/(2^p-1)$ annule le premier terme d'erreur : substituer les deux développements montre que les coefficients $c h^p$ s'annulent. Avantage : diagnostic et précision accrue. Limites : oscillations de grille, strike mal aligné, frontière, bruit Monte-Carlo et changement d'ordre effectif. Pour Monte-Carlo standard, l'erreur statistique décroît en $N^{-1/2}$ : diviser la demi-largeur par deux demande environ quatre fois plus de chemins. Ne pas confondre convergence temporelle d'une simulation discrétisée et convergence statistique.
+
+\section{Atelier de migration : protocole opérationnel de desk}
+\subsection{Comparer A et B par couches, et non par NAV uniquement}
+\begin{center}\begin{tabularx}{\linewidth}{lYY}\toprule
+Couche & Comparaison & Critère illustratif \\\midrule
+Data & identifiants, timestamps, marks & clés exactes, prix selon unité \\
+Signal & features, forecast, score & causalité et tolérance numérique \\
+Target & poids, strike, échéance & contrats exacts, poids tolérés \\
+Execution & ordre, fill, coût & quantité et prix conformes \\
+Ledger & cash, position, flux & invariant de richesse \\
+Pricing & mark, Greeks, scénarios & référence indépendante \\
+Reporting & NAV, P\&L, risques & attribution et agrégation \\\bottomrule\end{tabularx}\end{center}
+Les seuils sont illustratifs, pas des critères institutionnels. Les approches complémentaires sont le big bang (bascule unique, rapide mais risque concentré), la migration par composants (diagnostic fin mais interfaces temporaires), la migration par familles de stratégies (risque progressif mais duplication temporaire), et le parallel run (preuve sur flux réels mais coût double). L'approche recommandée pour ce laboratoire combine composants, stratégies et double run ; elle ne suppose pas de connaître l'architecture réelle d'un desk.
+
+\step{Protocole concret}
+Figer spécification et snapshot ; reproduire A ; générer des cas manuels ; exposer les sorties intermédiaires dans un format commun ; effectuer jointures externes sur clés stables ; injecter les inputs de A dans B pour isoler chaque composant ; réexécuter B sans injection ; étendre aux stratégies et régimes ; classer les écarts ; effectuer shadow run ; signer ou refuser la bascule avec plan de rollback. Toute modification voulue de convention doit être isolée de la migration technique.
+
+\subsection{Exemple de réconciliation : erreurs compensées}
+Si A affiche cash 400, actions 600, NAV 1000, et B cash 410, actions 590, NAV 1000, le test agrégé passe mais les deux composants échouent. Un score global peut servir à prioriser, par exemple $J=\sum_j a_j|B_j-A_j|/s_j$, avec échelles $s_j>0$ et poids de matérialité $a_j$. L'objectif est de mesurer l'écart normalisé, pas de minimiser ce score en recalibrant B pour imiter un bug de A. Les champs contractuels critiques ont des tests bloquants indépendants de $J$ ; aucun score ne compense un settlement manquant.
+
+\subsection{Contrats d'interface et algorithme de boucle unique}
+\begin{enumerate}[leftmargin=*,nosep]
+\item Lire le prochain événement chronologique ; vérifier son identifiant et ignorer un replay déjà appliqué.
+\item Ouvrir une transaction atomique ; charger le snapshot as-of, puis transmettre l'événement à l'adaptateur de la famille d'actifs.
+\item Appliquer les écritures produites au ledger (quantités, cash, créances, marge). Pour une décision, calculer une cible à partir de l'état en lecture seule, convertir en ordres et les enregistrer dans une outbox.
+\item Vérifier les invariants et enregistrer l'identifiant de l'événement dans le même commit. Le service d'exécution soumet ensuite les ordres enregistrés ; les fills confirmés reviennent comme événements distincts.
+\end{enumerate}
+Cet algorithme suppose un flux d'événements ordonné incluant les fills confirmés. En production, la soumission externe doit être séparée du commit local par un mécanisme fiable (outbox et identifiants idempotents), car une transaction de base ne rend pas atomique un appel réseau. Les adapters traduisent les événements en écritures spécifiques : actions et options premium-style, futures marginés, obligations avec accrued et FX. Le ledger applique une interface commune sans supposer que tous les instruments ont la même valeur de bilan.
+
+\subsection{Golden dataset et tests minimaux à implémenter}
+\begin{center}\begin{tabularx}{\linewidth}{lY}\toprule
+Cas & Résultat indépendant attendu \\\midrule
+Trade mid sans frais & NAV inchangée \\
+Split 2:1 & quantité doublée, valeur inchangée \\
+Dividende ex-date & créance puis cash, un seul revenu \\
+Future roll & aucun P\&L instantané hors coûts \\
+Call expiry cash & payoff une fois, contrat supprimé \\
+Call exercice physique & livraison et paiement strike uniquement \\
+FX translation & prix, FX et terme croisé réconciliés \\
+Donnée future modifiée & états antérieurs identiques \\
+Événement dupliqué & aucune nouvelle écriture \\
+Prix manquant & exception ou fallback documenté \\\bottomrule\end{tabularx}\end{center}
+Pour chaque cas, stocker entrée, état initial, séquence, état attendu, flux, mark et tolérance. Ne pas produire tous les résultats attendus avec le moteur à tester. Compléter par des tests de propriétés et des historiques représentatifs. La mesure de couverture doit porter sur les comportements économiques autant que sur les lignes de code.
+
+\subsection{Questions d'entretien supplémentaires corrigées}
+\qa{Pourquoi ne pas utiliser la même classe de comptabilité pour tous les actifs ?}{Une interface commune est utile, mais le traitement de la prime, du notionnel, du règlement et des événements diffère. Un future réglé quotidiennement ne doit pas être acheté comme une action.}
+\qa{Comment prouver qu'un signal ne fuit pas ?}{Vérifier disponibilité des entrées et labels, tester la modification du futur, inspecter l'ajustement des transformations et les horaires d'exécution. Aucun test unique ne garantit toute la causalité.}
+\qa{Pourquoi comparer les quantités avant les prix ?}{Une sélection de contrat ou un multiplicateur différent rend la comparaison des marks non pertinente ; aligner d'abord la sémantique du portefeuille.}
+\qa{Un écart significatif est-il nécessairement bloquant ?}{Non : matérialité économique et significativité statistique sont distinctes. En revanche un événement contractuel erroné peut être bloquant même si son impact historique est faible.}
+\qa{Comment choisir entre vectorisation et event-driven ?}{Vectoriser les calculs purs et répétitifs ; conserver la chronologie pour les transitions d'état, fills et événements de cycle de vie. Comparer les deux sur un cas commun indépendant.}
+\qa{Comment valider une stratégie delta-hedgée ?}{Comparer sélection des options, surface, Greeks unitaires, multiplicateurs, dates de hedge, quantités, marks, financement, coûts et attribution du P\&L ; vérifier le risque résiduel plutôt que supposer un delta toujours nul.}
+
+\Needspace{6\baselineskip}\section{Glossaire et références}
+\begin{tabularx}{\linewidth}{lY}\toprule
+NAV, P\&L, CF & Net asset value, profit and loss, cash flow\\
+IS, OOS & In sample, out of sample\\
+ADV, FX & Average daily volume, foreign exchange\\
+PSR, DSR & Probabilistic Sharpe ratio, deflated Sharpe ratio\\
+CI/CD & Continuous integration / continuous deployment\\
+$atol,rtol$ & Absolute and relative tolerance\\\bottomrule
+\end{tabularx}
+López de Prado, \emph{Advances in Financial Machine Learning}; Bailey and López de Prado (2014), The deflated Sharpe ratio; Pardo, \emph{The Evaluation and Optimization of Trading Strategies}; Chan, \emph{Algorithmic Trading}. Indicative reading. All lab ledgers and rules in this volume are original synthetic educational examples.
+\end{document}

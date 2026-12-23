@@ -1,0 +1,918 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=18mm,top=20mm,bottom=19mm,headheight=15pt]{geometry}
+\usepackage[T1]{fontenc}\usepackage[utf8]{inputenc}
+\usepackage{lmodern,amsmath,amssymb,mathtools,booktabs,tabularx,array,xcolor,enumitem,fancyhdr,microtype,hyperref,pgfplots,needspace}
+\pgfplotsset{compat=1.18}
+\pgfplotsset{revision/.style={width=.92\linewidth,height=5.1cm,axis lines=left,grid=major,grid style={gray!15},tick label style={font=\scriptsize},label style={font=\small},title style={font=\small\bfseries\color{navy}},legend style={font=\scriptsize,draw=none,fill=white},legend cell align=left,no markers}}
+\newcommand{\sub}[1]{\par\Needspace{4\baselineskip}\vspace{4pt}{\bfseries\color{navy}#1}\par}\allowdisplaybreaks[1]
+\definecolor{navy}{HTML}{18334D}\definecolor{teal}{HTML}{087F82}\definecolor{muted}{HTML}{536579}\definecolor{pale}{HTML}{EDF5F5}\definecolor{gold}{HTML}{B66A25}\definecolor{purple}{HTML}{74569A}
+\hypersetup{colorlinks=true,linkcolor=teal,urlcolor=teal,pdfauthor={Jean Philippe N'DRI, QIS Quant},pdftitle={Volume 15 - Quantitative Finance Interview Masterbook}}
+\pagestyle{fancy}\fancyhf{}\fancyhead[L]{\small\bfseries\color{navy}QUANT FINANCE / VOLUME 15}\fancyhead[R]{\small\color{muted}INTERVIEW PRACTICE}\fancyfoot[L]{\footnotesize\color{muted}English edition}\fancyfoot[R]{\small\bfseries\thepage}\renewcommand{\headrulewidth}{0.4pt}
+\setlength{\parindent}{0pt}\setlength{\parskip}{5pt}\setlength{\abovedisplayskip}{7pt}\setlength{\belowdisplayskip}{7pt}
+\setlist[itemize]{leftmargin=*,nosep,topsep=3pt}\renewcommand{\arraystretch}{1.2}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcommand{\E}{\mathbb E}\newcommand{\Var}{\operatorname{Var}}\newcommand{\Cov}{\operatorname{Cov}}\newcommand{\R}{\mathbb R}\newcommand{\Q}{\mathbb Q}\newcommand{\Pp}{\mathbb P}\newcommand{\F}{\mathcal F}\newcommand{\ind}{\mathbf 1}\newcommand{\dd}{\mathrm d}\newcommand{\VaR}{\operatorname{VaR}}\newcommand{\ES}{\operatorname{ES}}\newcommand{\argmin}{\operatorname*{arg\,min}}\newcommand{\argmax}{\operatorname*{arg\,max}}
+\newcommand{\key}[1]{\par\smallskip\noindent\colorbox{pale}{\parbox{\dimexpr\linewidth-2\fboxsep\relax}{\textbf{\color{teal}Key point.} #1}}\par\smallskip}
+\newcommand{\qa}[2]{\par\Needspace{4\baselineskip}\textbf{#1}\par #2\par\smallskip}
+\emergencystretch=2em
+\setcounter{tocdepth}{1}
+\usepackage{tocloft}\setlength{\cftbeforesecskip}{0pt}
+\usepackage{titlesec}\titleformat{\section}{\Large\bfseries\color{navy}}{\color{teal}\thesection}{.8em}{}[\vspace{2pt}\titlerule]\titleformat{\subsection}{\large\bfseries\color{navy}}{\thesubsection}{.7em}{}
+\providecommand{\N}{\mathcal N}\providecommand{\G}{\mathcal G}\providecommand{\HH}{\mathcal H}\providecommand{\step}[1]{\par\smallskip\textbf{\color{teal}#1}\par}\providecommand{\refnote}[1]{\par\smallskip{\footnotesize\color{muted}#1.}\par}
+\usepackage{listings}
+\lstset{language=Python,basicstyle=\ttfamily\small,keywordstyle=\color{teal}\bfseries,commentstyle=\color{muted},stringstyle=\color{purple},backgroundcolor=\color{pale!55},frame=single,rulecolor=\color{black!10},breaklines=true,showstringspaces=false,columns=fullflexible,keepspaces=true,tabsize=4,xleftmargin=4pt,xrightmargin=4pt}
+\newcommand{\prompt}[2]{\par\Needspace{5\baselineskip}{\large\bfseries\color{navy}#1}\hfill{\small\color{teal}#2}\par}
+\newcommand{\answerlabel}[1]{\par\textbf{\color{teal}#1}\enspace}
+\raggedbottom
+\begin{document}
+{\color{teal}\small\bfseries QUANTITATIVE FINANCE INTERVIEW HANDBOOK / 15}\par
+{\Huge\bfseries\color{navy}Quantitative Finance\\Interview Masterbook}\par
+{\large\color{muted}Front Office / QIS / Quantitative Research / Quant Development}\par\vspace{4pt}
+{\normalsize\color{navy}\textbf{Author:} Jean Philippe N'DRI, QIS Quant}\par\vspace{5pt}\hrule height .7pt\vspace{6pt}
+74 technical questions, 16 coding exercises and 5 desk case studies. Each technical answer includes an oral response, reasoning, worked example and follow-up. Levels 1, 2 and 3 indicate foundations, advanced technical material and expert questions. All examples are synthetic; this is a study guide, not a claim about actual interview questions or a production specification.
+\begingroup\small\setlength{\parskip}{0pt}\setlength{\cftbeforesecskip}{0pt}\renewcommand{\baselinestretch}{.95}\selectfont\renewcommand{\contentsname}{Contents}\tableofcontents\endgroup\clearpage
+\section{Financial markets and arbitrage}
+\prompt{Q01. Why does a forward usually have zero initial value?}{Level 1}
+\answerlabel{Oral answer} The delivery strike is chosen to make the initial value zero; it is not the expected future spot under the physical measure.
+\answerlabel{Reasoning and derivation} Buy the underlying and fund the purchase to replicate future delivery. With continuous dividend yield $q$, buying $e^{-qT}$ units and reinvesting dividends produces one unit at $T$. Funding the initial cost gives $F_{0,T}=S_0e^{(r-q)T}$. An existing forward struck at $K$ is worth $e^{-rT}(F_{0,T}-K)$.
+\answerlabel{Worked example} $S_0=100,r=.04,q=.02,T=1$: $F=102.0201$. For $K=100$, value 1.9409.
+\answerlabel{Interviewer follow-up} What if the dividend is cancelled? The forward rises; the short forward loses, all else equal.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q02. Forward versus futures: what is the economic difference?}{Level 1}
+\answerlabel{Oral answer} Futures settle daily through variation margin; forwards generally settle at maturity.
+\answerlabel{Reasoning and derivation} For a long futures position of multiplier $m$ and quantity $n$, daily cash flow is $nm(F_t-F_{t-1})$. Under deterministic rates and standard funding assumptions, forward and futures prices coincide. With stochastic rates, interim gains are reinvested at variable rates, so price-rate covariance matters.
+\answerlabel{Worked example} Two contracts, multiplier 10, settlement 100 then 103: variation margin 60. Rolling into a contract at 110 does not create an additional gain of 140.
+\answerlabel{Interviewer follow-up} Is initial margin a loss? No, it is a collateral transfer, excluding funding costs.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q03. Prove put-call parity and replicate a covered call.}{Level 2}
+\answerlabel{Oral answer} Two portfolios with identical cash flows must have the same value in the absence of arbitrage.
+\answerlabel{Reasoning and derivation} At expiry, $(S_T-K)^+-(K-S_T)^+=S_T-K$. Hence $C-P=S_0e^{-qT}-Ke^{-rT}$. For $q=0$, $S_0-C=Ke^{-rT}-P$: a covered call is a zero-coupon bond plus a short put. With dividends, account for the difference between spot and prepaid forward.
+\answerlabel{Worked example} $S=100,K=105,r=0,C=4$: $P=9$. Covered call = 96 = 105-9.
+\answerlabel{Interviewer follow-up} What if the option is American? Exact European parity generally does not apply.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q04. Are a TRS and a total return index identical?}{Level 2}
+\answerlabel{Oral answer} No: a TRS exchanges total performance for a funding leg; the index defines a calculation rule.
+\answerlabel{Reasoning and derivation} For notional $N$ reset each period, the total return receiver receives $NR_{TR}$ and pays $N(L+s)\alpha$. Specify notional, reset, taxes, currency, collateral and calendar. Index return may include dividends but does not automatically include swap funding costs.
+\answerlabel{Worked example} $N=1$ million, return 3\%, annualized rate 4\%, quarter: net cash flow 20,000 before spread.
+\answerlabel{Interviewer follow-up} Why distinguish PR, TR, NR and ER? To avoid double-counting dividends or funding.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\section{Probability and stochastic calculus}
+\prompt{Q05. What is a martingale?}{Level 1}
+\answerlabel{Oral answer} An adapted, integrable process whose conditional expected future value equals its current value.
+\answerlabel{Reasoning and derivation} For $s\le t$, $\E[M_t\mid\mathcal F_s]=M_s$. Brownian motion satisfies this property because $W_t-W_s$ is independent of the past and centered. In pricing, under a martingale measure and appropriate numeraire, prices in numeraire units are martingales under integrability assumptions.
+\answerlabel{Worked example} $W_t^2-t$ is a martingale: $\E[W_t^2\mid\mathcal F_s]=W_s^2+t-s$.
+\answerlabel{Interviewer follow-up} Is an undiscounted price necessarily a martingale? No, the numeraire matters.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q06. Why does the Ito correction appear?}{Level 2}
+\answerlabel{Oral answer} Brownian quadratic variation is nonzero: second-order terms survive.
+\answerlabel{Reasoning and derivation} Expand $f(t+dt,X+dX)$ to second order for $dX=a\,dt+b\,dW$. Terms $dt^2$ and $dt\,dW$ vanish in the limit, whereas $(dW)^2=dt$ in stochastic calculus. Thus $df=(f_t+af_x+\tfrac12 b^2 f_{xx})dt+bf_xdW$. The justification is convergence of quadratic variation on refining partitions, not a pathwise equality for each increment.
+\answerlabel{Worked example} For $f(x)=x^2$ and $X=W$, $d(W^2)=2WdW+dt$.
+\answerlabel{Interviewer follow-up} Why is Brownian motion not differentiable? Its increments typically scale as $\sqrt{dt}$, not $dt$.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q07. Solve the geometric Brownian motion SDE.}{Level 2}
+\answerlabel{Oral answer} Apply Ito to $\log S$ to turn the multiplicative SDE into an additive one.
+\answerlabel{Reasoning and derivation} For $dS=\mu Sdt+\sigma SdW$, $f'(S)=1/S$, $f''(S)=-1/S^2$. Hence $d\log S=(\mu-\sigma^2/2)dt+\sigma dW$. Integrate and exponentiate: $S_T=S_0\exp((\mu-\sigma^2/2)T+\sigma W_T)$. Using $\E[e^{aZ}]=e^{a^2/2}$ for standard normal $Z$, $\E[S_T]=S_0e^{\mu T}$.
+\answerlabel{Worked example} $S_0=100,\mu=.05,\sigma=.2,T=1,W_T=0$: $S_T=103.0455$, different from the mean 105.1271.
+\answerlabel{Interviewer follow-up} Why does the median differ from the mean? The lognormal distribution is skewed.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q08. How does Girsanov change the drift?}{Level 3}
+\answerlabel{Oral answer} It changes probability measure so that a drift-adjusted Brownian motion becomes Brownian under the new measure.
+\answerlabel{Reasoning and derivation} Under $\mathbb P$, assume $dS/S=\mu dt+\sigma dW^{\mathbb P}$ for an ex-dividend asset. Set $\lambda=(\mu-r+q)/\sigma$. Under Girsanov conditions, density $Z_T=\exp(-\lambda W_T^{\mathbb P}-\lambda^2T/2)$ defines $\mathbb Q$. Then $W_t^{\mathbb Q}=W_t^{\mathbb P}+\lambda t$ is Brownian under $\mathbb Q$ and $dS/S=(r-q)dt+\sigma dW^{\mathbb Q}$.
+\answerlabel{Worked example} $\mu=.08,r=.03,q=.01,\sigma=.2$: $\lambda=.30$.
+\answerlabel{Interviewer follow-up} Does volatility change? Not under this equivalent diffusion measure change; drift changes.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\section{Derivative pricing and numerical methods}
+\prompt{Q09. Derive one-period binomial pricing.}{Level 1}
+\answerlabel{Oral answer} Construct a stock-and-cash portfolio that exactly replicates both payoffs.
+\answerlabel{Reasoning and derivation} With $S_u=uS$, $S_d=dS$, initial cash $B$, risk-free gross return $R$, solve $\Delta Su+BR=C_u$ and $\Delta Sd+BR=C_d$. Subtract to obtain $\Delta=(C_u-C_d)/(S(u-d))$. Substitution gives $C_0=R^{-1}[pC_u+(1-p)C_d]$, $p=(R-d)/(u-d)$. No arbitrage requires $d<R<u$.
+\answerlabel{Worked example} $S=100,u=1.2,d=.8,R=1.05,K=100$: $p=.625$, $\Delta=.5$, $B=-38.0952$, $C=11.9048$.
+\answerlabel{Interviewer follow-up} Is $p$ a historical probability? No, it is a pricing probability.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q10. Derive the Black-Scholes PDE with dividends.}{Level 2}
+\answerlabel{Oral answer} A self-financing delta-hedged portfolio locally eliminates Brownian risk.
+\answerlabel{Reasoning and derivation} By Ito, $dV=(V_t+\mu SV_S+\tfrac12\sigma^2S^2V_{SS})dt+\sigma SV_SdW$. The replicating portfolio holding $\Delta=V_S$ shares and cash $B=V-SV_S$ earns $\Delta(dS+qSdt)+rBdt$. Equating dynamics and cancelling $\mu SV_S$ gives $V_t+\tfrac12\sigma^2S^2V_{SS}+(r-q)SV_S-rV=0$. Call terminal condition: $V(T,S)=(S-K)^+$.
+\answerlabel{Worked example} The $qSV_S$ term is dividend income on the hedge; omitting it gives an incorrect PDE and forward.
+\answerlabel{Interviewer follow-up} What assumptions? Continuous frictionless trading, lognormal diffusion, constant parameters in the basic model.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q11. Recover Black-Scholes by integration.}{Level 3}
+\answerlabel{Oral answer} Split the payoff into two truncated lognormal expectations.
+\answerlabel{Reasoning and derivation} With $a=\sigma\sqrt T$, $S_T=F\exp(-a^2/2+aZ)$ and $D=e^{-rT}$, event $S_T>K$ is equivalent to $Z>-d_2$, $d_2=(\log(F/K)-a^2/2)/a$. Identity $e^{az-a^2/2}\phi(z)=\phi(z-a)$ gives $\E[S_T\ind_{S_T>K}]=F\Phi(d_2+a)$. Hence $C=D[F\Phi(d_1)-K\Phi(d_2)]$, $d_1=d_2+a$.
+\answerlabel{Worked example} $S=K=100,r=.05,q=0,\sigma=.2,T=1$: $C=10.4506$.
+\answerlabel{Interviewer follow-up} What is $\Phi(d_2)$? The risk-neutral probability of expiring ITM in this model.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q12. How do you calculate and check a Monte Carlo price?}{Level 2}
+\answerlabel{Oral answer} Simulate under the pricing measure, discount cash flows, estimate mean and standard error.
+\answerlabel{Reasoning and derivation} For iid discounted payoffs $Y_i$, $\hat V=n^{-1}\sum Y_i$, $SE=s_Y/\sqrt n$. Under CLT assumptions, approximate interval $\hat V\pm1.96SE$. A control variate $X$ with known mean gives $Y-\beta(X-\E X)$; differentiating its variance gives $\beta^*=\Cov(Y,X)/\Var(X)$ and minimum variance $\Var(Y)(1-\rho^2)$.
+\answerlabel{Worked example} If $s_Y=15,n=90000$, $SE=.05$. To halve SE, quadruple $n$.
+\answerlabel{Interviewer follow-up} Does a narrow interval guarantee a good model? No, it measures neither discretization bias nor model risk.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q13. Tree, PDE or Monte Carlo: how do you choose?}{Level 2}
+\answerlabel{Oral answer} The choice depends on payoff, dimension, exercise and required accuracy.
+\answerlabel{Reasoning and derivation} A recombining $N$-step tree visits $O(N^2)$ nodes and can use $O(N)$ memory. A 1D implicit tridiagonal PDE solves each step in $O(M)$ for $M$ spatial nodes. Monte Carlo with $n$ paths and $N$ steps costs $O(nN)$ and statistical error decreases as $n^{-1/2}$. For American exercise apply $V=\max(H,V_{continuation})$ in the tree; Monte Carlo requires a stopping policy.
+\answerlabel{Worked example} European GBM call: closed form as benchmark. Five-asset worst-of autocall: Monte Carlo is often more natural.
+\answerlabel{Interviewer follow-up} Compare methods at equal error and cost, not equal step counts.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\section{Volatility, Greeks and hedging}
+\prompt{Q14. What does an 80\% call mean, and what is log-moneyness?}{Level 1}
+\answerlabel{Oral answer} The strike usually equals 80\% of a specified reference; forward log-moneyness is $k=\log(K/F)$.
+\answerlabel{Reasoning and derivation} A call struck at $K=.8S_0$ is initially ITM for positive spot. But the reference can be forward or a historical fixing; the term sheet governs. A surface in $k$ compares strikes relative to each maturity's forward. In Black, $d_1=(-k+w/2)/\sqrt w$ with total variance $w=\sigma^2T$.
+\answerlabel{Worked example} $S=100,F=105,K=80$: $k=\log(80/105)\approx-.272$.
+\answerlabel{Interviewer follow-up} Is an 80\% strike an 80 delta? No.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q15. How do you hedge delta and then gamma?}{Level 2}
+\answerlabel{Oral answer} The underlying neutralizes delta; another derivative is needed to neutralize gamma.
+\answerlabel{Reasoning and derivation} For a book with delta $D$ and gamma $G$, and a hedge option with delta $d_h$ and gamma $g_h\ne0$, choose $n=-G/g_h$ then $h=-(D+nd_h)$ underlying units. The two equations impose $G+ng_h=0$ and $D+nd_h+h=0$. Sensitivities must share consistent units, including multipliers.
+\answerlabel{Worked example} $D=60,G=2,d_h=.4,g_h=.02$: short 100 hedge options, then short 20 shares.
+\answerlabel{Interviewer follow-up} Must gamma and vega always be hedged? No, it depends on the desired risk factor; hedging gamma may remove variance exposure.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q16. Derive delta-hedged option P\&L.}{Level 3}
+\answerlabel{Oral answer} Under BS assumptions and continuous hedging, excess P\&L is linked to realized minus implied variance, gamma-weighted.
+\answerlabel{Reasoning and derivation} For a long option, short $\Delta$ shares, include dividends and funding: $d\Pi=dV-\Delta(dS+qSdt)-r(V-\Delta S)dt$. With $\Delta=V_S$, Ito gives $d\Pi=[V_t-qS\Delta-r(V-\Delta S)+\tfrac12\Gamma S^2\sigma_{real}^2]dt$. The PDE using $\sigma_{imp}$ replaces the first terms by $-\tfrac12\Gamma S^2\sigma_{imp}^2$. Thus $d\Pi=\tfrac12\Gamma S^2(\sigma_{real}^2-\sigma_{imp}^2)dt$.
+\answerlabel{Worked example} $S=100,\Gamma=.02,\sigma_{real}=.30,\sigma_{imp}=.20$: local annualized P\&L 5 per option, about .01984 per day on 252 days.
+\answerlabel{Interviewer follow-up} What if implied volatility moves? Add vega, vanna, volga and residual; the identity assumes frozen volatility and continuous diffusion.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q17. Why use total variance rather than volatility?}{Level 2}
+\answerlabel{Oral answer} Variance is additive over time under deterministic assumptions, and total variance facilitates calendar checks.
+\answerlabel{Reasoning and derivation} If deterministic instantaneous variance is $v(t)$, $w(T)=\int_0^T v(t)dt$ and $\sigma_{eq}(T)=\sqrt{w(T)/T}$. At fixed forward log-moneyness in the standard normalized surface setting, normalized Black price increases with $w$; absence of calendar arbitrage requires nondecreasing $w$. This is not the same statement as comparing fixed absolute strike calls with arbitrary dividends.
+\answerlabel{Worked example} 6 months at 30\%: $w=.045$; 1 year at 20\%: $w=.04$. Despite longer maturity, total variance falls: calendar warning.
+\answerlabel{Interviewer follow-up} Does linear interpolation of $w$ guarantee the entire surface? No, butterfly and extrapolation also need checks.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q18. What are SVI and SSVI?}{Level 3}
+\answerlabel{Oral answer} SVI parametrizes a total variance slice; SSVI links slices through a surface structure.
+\answerlabel{Reasoning and derivation} Raw SVI: $w(k)=a+b[\rho(k-m)+\sqrt{(k-m)^2+s^2}]$. Calibrate by minimizing $\sum_j\omega_j(w(k_j)-w_j^{mkt})^2$ subject to positivity and no-arbitrage constraints. SSVI: $w(k,\theta)=\tfrac\theta2[1+\rho\varphi(\theta)k+\sqrt{(\varphi(\theta)k+\rho)^2+1-\rho^2}]$ with $\theta=w(0,T)$. Calendar and butterfly constraints must hold; $w>0$ alone is insufficient.
+\answerlabel{Worked example} Check decreasing and convex call prices across strikes, then maturity monotonicity of $w$; test wings beyond the liquid grid.
+\answerlabel{Interviewer follow-up} Why weight calibration? Bid-ask spreads and vegas differ; equal volatility errors do not have equal price materiality.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\section{Rates, bonds and credit}
+\prompt{Q19. How do you bootstrap a zero-coupon curve?}{Level 1}
+\answerlabel{Oral answer} Use liquid instrument prices to solve discount factors recursively.
+\answerlabel{Reasoning and derivation} For a risk-free bond with unit face value and annual coupon $c$, $P_n=c\sum_{i=1}^{n-1}D_i+(1+c)D_n$. Thus $D_n=(P_n-c\sum_{i<n}D_i)/(1+c)$. Continuous zero rate is $z_n=-\log D_n/n$. In multi-curve settings swaps depend on projection and discount curves; calibrate to collateral conventions and quotes.
+\answerlabel{Worked example} $D_1=.97,P_2=1,c=.04$: $D_2=(1-.0388)/1.04=.92423$.
+\answerlabel{Interviewer follow-up} Why are discount factors not always decreasing? Negative forward rates can make them rise.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q20. Derive duration, convexity and DV01.}{Level 2}
+\answerlabel{Oral answer} They are bond-price sensitivities to yield, useful for approximating rate P\&L.
+\answerlabel{Reasoning and derivation} With continuous yield $y$, $P=\sum_i CF_i e^{-yt_i}$, hence $P'=-\sum t_i CF_i e^{-yt_i}$ and $P''=\sum t_i^2 CF_i e^{-yt_i}$. Define $D=-P'/P$ and $C=P''/P$. Taylor: $\Delta P/P\approx-D\Delta y+\tfrac12C(\Delta y)^2$. Conventional positive DV01 $=PD\times10^{-4}$. With annual compounding, modified duration differs from Macaulay duration.
+\answerlabel{Worked example} $P=1$ million, $D=5,C=30$, +100 bp shock: approximate P\&L $-50000+1500=-48500$.
+\answerlabel{Interviewer follow-up} Does zero DV01 protect against a twist? No, use key-rate sensitivities.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q21. Derive the par interest rate swap rate.}{Level 2}
+\answerlabel{Oral answer} The par rate equates the present values of fixed and floating legs.
+\answerlabel{Reasoning and derivation} In a multi-curve setting, fixed leg $NK\sum_i\alpha_iD_i$, floating leg $N\sum_i\alpha_iF_iD_i$. Zero value implies $K=\sum_i\alpha_iF_iD_i/\sum_i\alpha_iD_i$. Under single-curve pricing, $\alpha_iF_i=D_{i-1}/D_i-1$; the sum telescopes to $D_0-D_n$. A fixed payer generally benefits from rising rates, depending on net exposures.
+\answerlabel{Worked example} $D_1=.97,D_2=.93,D_0=1$, annual payments: $K=.07/1.90=3.6842\%$.
+\answerlabel{Interviewer follow-up} Why not use telescoping in multi-curve pricing? Forwards are no longer derived from the same discount factors.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q22. Vasicek, CIR and Hull-White: what differs?}{Level 3}
+\answerlabel{Oral answer} Vasicek is Gaussian, CIR uses square-root diffusion, Hull-White adds time-dependent drift to fit the initial curve.
+\answerlabel{Reasoning and derivation} Vasicek: $dr=a(b-r)dt+\sigma dW$. Multiply by $e^{at}$ then integrate to get $r_t=b+(r_0-b)e^{-at}+\sigma\int_0^te^{-a(t-s)}dW_s$. Ito isometry gives variance $\sigma^2(1-e^{-2at})/(2a)$. CIR replaces $\sigma$ with $\sigma\sqrt r$; condition $2ab\ge\sigma^2$ makes zero inaccessible from a positive rate under usual conditions. Hull-White uses $dr=(\theta(t)-ar)dt+\sigma dW$.
+\answerlabel{Worked example} $a=.5,b=.04,r_0=.02,t=2$: Vasicek mean $=.04-.02e^{-1}=.03264$.
+\answerlabel{Interviewer follow-up} Does fitting the curve automatically fit swaptions? No, also calibrate volatility parameters.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q23. How do CDS spreads relate to default intensity?}{Level 2}
+\answerlabel{Oral answer} The par spread equates premium and protection legs.
+\answerlabel{Reasoning and derivation} For constant intensity $\lambda$, survival $Q(t)=e^{-\lambda t}$, default density $\lambda Q(t)$. With continuous premiums, deterministic rates and recovery $R$, protection leg $(1-R)\int D(t)\lambda Q(t)dt$, premium leg $s\int D(t)Q(t)dt$. Equating gives $s=(1-R)\lambda$. In practice discrete dates, accrued-on-default and settlement conventions modify the relation.
+\answerlabel{Worked example} 120 bp spread, 40\% recovery: $\lambda\approx2\%$, five-year risk-neutral PD $1-e^{-.1}=9.52\%$.
+\answerlabel{Interviewer follow-up} Is this a physical PD? No, it also reflects risk premia and pricing assumptions.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\section{Structured products and exotics}
+\prompt{Q24. Where does a reverse convertible coupon come from?}{Level 1}
+\answerlabel{Oral answer} The investor lends to the issuer and economically sells downside protection on the underlying.
+\answerlabel{Reasoning and derivation} For notional $N$ and strike $K$, redemption is $N-(N/K)(K-S_T)^+$. Ignoring credit, value is $ND-(N/K)P(K)+cNA$, with $A$ the sum of coupon discount factors. Setting value to par $N$ gives $c=[1-D+P(K)/K]/A$. Funding and the put premium fund the coupon; fees, margin and credit risk alter the actual budget.
+\answerlabel{Worked example} $N=100,K=100,D=.97,P=7,A=.97$: single par coupon $c=.10/.97=10.3093\%$.
+\answerlabel{Interviewer follow-up} Does a high coupon imply better expected return? No, it often compensates for greater risk.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q25. How do you compute an autocall's par coupon?}{Level 2}
+\answerlabel{Oral answer} If events do not depend on the coupon, price is affine in the coupon.
+\answerlabel{Reasoning and derivation} Let $A_i$ indicate survival before observation $i$, $H_i$ coupon eligibility and $m_i$ the number of coupons due including memory. Discounted coupons equal $Nc\sum_iD_i A_iH_i m_i$. Let $R$ be random discounted principal redemption. Then $V(c)=\E[R]+Nc\E[\sum_iD_i A_iH_i m_i]$. Setting $V(c)=N$ gives $c^*=(N-\E[R])/(N\E[\sum D_i A_iH_i m_i])$ if the denominator is positive.
+\answerlabel{Worked example} $N=100,\E[R]=88$, conditional annuity 1.5: $c^*=8\%$ per observation under the specified convention.
+\answerlabel{Interviewer follow-up} Is the relationship always affine? No, particularly if coupons change a target-redemption trigger.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q26. How do you handle barriers in simulation?}{Level 2}
+\answerlabel{Oral answer} Respect contractual monitoring frequency; a continuous barrier requires handling crossings between steps.
+\answerlabel{Reasoning and derivation} For Brownian log spot with variance $\sigma^2\Delta t$ conditioned on endpoints $x,y>b$, the probability of hitting lower barrier $b$ between steps is $p=\exp[-2(x-b)(y-b)/(\sigma^2\Delta t)]$. This Brownian bridge formula follows from the ratio of reflected and free densities. For a knock-out without rebate, weight payoff by conditional survival probabilities of each interval under constant GBM.
+\answerlabel{Worked example} $x-b=y-b=.05,\sigma=.2,\Delta t=.25$: $p=e^{-.5}=60.65\%$.
+\answerlabel{Interviewer follow-up} Why not apply a bridge to a monthly barrier? The contract does not monitor between observations.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q27. Why is a worst-of sensitive to correlation?}{Level 3}
+\answerlabel{Oral answer} Payoff depends on the minimum of assets; lower correlation often increases the risk that at least one asset falls sharply.
+\answerlabel{Reasoning and derivation} For two correlated standard normals $Z_1,Z_2$, $\Pr(Z_1>a,Z_2>a)=1-2\Phi(a)+\Phi_2(a,a;\rho)$. The derivative of the bivariate CDF with respect to $\rho$ is the positive bivariate density. Joint threshold exceedance therefore benefits from higher correlation in this setting. For a full autocall, multiple dates and coupons may complicate the Greek's sign.
+\answerlabel{Worked example} At the median threshold, independence gives joint probability .25; perfect correlation gives .5.
+\answerlabel{Interviewer follow-up} Can every correlation be bumped independently? No, the matrix must remain positive semidefinite.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\section{Allocation, factors and portfolio construction}
+\prompt{Q28. Derive the minimum-variance portfolio.}{Level 2}
+\answerlabel{Oral answer} Minimize variance under a budget constraint, with no sign constraint in the closed-form solution.
+\answerlabel{Reasoning and derivation} $\min_w\tfrac12w^\top\Sigma w$ subject to $\mathbf1^\top w=1$. Lagrangian $L=\tfrac12 w^\top\Sigma w-\lambda(\mathbf1^\top w-1)$. Stationarity: $\Sigma w=\lambda\mathbf1$. Enforcing the budget gives $w=\Sigma^{-1}\mathbf1/(\mathbf1^\top\Sigma^{-1}\mathbf1)$. If $\Sigma$ is positive definite, the solution is unique. With long-only constraints, solve a QP and check KKT.
+\answerlabel{Worked example} Two uncorrelated assets, volatilities 10\% and 20\%: weights .8 and .2.
+\answerlabel{Interviewer follow-up} Why avoid explicit inversion? Solving the linear system is generally more stable and less costly.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q29. Derive the convex ERC formulation.}{Level 3}
+\answerlabel{Oral answer} Seek risk contributions proportional to positive risk budgets, not equal weights.
+\answerlabel{Reasoning and derivation} Portfolio volatility $\sigma_p=\sqrt{w^\top\Sigma w}$ is homogeneous of degree one; Euler gives $RC_i=w_i(\Sigma w)_i/\sigma_p$ and $\sum RC_i=\sigma_p$. For budgets $b_i>0$, $\sum b_i=1$, minimize over $x_i>0$: $\tfrac12 x^\top\Sigma x-\sum b_i\log x_i$. FOC: $(\Sigma x)_i-b_i/x_i=0$, hence $x_i(\Sigma x)_i=b_i$ and $x^\top\Sigma x=1$. Normalizing $w=x/(\sum x_i)$ preserves proportions. Hessian $\Sigma+\operatorname{diag}(b_i/x_i^2)$ is positive definite.
+\answerlabel{Worked example} Two independent assets, volatilities .1 and .2: ERC gives $w=(2/3,1/3)$; both legs contribute equally to variance.
+\answerlabel{Interviewer follow-up} Why not normalize at every solver iteration? It changes the unconstrained problem; normalize after convergence.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q30. How do HRP, HERC and ERC compare?}{Level 2}
+\answerlabel{Oral answer} ERC equalizes individual risk contributions; HRP allocates hierarchically; HERC combines hierarchy and risk budgeting under a specified variant.
+\answerlabel{Reasoning and derivation} HRP builds distance $d_{ij}=\sqrt{(1-\rho_{ij})/2}$, performs hierarchical clustering, quasi-diagonalization and bisection. For two clusters with estimated variances $v_A,v_B$, HRP allocates $a_A=v_B/(v_A+v_B)$ and $a_B=1-a_A$; this is minimum variance if inter-cluster covariance is ignored. HERC uses a dendrogram cut and hierarchical risk allocation, depending on implementation. Neither HRP nor HERC guarantees global ERC.
+\answerlabel{Worked example} $v_A=.01,v_B=.04$: HRP weights for this split are .8 and .2.
+\answerlabel{Interviewer follow-up} Why can clusters be unstable? Correlation estimation error, linkage choice and regime shifts.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q31. Distinguish the three factor model families.}{Level 2}
+\answerlabel{Oral answer} Time-series: estimate exposures; cross-sectional: estimate factor returns at each date; statistical: extract latent factors.
+\answerlabel{Reasoning and derivation} Time-series: $r_{it}=\alpha_i+\beta_i^\top f_t+\epsilon_{it}$, OLS across time. Cross-section: $r_t=X_t f_t+\epsilon_t$ with characteristics known at decision time, WLS $\hat f_t=(X_t^\top W X_t)^{-1}X_t^\top Wr_t$ under full rank. Statistical: PCA on historical covariance, $\Sigma=U\Lambda U^\top$, leading eigenvectors maximize explained variance under orthogonality. Ex-post estimated factors must not be used as earlier signals.
+\answerlabel{Worked example} Two equal-vol assets with correlation .8: the first PCA factor is proportional to $(1,1)$ and explains 90\% of total variance.
+\answerlabel{Interviewer follow-up} Must a statistical factor have an economic interpretation? No.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q32. How does Affinity Propagation work?}{Level 3}
+\answerlabel{Oral answer} The algorithm exchanges messages to select exemplars without directly specifying the number of clusters.
+\answerlabel{Reasoning and derivation} With similarity $s(i,k)$ and diagonal preference $s(k,k)$, responsibility $r(i,k)=s(i,k)-\max_{k'\ne k}[a(i,k')+s(i,k')]$. Availability for $i\ne k$: $a(i,k)=\min(0,r(k,k)+\sum_{i'\notin\{i,k\}}\max(0,r(i',k)))$. On the diagonal $a(k,k)=\sum_{i'\ne k}\max(0,r(i',k))$. Damp each update by $\lambda$ to reduce oscillations. Exemplars are selected using combined messages and consistent postprocessing.
+\answerlabel{Worked example} Use $s(i,k)=-d_{ik}^2$ with correlation distance; test cluster stability by varying preference and historical window.
+\answerlabel{Interviewer follow-up} Complexity? $O(n^2)$ memory and optimized $O(n^2)$ per iteration; beware very large universes.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\section{Statistics, econometrics and ML}
+\prompt{Q33. Derive the OLS estimator.}{Level 1}
+\answerlabel{Oral answer} Minimize the sum of squared residuals to fit a linear relation.
+\answerlabel{Reasoning and derivation} $L(\beta)=(y-X\beta)^\top(y-X\beta)$. Expand: $y^\top y-2\beta^\top X^\top y+\beta^\top X^\top X\beta$. Gradient $-2X^\top y+2X^\top X\beta$. With full column rank, $\hat\beta=(X^\top X)^{-1}X^\top y$. Residuals are orthogonal to columns of $X$. In practice QR/SVD avoids squaring the condition number.
+\answerlabel{Worked example} $x=(1,2,3),y=(2,4,5)$ with intercept: slope 1.5, intercept .6667.
+\answerlabel{Interviewer follow-up} Does heteroskedasticity bias OLS? Not under exogeneity, but classical standard errors become incorrect.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q34. EWMA versus GARCH: what differs?}{Level 2}
+\answerlabel{Oral answer} EWMA exponentially weights shocks; GARCH adds a long-run variance under stationarity.
+\answerlabel{Reasoning and derivation} GARCH(1,1): $h_{t+1}=\omega+\alpha\epsilon_t^2+\beta h_t$. If $\E[\epsilon_t^2\mid\mathcal F_{t-1}]=h_t$, then under stationarity $\bar h=\omega+(\alpha+\beta)\bar h$, so $\bar h=\omega/(1-\alpha-\beta)$ when $\alpha+\beta<1$. EWMA: $h_{t+1}=\lambda h_t+(1-\lambda)\epsilon_t^2$, with no explicit long-run variance reversion.
+\answerlabel{Worked example} $h_t=.0001,\lambda=.94,\epsilon_t=-.02$: $h_{t+1}=.000118$, annualized vol $\sqrt{252h}=17.24\%$.
+\answerlabel{Interviewer follow-up} How compare forecasts? Out-of-sample QLIKE and net sizing performance, with matched horizons.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q35. HMM: filtering, prediction and smoothing.}{Level 3}
+\answerlabel{Oral answer} Only filtered or predicted probabilities with available parameters are admissible in real time.
+\answerlabel{Reasoning and derivation} For transitions $A_{ij}$ and density $f_j(y_t)$, predict $\tilde p_t(j)=\sum_i p_{t-1}(i)A_{ij}$, then Bayes: $p_t(j)=f_j(y_t)\tilde p_t(j)/\sum_k f_k(y_t)\tilde p_t(k)$. Next prediction $p_{t+1\mid t}=p_t A$. Smoothing also conditions on observations after $t$, creating leakage if used in a historical signal.
+\answerlabel{Worked example} Predicted stress .2, stress likelihood .6 and calm .1: posterior $.12/(.12+.08)=.6$.
+\answerlabel{Interviewer follow-up} How handle state labels? Identify states by economic properties at refit, not arbitrary numerical labels.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q36. Why can annualized Sharpe be misleading?}{Level 2}
+\answerlabel{Oral answer} The square-root-of-time rule notably assumes uncorrelated excess returns.
+\answerlabel{Reasoning and derivation} For stationary additive returns $x_t$ and autocovariance $\gamma_k$, expand $\Var(\sum_{t=1}^A x_t)$: diagonal terms give $A\gamma_0$ and lag $k$ occurs $2(A-k)$ times. Hence variance $A\gamma_0+2\sum_{k=1}^{A-1}(A-k)\gamma_k$. Mean is $A\mu$. Naive Sharpe $\sqrt A\mu/\sqrt{\gamma_0}$ may overstate risk-adjusted performance with positive autocorrelation.
+\answerlabel{Worked example} If $A=2$ and correlation .5, aggregate variance is $3\gamma_0$ rather than $2\gamma_0$.
+\answerlabel{Interviewer follow-up} How test robustness? HAC, block bootstrap, subperiods, costs and selection adjustment.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\section{QIS: systematic strategies}
+\prompt{Q37. Build a volatility targeting strategy.}{Level 1}
+\answerlabel{Oral answer} Adjust exposure to bring forecast volatility close to a target, without guaranteeing realized risk.
+\answerlabel{Reasoning and derivation} For deterministic cash, $R_p=wR+(1-w)r_c$, hence $\Var_t(R_p)=w^2\Var_t(R)$. Solve $\min_{0\le w\le w_{max}}(w\hat\sigma-\sigma^*)^2$: derivative vanishes at $w=\sigma^*/\hat\sigma$ and convexity implies projection onto the interval. Compute historical volatility, apply floor and cap, set weight before future return, book turnover and funding.
+\answerlabel{Worked example} Target 10\%, vol 5\%, cap 1.5: weight 1.5, forecast risk 7.5\%. If gap is -8\%, risky loss is 12\%.
+\answerlabel{Interviewer follow-up} Why is the strategy procyclical? After a volatility shock it reduces risk, sometimes after the decline.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q38. Trend following versus cross-sectional momentum: what differs?}{Level 2}
+\answerlabel{Oral answer} The former compares an asset with its past; the latter ranks assets relative to each other.
+\answerlabel{Reasoning and derivation} Trend: \[s_t=\operatorname{sign}\left(\sum_{j=0}^{L-1}\log(P_{t-j}/P_{t-j-1})\right).\], weight $s_t\min(w_{max},\sigma^*/\hat\sigma_t)$. Cross-section: maximize $s^\top w$ under gross/net constraints and possibly beta, sector and costs; top/bottom ranking is a simple rule. Both require point-in-time universe, admissible execution and sizing separate from signal.
+\answerlabel{Worked example} Scores -2\%, -5\%, -12\%: trend may short all; cross-section may buy the first and short the last.
+\answerlabel{Interviewer follow-up} Does dollar-neutral mean beta-neutral? No, $\mathbf1^\top w=0$ does not imply $\beta^\top w=0$.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q39. How do you build robust pairs trading?}{Level 2}
+\answerlabel{Oral answer} Estimate a long-run relation and trade deviations subject to risk, liquidity and borrow constraints.
+\answerlabel{Reasoning and derivation} Estimate $\log P_A=c+b\log P_B+z$ on training data. Test residual stationarity using cointegration-appropriate thresholds. For $z_{t+1}-m=\rho(z_t-m)+\epsilon$, expected deviation at horizon $h$ is $\rho^h(z_t-m)$; half-life $\log(.5)/\log\rho$ for $0<\rho<1$. Z-score signal, entry/exit/stop set ex ante. One log-spread unit corresponds to notionals $N$ and $-bN$, not identical share quantities.
+\answerlabel{Worked example} $b=.8,N=10000,P_A=50,P_B=100$: long 200 A shares, short 80 B shares. Gross 18000.
+\answerlabel{Interviewer follow-up} Why is high correlation insufficient? Two series may be highly correlated and have a nonstationary spread.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q40. Covered call, protective put, collar and straddle: what exposures?}{Level 2}
+\answerlabel{Oral answer} These strategies reshape risk through combinations of spot and options.
+\answerlabel{Reasoning and derivation} Covered call $S-C$: positive delta, negative gamma and vega under BS. Protective put $S+P$: positive delta, positive gamma and vega. Collar $S+P(K_1)-C(K_2)$: terminal floor and cap, net gamma/vega of variable sign. Long straddle $C(K)+P(K)$: positive gamma/vega and delta often near zero, not exactly. Delta hedging better isolates volatility risk, without eliminating vega, jumps or costs.
+\answerlabel{Worked example} $S_0=100$, sell 105 call for 3, buy 90 put for 2: collar, excluding funding/dividends, initial value 99, payoff between 90 and 105.
+\answerlabel{Interviewer follow-up} Does a short straddle always profit if spot ends at strike? Dynamic hedging P\&L also depends on path and costs.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\section{Backtesting, risk and validation}
+\prompt{Q41. What is look-ahead bias?}{Level 1}
+\answerlabel{Oral answer} Using information at decision time that was not available then.
+\answerlabel{Reasoning and derivation} Let $r_t$ be iid centered normal with volatility $\sigma$. Impossible strategy $w_t=\ind_{r_t>0}$ applied to $r_t$ has mean $\E[r_t^+]=\sigma/\sqrt{2\pi}$ by integrating $z\phi(z)$. With causal weight $w_t$ applied to independent $r_{t+1}$, expectation $\E[w_t]\E[r_{t+1}]=0$. The false premium is entirely due to timing.
+\answerlabel{Worked example} Daily vol 1\%: false expected return .399\% per day. A one-row shift can remove all alpha.
+\answerlabel{Interviewer follow-up} How test? Modify future data and verify that states up to the cutoff date remain unchanged.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q42. Derive the NAV invariant during a trade.}{Level 2}
+\answerlabel{Oral answer} Trading at mid creates no wealth; fees and slippage reduce NAV.
+\answerlabel{Reasoning and derivation} For $V=B+qmp$, trade $\delta q$ executed at $e$, fee $c$, cash $B'=B-\delta qme-c$, quantity $q'=q+\delta q$. Subtract to get $V'-V=\delta qm(p-e)-c$. For a short option, premium received and market liability cancel at mid. Daily settled futures: book variation margin, not notional as an asset.
+\answerlabel{Worked example} Cash 1000, buy 4 shares at 101, mark 100, fee 2: cash 594, NAV 994. Loss 6.
+\answerlabel{Interviewer follow-up} Why compare cash and positions separately? Two opposite errors can cancel in NAV.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q43. How do you validate an engine migration incrementally?}{Level 3}
+\answerlabel{Oral answer} Freeze data and conventions; compare layer by layer, then validate the autonomous engine and parallel run.
+\answerlabel{Reasoning and derivation} For components $f_i^A,f_i^B$, $x_i^A=f_i^A(x_{i-1}^A)$, $x_i^B=f_i^B(x_{i-1}^B)$. Add and subtract $f_i^B(x_{i-1}^A)$ in the total error. This gives $e_i^{tot}=e_i^{local}+e_i^{prop}$, where $e_i^{local}=f_i^B(x_{i-1}^A)-f_i^A(x_{i-1}^A)$ and $e_i^{prop}=f_i^B(x_{i-1}^B)-f_i^B(x_{i-1}^A)$. Injecting A inputs isolates local error. Compare snapshots, signals, weights, orders, fills, cash, marks, Greeks and NAV; full outer join for missing keys.
+\answerlabel{Worked example} A applies .5 to a +4\% return, B applies 1: NAV 102 versus 104 on base 100. Inject weight .5 into B: if NAV is 102, investigate signal/sizing/timing upstream.
+\answerlabel{Interviewer follow-up} When sign off? Mandatory coverage, documented accepted differences, no blockers, regression tests, autonomous run, shadow run and tested rollback.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q44. How do you demonstrate equivalence of two Monte Carlo pricers?}{Level 3}
+\answerlabel{Oral answer} Use common scenarios and an economic equivalence margin specified before testing.
+\answerlabel{Reasoning and derivation} On identical innovations, $D_i=Y_i^B-Y_i^A$. $\Var(\bar D)=[\Var(Y_B)+\Var(Y_A)-2\Cov(Y_A,Y_B)]/n$. Construct a confidence interval; a 5\% TOST usually corresponds to a two-sided 90\% interval fully inside $(-\delta,\delta)$. Failure to reject equality does not prove equivalence. Also check discretization bias, units and convergence.
+\answerlabel{Worked example} $n=10000,\bar D=.002,s_D=.1$: SE=.001; approximate 90\% CI [.000355,.003645], inside .01 margin.
+\answerlabel{Interviewer follow-up} Why is an identical seed insufficient? RNG call order may differ; freeze innovations by scenario.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q45. VaR and Expected Shortfall: definition and limitations.}{Level 2}
+\answerlabel{Oral answer} VaR is a loss quantile; ES averages tail quantiles beyond the chosen level.
+\answerlabel{Reasoning and derivation} For loss $L$, $\VaR_\alpha=\inf\{l:F_L(l)\ge\alpha\}$ and $\ES_\alpha=(1-\alpha)^{-1}\int_\alpha^1\VaR_u\,du$. For normal $L=\mu+\sigma Z$, substitute $u=\Phi(z)$ to get $ES=\mu+\sigma\phi(\Phi^{-1}(\alpha))/(1-\alpha)$ since $\int_z^\infty x\phi(x)dx=\phi(z)$. ES accounts for severity beyond the quantile.
+\answerlabel{Worked example} $\mu=0,\sigma=100000,\alpha=.99$: VaR 232635, ES about 266521.
+\answerlabel{Interviewer follow-up} Why stress test? Historical or normal tails may underestimate gaps, liquidity and correlation breakdowns.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\section{Python, architecture and performance}
+\prompt{Q46. List, tuple, dict and set: what properties?}{Level 1}
+\answerlabel{Oral answer} List: mutable ordered; tuple: immutable ordered; dict: mutable with hashable keys and insertion order; set: mutable with no guaranteed order and hashable elements.
+\answerlabel{Reasoning and derivation} Lists and tuples allow indexing and duplicates. A tuple does not allow replacing elements, but can reference a mutable list. A tuple is hashable only if all its elements are hashable. Dict and set offer average $O(1)$ lookup under hashing assumptions, versus $O(n)$ value search in a list. List append is amortized $O(1)$; insertion at the start is $O(n)$.
+\answerlabel{Worked example} Use a tuple of ticker, maturity and strike as cache key if components are immutable, and deque for a rolling window.
+\answerlabel{Interviewer follow-up} Does assignment copy the object? No, it binds another name to the object.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q47. Why can Polars LazyFrame speed up a pipeline?}{Level 2}
+\answerlabel{Oral answer} The engine optimizes the overall plan before execution and uses native columnar expressions, often in parallel.
+\answerlabel{Reasoning and derivation} In eager mode operations produce results immediately. In lazy mode scan, filter, select and expressions describe a plan; the optimizer can push projections and predicates toward the scan, eliminate redundant operations and choose join strategies. Parallelism comes from the native engine, not the word lazy. Streaming depends on plan and version; collect materializes results. Row-wise Python UDFs can limit gains.
+\answerlabel{Worked example} 100 million rows, 30 float64 columns: 24 GB raw for all values; reading 3 columns reduces theoretical volume to 2.4 GB excluding metadata and compression.
+\answerlabel{Interviewer follow-up} Why retain warm-up before date filtering? Otherwise early rolling windows lose required history.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q48. Concurrency, parallelism and GIL: how do you choose?}{Level 2}
+\answerlabel{Oral answer} Concurrency overlaps multiple in-progress tasks; parallelism actually executes computations simultaneously.
+\answerlabel{Reasoning and derivation} Asyncio fits nonblocking I/O, threads fit blocking clients and native computations releasing the GIL. In traditional GIL-enabled CPython, threads generally do not parallelize pure CPU bytecode; separate processes can, at serialization and memory cost. Free-threaded builds change constraints. Amdahl: $T_m/T_1=1-p+p/m$, so speedup $1/(1-p+p/m)$.
+\answerlabel{Worked example} 90\% parallelizable, 8 workers: ideal speedup 4.71, not 8. Beware existing BLAS and Polars threads.
+\answerlabel{Interviewer follow-up} Does the GIL protect ledger races? No, protect the invariant or enforce a single writer.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q49. Asyncio: coroutine, task, gather and TaskGroup.}{Level 2}
+\answerlabel{Oral answer} A coroutine can suspend; a task schedules it; gather and TaskGroup coordinate multiple tasks.
+\answerlabel{Reasoning and derivation} Calling an async function creates a coroutine object. await returns control to the event loop if the awaited object is not ready. gather preserves result order; TaskGroup structures task lifetime and generally cancels remaining tasks on a non-cancellation failure. Blocking calls in the loop delay all other tasks. to\_thread offloads blocking work, without guaranteeing thread termination on cancellation.
+\answerlabel{Worked example} 16 requests of .03 s, concurrency 4: ideal lower bound .12 s versus .48 s sequential. A 10/s quota imposes another constraint.
+\answerlabel{Interviewer follow-up} Semaphore = rate limiter? No, number in flight versus launch frequency.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q50. Composition, aggregation and inheritance: what choice for a pricer?}{Level 2}
+\answerlabel{Oral answer} Prefer simple contracts and composition when objects have distinct responsibilities.
+\answerlabel{Reasoning and derivation} A Call contract describes strike and maturity; a pricer receives the contract and market snapshot. The engine can own its ledger (composition) and reference a shared DataProvider (aggregation). Inheritance implies substitutability: a European pricer must not claim American compatibility. Protocol defines structural typing; an ABC enforces certain abstract methods at instantiation.
+\answerlabel{Worked example} Adapt a legacy pricer to price per unit rather than per contract; test multiplier and currency at the boundary.
+\answerlabel{Interviewer follow-up} Why inject dependencies? To replace pricer or data source without changing ledger, and test reproducibly.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q51. Decorators, closures and caching: what pitfalls?}{Level 2}
+\answerlabel{Oral answer} A decorator replaces a function with a wrapper; a closure captures its lexical environment.
+\answerlabel{Reasoning and derivation} A wrapper must propagate values and exceptions and preserve metadata via functools.wraps. Captured loop variables are often read late; freeze values using a default argument or factory. A pricing cache key must include contract, snapshot, model and conventions; Python hash is not a persistent cross-process identifier.
+\answerlabel{Worked example} Three lambdas created in a loop over 1,2,3 may all return 3; explicit default capture gives 1,2,3.
+\answerlabel{Interviewer follow-up} Is a frozen dataclass deeply immutable? No, a list or ndarray field can still be mutable.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q52. NumPy: explain broadcasting, views and complexity.}{Level 2}
+\answerlabel{Oral answer} NumPy handles homogeneous arrays; broadcasting virtually extends compatible dimensions.
+\answerlabel{Reasoning and derivation} Dimensions are compared from the right: they must match or one must equal 1. For $X$ of shape $(T,n)$ and weights $w$ of shape $(n,)$, matrix product costs $O(Tn)$. Elementwise multiplication produces $(T,n)$, then sum across assets. Basic slicing is often a view; advanced indexing generally copies. Temporaries may dominate memory.
+\answerlabel{Worked example} A float64 array of 200000 paths and 252 dates occupies 403.2 decimal MB. For a terminal payoff, store only the terminal.
+\answerlabel{Interviewer follow-up} Why vectorize? Reduce Python overhead, not necessarily asymptotic complexity.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q53. How do you process market data larger than RAM?}{Level 2}
+\answerlabel{Oral answer} Read necessary columns and partitions, aggregate in batches or use a streaming query engine.
+\answerlabel{Reasoning and derivation} Store date-partitioned Parquet with reasonable file sizes; filter dates and instruments, project columns, use lazy scans and inspect explain. A global join or sort may require more memory; final collect must fit in memory. Write partitioned outputs or use a sink when supported. Preserve raw data, schema, availability timestamp and version for audit.
+\answerlabel{Worked example} If a 500-asset pipeline needs 100 ms per request and allows 50 calls/s, minimum duration is 10 s excluding failures even with 100 workers available.
+\answerlabel{Interviewer follow-up} How prevent duplicates on retry? Idempotency keys and atomic publication transactions.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\section{Additional advanced questions}
+\prompt{Q54. Why must a call be convex in strike?}{Level 3}
+\answerlabel{Oral answer} Payoff convexity in strike is preserved by discounted expectation; it prevents butterfly arbitrage.
+\answerlabel{Reasoning and derivation} For $K_1<K_2<K_3$, write $K_2=\lambda K_1+(1-\lambda)K_3$. By convexity of $(S_T-K)^+$, $C(K_2)\le\lambda C(K_1)+(1-\lambda)C(K_3)$. Also, under a continuous density and deterministic rates, $\partial_K C=-D\Pr^{\mathbb Q}(S_T>K)$ and $\partial_{KK}C=D f_{S_T}(K)\ge0$. Slopes must lie between $-D$ and zero.
+\answerlabel{Worked example} Strikes 90,100,110; calls 14,10,5: butterfly $14-2(10)+5=-1$. Buying this nonnegative payoff at negative price is an idealized arbitrage.
+\answerlabel{Interviewer follow-up} Do bid-ask spreads matter? Yes, check actual executability after costs.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q55. Derive the pathwise delta estimator and explain AAD.}{Level 3}
+\answerlabel{Oral answer} Differentiate payoff with respect to input on each path, under conditions allowing interchange of derivative and expectation.
+\answerlabel{Reasoning and derivation} Under GBM, $S_T=S_0A(Z)$ with $A$ independent of $S_0$. For a call, the difference quotient is dominated by integrable $A$; payoff is differentiable except at strike, a probability-zero event. Hence $\Delta=D\E[A\ind_{S_T>K}]$. For a digital, naive pathwise derivative is almost surely zero but true delta is not. Likelihood ratio differentiates the density. AAD applies the chain rule in reverse mode, useful for one scalar output and many inputs.
+\answerlabel{Worked example} For $F=Se^{(r-q)T}$, adjoints: $F_S=F/S$, $F_r=TF$, $F_q=-TF$.
+\answerlabel{Interviewer follow-up} Does AAD remove model risk? No, it differentiates the implemented algorithm and depends on recalibration convention.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q56. How do you derive local volatility with Dupire?}{Level 3}
+\answerlabel{Oral answer} Use a sufficiently smooth arbitrage-free call price surface to recover local diffusion consistent with its marginals.
+\answerlabel{Reasoning and derivation} With constant deterministic rates and dividends, integrate Fokker-Planck for $dS=(r-q)Sdt+\sigma_{loc}(t,S)SdW$ against $(S-K)^+$. Two integrations by parts give $C_T=\tfrac12\sigma_{loc}^2(T,K)K^2 C_{KK}-(r-q)KC_K-qC$. Hence $\sigma_{loc}^2=2[C_T+(r-q)KC_K+qC]/(K^2 C_{KK})$. The derivation assumes vanishing boundary terms and regular density and derivatives.
+\answerlabel{Worked example} With a constant Black-Scholes surface, substitution of the forward PDE recovers $\sigma_{loc}=\sigma$.
+\answerlabel{Interviewer follow-up} Why is the formula fragile? Numerical derivatives amplify noise; nearly zero density makes the ratio unstable.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q57. How do you define and calibrate Heston?}{Level 3}
+\answerlabel{Oral answer} Heston introduces stochastic variance correlated with underlying shocks.
+\answerlabel{Reasoning and derivation} Under $\mathbb Q$, $dS/S=(r-q)dt+\sqrt v dW_1$, $dv=\kappa(\theta-v)dt+\xi\sqrt v dW_2$, $d\langle W_1,W_2\rangle=\rho dt$. Variance follows CIR dynamics. Calibrate $v_0,\kappa,\theta,\xi,\rho$ by minimizing $\sum_j\omega_j(C_j^{model}-C_j^{mkt})^2$ under domain constraints. Affine characteristic function enables Fourier pricing; beware numerical stability and weakly identifiable parameters.
+\answerlabel{Worked example} Negative correlation $\rho<0$ tends to produce negative equity skew. Check prices and Greeks across a grid, not just calibration RMSE.
+\answerlabel{Interviewer follow-up} Do two equally good calibrations yield the same autocall price? No, joint dynamics and forward smile may differ.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q58. What is the principle of the Merton model?}{Level 2}
+\answerlabel{Oral answer} Shareholders hold a call on firm assets; risky debt equals risk-free debt minus a put.
+\answerlabel{Reasoning and derivation} With assets $A_T$ and face debt $K$ at maturity, equity $(A_T-K)^+$, debt $\min(A_T,K)=K-(K-A_T)^+$. Under asset GBM, use BS to value equity and debt. Risk-neutral maturity PD is $\Phi(-d_2)$ computed on assets, not equity price. Under physical measure replace pricing drift with relevant physical drift.
+\answerlabel{Worked example} If terminal assets are 70 and debt 100: shareholders 0, creditors 70; if assets 130: shareholders 30, creditors 100.
+\answerlabel{Interviewer follow-up} Key limitation? Assets and volatility not directly observable, complex debt, and no intermediate default.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q59. What are CVA and wrong-way risk?}{Level 2}
+\answerlabel{Oral answer} CVA is the value adjustment for counterparty default risk; wrong-way risk means exposure rises as counterparty credit quality deteriorates.
+\answerlabel{Reasoning and derivation} Under independence and constant recovery, \[CVA=(1-R)\int D(t)EE^+(t)\,dPD(t)\], where $EE^+$ is expected positive exposure at that date, not already discounted. Under dependence, calculate exposure conditional on default in a joint expectation. Netting, collateral and margin period of risk alter exposure.
+\answerlabel{Worked example} One period, $EE^+=100000$, incremental PD 2\%, LGD 60\%, $D=.97$: CVA 1164.
+\answerlabel{Interviewer follow-up} Can CVA use average signed exposure? No, counterparty default primarily threatens positive exposure.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q60. Derive the change of numeraire for an interest rate option.}{Level 3}
+\answerlabel{Oral answer} Choosing a strictly positive asset as unit of account makes relative prices martingales under the associated measure.
+\answerlabel{Reasoning and derivation} For numeraires $B,N$, define $Z_t=(N_t/B_t)/(N_0/B_0)$. If $Z$ is a true martingale under $\mathbb Q^B$, define $d\mathbb Q^N/d\mathbb Q^B=Z_T$. By Bayes, $V_t=N_t\E^{\mathbb Q^N}[H_T/N_T\mid\mathcal F_t]$. Indeed, replacing the expectation by $\E^{\mathbb Q^B}[Z_TH_T/N_T\mid\mathcal F_t]/Z_t$ cancels $N_T$ and gives money-market pricing. For a caplet paid at $T_2$, use $N_t=P(t,T_2)$; the period forward is a martingale under the $T_2$ measure in the standard setting.
+\answerlabel{Worked example} Caplet: $V_0=P(0,T_2)N\alpha\E^{T_2}[(L_{T_1}-K)^+]$. The fixing date is not the payment date.
+\answerlabel{Interviewer follow-up} What numeraire for a swaption? The fixed-leg annuity, with its associated swap measure and consistent conventions.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q61. Black 76 or Bachelier: explain both formulas.}{Level 2}
+\answerlabel{Oral answer} Black assumes a lognormal forward; Bachelier assumes a normal forward, which can be negative.
+\answerlabel{Reasoning and derivation} Under the appropriate measure, Black uses $F_T=F_0\exp(-a^2/2+aZ)$ with $a=\sigma_B\sqrt T$. Call value is $D(F\Phi(d_1)-K\Phi(d_2))$. In Bachelier, $F_T=F+\sigma_N\sqrt T Z$; set $h=(F-K)/(\sigma_N\sqrt T)$. Integrating the truncated normal gives $C=D[(F-K)\Phi(h)+\sigma_N\sqrt T\phi(h)]$. For a swaption replace $D$ by annuity and multiply by notional.
+\answerlabel{Worked example} ATM, $T=1$, $F=.03$, normal vol 60 bp: undiscounted forward value $.006/\sqrt{2\pi}=.002394$. For small volatility, Black 20\% gives a similar result.
+\answerlabel{Interviewer follow-up} Are vegas directly comparable? No, normal (rate) and lognormal (relative) volatility units differ.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q62. Why is a geometric Asian easier to price?}{Level 3}
+\answerlabel{Oral answer} The log of a geometric average is a sum of Gaussian variables under GBM.
+\answerlabel{Reasoning and derivation} For observations $t_i$, $G=(\prod S_{t_i})^{1/n}$, so $\log G=n^{-1}\sum\log S_{t_i}$. Its mean is $m=\log S_0+(r-q-\sigma^2/2)n^{-1}\sum t_i$, variance $v=\sigma^2n^{-2}\sum_{i,j}\min(t_i,t_j)$ since $\Cov(W_s,W_t)=\min(s,t)$. Thus $\E G=e^{m+v/2}$ and geometric call equals $D[e^{m+v/2}\Phi(d_1)-K\Phi(d_2)]$, with $d_2=(m-\log K)/\sqrt v$, $d_1=d_2+\sqrt v$.
+\answerlabel{Worked example} Fixings .5 and 1 year, $\sigma=.2$: log-average variance $.04(.5+.5+.5+1)/4=.025$.
+\answerlabel{Interviewer follow-up} How price an arithmetic Asian? Monte Carlo using geometric Asian as control variate, accounting for past fixings.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q63. Derive variance swap replication.}{Level 3}
+\answerlabel{Oral answer} A log contract and dynamic trading replicate continuous variance under diffusion; options replicate the log contract.
+\answerlabel{Reasoning and derivation} Under continuous diffusion, $d\log S=dS/S-\tfrac12\sigma_t^2dt$. Integrating gives $\int_0^T\sigma_t^2dt=2\int_0^T dS_t/S_t-2\log(S_T/S_0)$. With deterministic rates and dividends, apply this to a normalized forward underlying to remove carry. Function $g(x)=-\log(x/F)$ has $g''(K)=1/K^2$. Integral expansion around $F$: affine term plus $\int_0^F(K-x)^+/K^2dK+\int_F^\infty(x-K)^+/K^2dK$. In expectation under the appropriate pricing measure, the linear term in $S_T-F$ cancels. Annualized variance strike is then $2/(TD)$ times integrals of OTM put and call prices weighted by $1/K^2$.
+\answerlabel{Worked example} Variance strike .04, realized variance .09, variance notional 100000 per decimal unit: payoff 5000.
+\answerlabel{Interviewer follow-up} Limitations? Jumps, discrete strikes, unquoted wings, sampling dates, caps and variance convention.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q64. How do you price an American option using Longstaff-Schwartz?}{Level 3}
+\answerlabel{Oral answer} Approximate continuation value by regression to construct an exercise policy on a date grid.
+\answerlabel{Reasoning and derivation} At maturity, cash flow $H_T$. Moving backward through dates $t_i$, construct each path's selected future cash flow discounted to $t_i$. On ITM paths fit $\min_\beta\sum_j(Y_j-\beta^\top\psi(S_{ij}))^2$. Exercise if $H(S_{ij})>\hat C(S_{ij})$, otherwise retain future cash flow. For out-of-sample evaluation, freeze the policy then apply to fresh paths. An admissible policy gives an expected lower bound on optimal stopping value on the same grid.
+\answerlabel{Worked example} Put, strike 100, spot 90: exercise 10. If estimated continuation is 11, hold; if 8, exercise.
+\answerlabel{Interviewer follow-up} Why test on fresh paths? Reusing paths to learn and evaluate may create look-ahead or optimism bias.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q65. How does CPPI work and where does gap risk arise?}{Level 2}
+\answerlabel{Oral answer} Allocate a multiple of the cushion between wealth and floor to risky assets; a gap can breach the floor before rebalancing.
+\answerlabel{Reasoning and derivation} Let $F_t$ be a floor growing at risk-free rate $r$, $C_t=V_t-F_t$, risky exposure $E_t=mC_t$ while cushion is positive, without cap. With risky asset $dS/S=\mu dt+\sigma dW$, self-financing gives $dC=C[r+m(\mu-r)]dt+m\sigma CdW$. This is a GBM and stays positive continuously under these assumptions. In discrete time with zero cash rate, $C_{t+1}=C_t(1+mR_{t+1})$; a return below $-1/m$ makes the cushion negative.
+\answerlabel{Worked example} NAV 100, floor 80, multiplier 4: risky exposure 80. A -30\% gap gives NAV 76, breaching floor by 4.
+\answerlabel{Interviewer follow-up} Does CPPI guarantee capital? No, given gaps, costs, liquidity and funding risk.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q66. Derive coordinate descent updates for ERC.}{Level 3}
+\answerlabel{Oral answer} Each update minimizes the convex risk-budgeting objective along one coordinate.
+\answerlabel{Reasoning and derivation} In $f(x)=\tfrac12x^\top\Sigma x-\sum b_i\log x_i$, fix all $x_j$ except $x_i$. Set $a=\Sigma_{ii}>0$, $c=\sum_{j\ne i}\Sigma_{ij}x_j$. Condition $ax_i+c-b_i/x_i=0$ gives $ax_i^2+cx_i-b_i=0$. Positive root $x_i=(-c+\sqrt{c^2+4ab_i})/(2a)$. For $c\ge0$, equivalent formula $2b_i/(c+\sqrt{c^2+4ab_i})$ avoids cancellation. Cycle coordinates, check contribution residual, then normalize.
+\answerlabel{Worked example} If $\Sigma$ is diagonal, $c=0$ and $x_i=\sqrt{b_i/\Sigma_{ii}}$. With equal budgets, inverse-volatility weights.
+\answerlabel{Interviewer follow-up} What if individual caps apply? Exact ERC may be infeasible; reformulate constraints and document budget deviations.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q67. Derive projection of a signal onto factor neutrality constraints.}{Level 3}
+\answerlabel{Oral answer} Minimize distance to raw weights subject to linear neutrality constraints.
+\answerlabel{Reasoning and derivation} Let $A$ contain unwanted exposures and $u$ be raw weights. Solve $\min_w\tfrac12\Vert{}w-u\Vert{}^2$ subject to $A^\top w=0$. Lagrangian $L=\tfrac12\Vert{}w-u\Vert{}^2+\lambda^\top A^\top w$. FOC $w-u+A\lambda=0$, hence $w=u-A\lambda$. Substitute into constraint to obtain $(A^\top A)\lambda=A^\top u$. Under full column rank, $w=[I-A(A^\top A)^{-1}A^\top]u$. Use QR/SVD in practice if columns are dependent.
+\answerlabel{Worked example} With dollar neutrality only and $u=(.6,.2,-.4)$, subtract mean $.13333$: $w=(.46667,.06667,-.53333)$.
+\answerlabel{Interviewer follow-up} Can weights then be clipped without checks? No, clipping can break neutrality; use a constrained QP.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q68. Why shrink a covariance matrix?}{Level 2}
+\answerlabel{Oral answer} Reduce estimation error and stabilize weights at the cost of controlled bias.
+\answerlabel{Reasoning and derivation} Estimator $\hat\Sigma=(1-\delta)S+\delta F$ combines sample covariance and structured target. For $F=\tau I$, eigenvalues become $(1-\delta)\lambda_i+\delta\tau$. Small eigenvalues are lifted, making inversion less sensitive. For Frobenius loss, write $\E\Vert{}S-\Sigma+\delta(F-S)\Vert{}_F^2$; differentiate to get $\delta^*=\E\langle S-\Sigma,S-F\rangle/\E\Vert{}S-F\Vert{}_F^2$, clipped to [0,1] if needed. Ledoit-Wolf estimates intensity from data under specific assumptions.
+\answerlabel{Worked example} Eigenvalues .0001 and .04, condition number 400. With $\delta=.1,\tau=.02005$, new values .002095 and .038005, condition number about 18.14.
+\answerlabel{Interviewer follow-up} Does shrinkage always improve Sharpe? No, validate out of sample and account for turnover.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q69. Derive actual turnover for a rebalanced portfolio.}{Level 2}
+\answerlabel{Oral answer} Compare targets against weights after market drift, not previous targets.
+\answerlabel{Reasoning and derivation} Without cash or costs, pre-trade wealth $V^-=V_0(1+\sum_iw_ir_i)$. Leg $i$ value: $V_0w_i(1+r_i)$. Thus $w_i^-=w_i(1+r_i)/(1+\sum_jw_jr_j)$. Gross turnover $\sum_i\lvert w_i^*-w_i^-\rvert$, one-way half for a fully invested portfolio with no flows. If targets refer to after-cost NAV, jointly solve net value and quantities.
+\answerlabel{Worked example} Weights 50/50, returns +10\% and -10\%: drift 55/45, gross volume 10\% to return to 50/50. At 10 bp on traded amount, cost is 1 bp of NAV.
+\answerlabel{Interviewer follow-up} Why not halve turnover without clarification? One-way and two-way conventions differ.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q70. How do you handle multiple strategy tests?}{Level 3}
+\answerlabel{Oral answer} Document all trials and adjust optimism in the selected best result.
+\answerlabel{Reasoning and derivation} For $M$ independent null tests at level $\alpha$, probability of no false positive is $(1-\alpha)^M$; at least one is $1-(1-\alpha)^M$. Bonferroni uses individual threshold $\alpha/M$ and controls family-wise error by the union bound even under dependence. For Sharpe research, PSR accounts for moments and uncertainty; DSR raises the benchmark for selection among trials, with assumptions about effective count and dispersion. Separate training, validation and final test remain essential.
+\answerlabel{Worked example} 100 independent tests at 5\%: probability of at least one false positive $1-.95^{100}=99.41\%$.
+\answerlabel{Interviewer follow-up} Why not repeatedly pick the best OOS Sharpe? That test becomes validation and is no longer an independent final sample.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q71. How do you purge time-series validation with overlapping labels?}{Level 2}
+\answerlabel{Oral answer} Exclude training labels whose information interval overlaps validation.
+\answerlabel{Reasoning and derivation} If $y_t=\log(P_{t+h}/P_t)$, it depends on data through $t+h$. For validation starting at $v$, retain only training labels fully known before decision $v$; depending on convention $t+h<v$ is conservative. With nonchronological folds, also remove label intervals overlapping validation and use an embargo where temporal dependence warrants it. Fit scaler and model on training only.
+\answerlabel{Worked example} $h=5$, validation starts on day 100: training labels for days 95 to 99 are not admissible before 100 under the strict rule.
+\answerlabel{Interviewer follow-up} Is walk-forward automatically sufficient? No, check label availability, revised data and hyperparameter selection.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q72. How do you choose a numerical Greek bump?}{Level 2}
+\answerlabel{Oral answer} Balance truncation error and amplification of noise or rounding.
+\answerlabel{Reasoning and derivation} Taylor: $V(x+h)=V+hV'+h^2V''/2+h^3V'''/6+O(h^4)$ and its negative-bump version. Subtract then divide by $2h$ to get $V'+h^2V'''/6+O(h^4)$ under sufficient smoothness. If absolute pricing error is order $\epsilon$, the quotient amplifies it as $O(\epsilon/h)$. Error model $Ah^2+B\epsilon/h$: derivative $2Ah-B\epsilon/h^2=0$, optimum $h=(B\epsilon/(2A))^{1/3}$. For Monte Carlo use common scenarios and check empirical noise.
+\answerlabel{Worked example} Bump spot by 0.01, 0.1 and 1 on spot 100; compare convergence against analytical delta rather than assume smallest bump is best.
+\answerlabel{Interviewer follow-up} Vega per vol point? Multiply derivative by .01; rho per bp: multiply by .0001.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q73. Why can joins and missing values break a migration?}{Level 2}
+\answerlabel{Oral answer} A join changes the row population; a missing value is not a zero price.
+\answerlabel{Reasoning and derivation} If a key occurs $a_k$ times in A and $b_k$ times in B, an inner join yields $a_kb_k$ rows for that key. Validation on the intersection can hide missing keys. Enforce uniqueness, cardinality and schema, use full or anti joins to detect missing keys, compare nulls and NaNs separately, then test finite values with absolute and relative tolerances. In Polars null denotes absence; NaN is a special floating-point value, so fill-null does not replace NaN.
+\answerlabel{Worked example} Two position rows and three quotes with the same key: 6 rows after join, potentially inflating the book.
+\answerlabel{Interviewer follow-up} How handle missing data? According to an explicit policy: stop, controlled stale mark or validated fallback, never silent zero.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\prompt{Q74. How do you avoid race conditions and deadlocks?}{Level 2}
+\answerlabel{Oral answer} Protect critical sections and control resource acquisition order; limit shared mutable state.
+\answerlabel{Reasoning and derivation} Two workers read cash 100, compute 110 and 120, then write: possible result 120 instead of 130. The lock must cover read-compute-write. Deadlock occurs if A holds lock 1 and waits for 2 while B holds 2 and waits for 1. Enforce global ordering and avoid nested waits in a saturated pool. A single-writer ledger receiving immutable events through a bounded queue reduces shared invariants and provides backpressure.
+\answerlabel{Worked example} Producer 1000 events/s, consumer 800/s: backlog grows 200/s, so 12000 in one minute without regulation.
+\answerlabel{Interviewer follow-up} Does a lock protect multiple processes by default? No, use inter-process mechanisms or avoid shared state.
+\par\smallskip\noindent{\color{teal!25}\rule{\linewidth}{.4pt}}\par
+\clearpage\section{Hands-on Python interview exercises}
+Run each example as a standalone Python 3.11+ script. NumPy, pandas and Polars are optional dependencies for the corresponding exercises. Outputs are assertions or illustrative diagnostics.
+\Needspace{8\baselineskip}\subsection{Data structures and copies}
+\answerlabel{Task} Create a book, modify a shallow copy and show why a tuple is immutable.
+\answerlabel{Solution rationale} A tuple prevents replacement of references, not mutation of referenced objects. A deep copy isolates nested lists; in production prefer an immutable snapshot. The set deduplicates and the dict indexes.
+\begin{lstlisting}
+from copy import deepcopy
+prices = [100, 102, 99]
+prices.append(105)
+prices.extend([103, 104])
+prices.insert(1, 101)
+prices.remove(99)
+prices.sort()
+assert prices == [100, 101, 102, 103, 104, 105]
+key = ("SPX", 202701, 100)
+try:
+    key[2] = 110
+except TypeError:
+    print("tuple is immutable")
+book = {key: [1, 2]}
+shallow = book.copy()
+independent = deepcopy(book)
+shallow[key].append(3)
+assert book[key] == [1, 2, 3]
+assert independent[key] == [1, 2]
+assert len(set(["SPX", "SPX", "SX5E"])) == 2
+\end{lstlisting}
+\Needspace{8\baselineskip}\subsection{As-of lookup and complexity}
+\answerlabel{Task} Retrieve the last available quote before a decision, with a staleness limit.
+\answerlabel{Solution rationale} bisect\_right locates the upper bound in logarithmic time, then we step back one position. Timestamps must be sorted and duplicate policy explicit. A future or stale quote must not be used.
+\begin{lstlisting}
+from bisect import bisect_right
+
+def asof(times, prices, decision, max_age):
+    i = bisect_right(times, decision) - 1
+    if i < 0 or decision - times[i] > max_age:
+        return None
+    return prices[i]
+
+times, prices = [0, 5, 10], [100, 101, 99]
+assert asof(times, prices, 7, 3) == 101
+assert asof(times, prices, 4, 3) is None
+assert asof(times, prices, -1, 3) is None
+\end{lstlisting}
+\Needspace{8\baselineskip}\subsection{Timing decorator and cache}
+\answerlabel{Task} Instrument a pricer without changing its value and keep a snapshot-aware cache.
+\answerlabel{Solution rationale} The finally block logs failures too, wraps preserves metadata, and lru\_cache caches hashable arguments. Never cache a price with a key omitting date or market data.
+\begin{lstlisting}
+from functools import wraps, lru_cache
+from time import perf_counter
+from math import exp
+
+def timed(fn):
+    @wraps(fn)
+    def wrapper(*args, **kwargs):
+        start = perf_counter()
+        try:
+            return fn(*args, **kwargs)
+        finally:
+            print(fn.__name__, perf_counter() - start)
+    return wrapper
+
+@timed
+@lru_cache(maxsize=256)
+def forward(snapshot_id, spot, rate, dividend, tau):
+    return spot * exp((rate - dividend) * tau)
+
+assert forward("v1", 100, .03, .01, 1) > 100
+\end{lstlisting}
+\Needspace{8\baselineskip}\subsection{Black-Scholes, delta and tests}
+\answerlabel{Task} Implement a European call and verify numerical delta, limits and monotonicity.
+\answerlabel{Solution rationale} Central delta has quadratic truncation error for smooth prices. Test multiple bumps; at expiry the payoff is nondifferentiable at strike. Volatility and rates are decimals.
+\begin{lstlisting}
+from math import erf, exp, log, sqrt, isfinite
+
+def N(x):
+    return (1 + erf(x / sqrt(2))) / 2
+
+def call(s, k, r, q, vol, t):
+    if not all(map(isfinite, (s, k, r, q, vol, t))):
+        raise ValueError("non-finite input")
+    if min(s, k) <= 0 or min(vol, t) < 0:
+        raise ValueError("invalid domain")
+    if t == 0:
+        return max(s - k, 0)
+    f, d = s * exp((r-q)*t), exp(-r*t)
+    if vol == 0:
+        return d * max(f-k, 0)
+    a = vol * sqrt(t)
+    d1 = log(f/k)/a + a/2
+    return d * (f*N(d1) - k*N(d1-a))
+
+p = call(100, 100, .05, 0, .2, 1)
+h = .01
+delta = (call(100+h,100,.05,0,.2,1)
+         -call(100-h,100,.05,0,.2,1))/(2*h)
+assert abs(p-10.45058357) < 1e-7
+assert abs(delta-N(.35)) < 1e-6
+assert call(110,100,.05,0,.2,0) == 10
+assert call(101,100,.05,0,.2,1) > p
+print(round(p,6), round(delta,6))
+\end{lstlisting}
+\Needspace{8\baselineskip}\subsection{NumPy: allocation and covariance}
+\answerlabel{Task} Compute covariance, minimum-variance weights and risk contributions.
+\answerlabel{Solution rationale} Rows are dates and columns are assets. solve avoids forming an inverse. Ill-conditioned covariance requires diagnosis, shrinkage or other validated regularization.
+\begin{lstlisting}
+import numpy as np
+x = np.array([[.01,.02],[-.01,.01],[.02,-.01],
+              [-.02,-.02],[.01,.00]])
+z = x - x.mean(axis=0)
+cov = z.T @ z / (len(x)-1)
+assert np.allclose(cov, np.cov(x, rowvar=False))
+u = np.linalg.solve(cov, np.ones(2))
+w = u / u.sum()
+variance = w @ cov @ w
+rc = w * (cov @ w) / np.sqrt(variance)
+assert np.isclose(rc.sum(), np.sqrt(variance))
+assert np.isclose(w.sum(), 1)
+print(w, rc)
+\end{lstlisting}
+\Needspace{8\baselineskip}\subsection{Pandas: causal signal and time join}
+\answerlabel{Task} Compute a volatility signal and verify lagging. Join a past quote to a decision.
+\answerlabel{Solution rationale} Rolling at t includes return t; weight applied to t must come from t-1. This uses idealized close-to-close timing; actual execution needs a cutoff or later execution. Backward merge\_asof avoids future quotes.
+\begin{lstlisting}
+import pandas as pd
+import numpy as np
+p = pd.Series([100., 101., 99., 102., 103., 101.])
+r = p.pct_change()
+vol = r.rolling(3, min_periods=3).std() * np.sqrt(252)
+w = (.10 / vol.clip(lower=.01)).clip(upper=1.5)
+held = w.shift(1).fillna(0)
+nav = (1 + held * r.fillna(0)).cumprod()
+assert held.iloc[3] == 0
+assert held.iloc[4] == w.iloc[3]
+quotes = pd.DataFrame({"t": [0, 5], "px": [100, 101]})
+decisions = pd.DataFrame({"t": [3, 6]})
+out = pd.merge_asof(decisions, quotes, on="t",
+                    direction="backward", tolerance=2)
+assert pd.isna(out.px.iloc[0])
+assert out.px.iloc[1] == 101
+print(nav.tolist())
+\end{lstlisting}
+\Needspace{8\baselineskip}\subsection{Polars: lazy pipeline, rolling and optimized plan}
+\answerlabel{Task} Build per-ticker volatility, preserve warm-up and inspect the plan before collect.
+\answerlabel{Solution rationale} Expressions are declarative. Sort by ticker and time, use over to isolate groups, separate dependent stages. Filter output dates only after rolling. scan\_parquet enables projection/predicate pushdown where semantically valid. Example targets Polars 1.x.
+\begin{lstlisting}
+import polars as pl
+from tempfile import TemporaryDirectory
+from pathlib import Path
+
+with TemporaryDirectory() as d:
+    path = Path(d) / "prices.parquet"
+    pl.DataFrame({"ticker": ["A"]*6 + ["B"]*6,
+                  "t": list(range(6))*2,
+                  "close": [100.,101.,99.,102.,103.,101.,
+                            50.,51.,50.,52.,53.,54.]}).write_parquet(path)
+    query = (pl.scan_parquet(path)
+        .select("ticker", "t", "close")
+        .sort(["ticker", "t"])
+        .with_columns(pl.col("close").pct_change()
+                      .over("ticker").alias("r"))
+        .with_columns((pl.col("r").rolling_std(3)
+                      .over("ticker") * 252**.5).alias("vol"))
+        .with_columns((.10 / pl.col("vol").clip(lower_bound=.01))
+                      .clip(upper_bound=1.5).alias("target"))
+        .with_columns(pl.col("target").shift(1)
+                      .over("ticker").fill_null(0).alias("held"))
+        .filter(pl.col("t") >= 3))
+    print(query.explain(optimized=True))
+    result = query.collect()
+    assert result.height == 6
+    assert result.filter(pl.col("t") == 3)["held"].to_list() == [0.,0.]
+\end{lstlisting}
+\Needspace{8\baselineskip}\subsection{Asyncio: event loop, semaphore and timeout}
+\answerlabel{Task} Simulate retrieval of eight quotes while limiting in-flight operations to four.
+\answerlabel{Solution rationale} gather schedules coroutines and returns results in input order. The semaphore bounds concurrent operations; it does not enforce a per-second quota. timeout here bounds each request after acquisition. Sleep simulates I/O, not a real vendor.
+\begin{lstlisting}
+import asyncio
+
+async def fetch(ticker, semaphore):
+    async with semaphore:
+        async with asyncio.timeout(1):
+            await asyncio.sleep(.03)
+            return ticker, 100.0
+
+async def main():
+    sem = asyncio.Semaphore(4)
+    tickers = [f"A{i}" for i in range(8)]
+    quotes = await asyncio.gather(
+        *(fetch(ticker, sem) for ticker in tickers))
+    assert [t for t, _ in quotes] == tickers
+    print(dict(quotes))
+
+if __name__ == "__main__":
+    asyncio.run(main())
+\end{lstlisting}
+\Needspace{8\baselineskip}\subsection{Threads, processes and aggregation}
+\answerlabel{Task} Compare simulated I/O on threads and CPU work on processes; aggregate unequal batches.
+\answerlabel{Solution rationale} Process functions are module-level and the entry point is guarded. Batch results include sum and count; an unweighted mean of means is incorrect. Timing depends on hardware, so no speedup is promised.
+\begin{lstlisting}
+from concurrent.futures import ThreadPoolExecutor, ProcessPoolExecutor
+from time import sleep
+
+def fetch(i):
+    sleep(.03)
+    return i
+
+def batch(n):
+    return sum(i*i for i in range(n)), n
+
+if __name__ == "__main__":
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        assert list(pool.map(fetch, range(8))) == list(range(8))
+    sizes = [10000, 20000, 30000]
+    with ProcessPoolExecutor(max_workers=2) as pool:
+        results = list(pool.map(batch, sizes))
+    mean = sum(s for s,n in results) / sum(n for s,n in results)
+    assert mean == sum(batch(n)[0] for n in sizes)/sum(sizes)
+    print(mean)
+\end{lstlisting}
+\Needspace{8\baselineskip}\subsection{OOP: contracts, composition and adapter}
+\answerlabel{Task} Create a pricer interface and adapt a legacy engine returning price per contract.
+\answerlabel{Solution rationale} The contract is immutable because all its fields are immutable. The engine depends on a Protocol; the adapter converts the multiplier exactly once. The test checks substitutability on a simple payoff.
+\begin{lstlisting}
+from dataclasses import dataclass
+from typing import Protocol
+
+@dataclass(frozen=True)
+class Call:
+    strike: float
+    multiplier: int
+
+class Pricer(Protocol):
+    def price(self, trade: Call, spot: float) -> float: ...
+
+class ExpiryPricer:
+    def price(self, trade, spot):
+        return max(spot-trade.strike, 0)
+
+class LegacyPricer:
+    def price_contract(self, trade, spot):
+        return trade.multiplier * max(spot-trade.strike, 0)
+
+class Adapter:
+    def __init__(self, legacy):
+        self.legacy = legacy
+    def price(self, trade, spot):
+        return self.legacy.price_contract(trade, spot)/trade.multiplier
+
+class Engine:
+    def __init__(self, pricer: Pricer):
+        self.pricer = pricer
+    def value(self, trade, spot, quantity):
+        return quantity*trade.multiplier*self.pricer.price(trade,spot)
+
+trade = Call(100, 100)
+assert Engine(ExpiryPricer()).value(trade,105,-2) == -1000
+assert Engine(Adapter(LegacyPricer())).value(trade,105,-2) == -1000
+\end{lstlisting}
+\Needspace{8\baselineskip}\subsection{Incremental validation: first divergence}
+\answerlabel{Task} Identify a sizing defect and distinguish local error from propagation.
+\answerlabel{Solution rationale} Reference data is injected into each B layer to isolate local error; autonomous B reveals total impact. Migration tests must also check keys, NaNs, units, cash flows and regression results.
+\begin{lstlisting}
+from math import isclose
+A = [lambda x: x, lambda x: .5*x, lambda x: 100*(1+x)]
+B = [lambda x: x, lambda x: x, lambda x: 100*(1+x)]
+a = b = .04
+first = None
+for i, (fa, fb) in enumerate(zip(A, B)):
+    out_a, out_b = fa(a), fb(b)
+    on_ref = fb(a)
+    local = on_ref - out_a
+    propagated = out_b - on_ref
+    total = out_b - out_a
+    assert isclose(total, local+propagated, abs_tol=1e-12)
+    if first is None and not isclose(local, 0, abs_tol=1e-12):
+        first = i
+    print(i, local, propagated, total)
+    a, b = out_a, out_b
+assert first == 1 and (a,b) == (102.,104.)
+\end{lstlisting}
+\Needspace{8\baselineskip}\subsection{Causality and regression tests}
+\answerlabel{Task} Detect data leakage by perturbing only the future.
+\answerlabel{Solution rationale} A causal signal at t depends only on admissible past. The counterfactual test is necessary but not sufficient: also check availability timestamps, universe and labels.
+\begin{lstlisting}
+def causal(prices):
+    return [0] + [int(prices[i] > prices[i-1])
+                  for i in range(1,len(prices))]
+
+def leaked(prices):
+    avg = sum(prices)/len(prices)
+    return [int(p > avg) for p in prices]
+
+base = [100, 101, 102, 103]
+shock = [100, 101, 102, 1000]
+assert causal(base)[:3] == causal(shock)[:3]
+assert leaked(base)[:3] != leaked(shock)[:3]
+\end{lstlisting}
+\Needspace{8\baselineskip}\subsection{ERC: coordinate descent solver}
+\answerlabel{Task} Construct ERC weights, check contributions and compare against inverse-volatility weights.
+\answerlabel{Solution rationale} The update is the positive root of coordinate optimality. Normalize only at the end. Covariance is assumed positive definite and budgets strictly positive. Convergence is measured by the economic residual, not merely weight changes.
+\begin{lstlisting}
+import numpy as np
+
+def risk_budget(cov, budgets, tol=1e-10, max_iter=1000):
+    n = len(budgets)
+    x = np.sqrt(budgets / np.diag(cov))
+    for _ in range(max_iter):
+        for i in range(n):
+            a = cov[i, i]
+            c = cov[i] @ x - a*x[i]
+            root = np.sqrt(c*c + 4*a*budgets[i])
+            x[i] = (2*budgets[i]/(c+root) if c >= 0
+                    else (root-c)/(2*a))
+        if np.max(np.abs(x*(cov @ x)-budgets)) < tol:
+            return x/x.sum()
+    raise RuntimeError("no convergence")
+
+cov = np.array([[.01,.003,.001],
+                [.003,.04,.008],[.001,.008,.09]])
+b = np.ones(3)/3
+w = risk_budget(cov,b)
+rc = w*(cov @ w)/(w @ cov @ w)
+assert np.allclose(rc,b,atol=1e-8)
+print(w,rc)
+\end{lstlisting}
+\Needspace{8\baselineskip}\subsection{Monte Carlo: common scenarios and equivalence}
+\answerlabel{Task} Compare two pricers on the same innovations, estimate uncertainty in the difference and apply a prespecified margin.
+\answerlabel{Solution rationale} For a migration illustration, engine B has a deliberately added .002 bias. Paired differences remove almost all noise here because payoffs are identical except for this bias. Real differences are nonconstant; economic margin .01 must be set before the run.
+\begin{lstlisting}
+import numpy as np
+rng = np.random.default_rng(42)
+z = rng.standard_normal(100_000)
+st = 100*np.exp((.05-.2**2/2)+.2*z)
+a = np.exp(-.05)*np.maximum(st-100,0)
+b = a + .002
+paired = b-a
+mean = paired.mean()
+se = paired.std(ddof=1)/np.sqrt(len(paired))
+ci = (mean-1.645*se,mean+1.645*se)
+margin = .01
+assert -margin < ci[0] <= ci[1] < margin
+print(a.mean(), b.mean(), ci)
+\end{lstlisting}
+\Needspace{8\baselineskip}\subsection{Polars: pandas-to-Polars reconciliation}
+\answerlabel{Task} Compare two pipelines on keys, returns, volatilities, weights and P\&L; detect a lagging error.
+\answerlabel{Solution rationale} Each transformation is materialized for diagnostics. Sort outputs and check keys before allclose. Warm-up NaNs are expected; compare their masks explicitly. Both engines use sample standard deviation and three returns per window. Polars 1.x API.
+\begin{lstlisting}
+import numpy as np
+import pandas as pd
+import polars as pl
+
+data = {"t": list(range(7)),
+        "px": [100.,102.,99.,101.,105.,103.,106.]}
+a = pd.DataFrame(data).sort_values("t")
+a["r"] = a.px.pct_change()
+a["vol"] = a.r.rolling(3).std()*252**.5
+a["target"] = (.1/a.vol.clip(lower=.01)).clip(upper=1.5)
+a["held"] = a.target.shift(1).fillna(0)
+a["pnl"] = a.held*a.r.fillna(0)
+b = (pl.DataFrame(data).lazy().sort("t")
+     .with_columns(pl.col("px").pct_change().alias("r"))
+     .with_columns((pl.col("r").rolling_std(3)*252**.5).alias("vol"))
+     .with_columns((.1/pl.col("vol").clip(lower_bound=.01))
+                   .clip(upper_bound=1.5).alias("target"))
+     .with_columns(pl.col("target").shift(1)
+                   .fill_null(0).alias("held"))
+     .with_columns((pl.col("held")*pl.col("r").fill_null(0))
+                   .alias("pnl")).collect())
+assert a.t.is_unique and b["t"].n_unique() == b.height
+assert a.t.tolist() == b["t"].to_list()
+for col in ["r","vol","target","held","pnl"]:
+    x,y = a[col].to_numpy(), b[col].to_numpy()
+    assert np.array_equal(np.isnan(x),np.isnan(y)), col
+    np.testing.assert_allclose(x,y,rtol=1e-9,atol=1e-12,
+                               equal_nan=True,err_msg=col)
+wrong = b["target"].fill_null(0).to_numpy()
+assert not np.allclose(wrong,b["held"].to_numpy())
+\end{lstlisting}
+\Needspace{8\baselineskip}\subsection{Asyncio: TaskGroup and cancellation}
+\answerlabel{Task} Fail one request and verify that remaining tasks are cancelled cleanly.
+\answerlabel{Solution rationale} TaskGroup provides structured concurrency. Remaining tasks are cancelled when a task raises a non-cancellation exception; finally allows cleanup. In a real pipeline publish only a complete validated snapshot or an explicitly marked partial result.
+\begin{lstlisting}
+import asyncio
+
+async def worker(i, cleaned):
+    try:
+        if i == 1:
+            await asyncio.sleep(.01)
+            raise ValueError("bad quote")
+        await asyncio.sleep(.1)
+        return i
+    finally:
+        cleaned.add(i)
+
+async def main():
+    cleaned = set()
+    try:
+        async with asyncio.TaskGroup() as tg:
+            for i in range(3):
+                tg.create_task(worker(i,cleaned))
+    except* ValueError as errors:
+        print(len(errors.exceptions), "failure(s)")
+    assert cleaned == {0,1,2}
+
+if __name__ == "__main__":
+    asyncio.run(main())
+\end{lstlisting}
+\clearpage\section{Desk case studies and mock interviews}
+\Needspace{8\baselineskip}\subsection{Three-month straddle versus one-year call}
+\answerlabel{Scenario} Spot and strike 100, zero rates and dividends, volatility 20\%. Compare prices, Greeks and intended risk. The interviewer asks whether the straddle must be more expensive because it contains two options.
+\answerlabel{Detailed solution} At ATM with zero rates, $d_1=\sigma\sqrt T/2$, $d_2=-d_1$. Call value is $S[2\Phi(d_1)-1]$. By parity the put has equal value. For $T=.25$, $d_1=.05$, $C=3.98776$, straddle $=7.97552$. For $T=1$, $d_1=.1$, call $=7.96557$. Prices are close but not equal: the first-order ATM rule $C\approx S\sigma\sqrt T/\sqrt{2\pi}$ explains why, since doubling the three-month call approximately offsets square-root time. Call gamma is $\phi(d_1)/(S\sigma\sqrt T)$ and vega is $S\phi(d_1)\sqrt T$. Short-dated straddle: gamma $.07969$, vega $39.84$ per unit of vol; long-dated call: gamma $.01985$, vega $39.70$. Straddle delta $2\Phi(.05)-1=.03988$; call delta $.53983$. Hedge delta if the mandate targets variance, without assuming vega and gamma must be neutralized. The straddle hedge changes more rapidly; costs, smile and volatility term structure alter the comparison.
+\Needspace{8\baselineskip}\subsection{Covered call migration: accounting diagnosis}
+\answerlabel{Scenario} A portfolio holds 100 shares at 100. It sells one call with multiplier 100 for 3 per unit and pays 2 in fees. A gives NAV 9998, B gives 10298. Marks are identical. Find the cause, propose a fix and sign-off tests.
+\answerlabel{Detailed solution} Before trade: shares 10000, cash 0, option 0. After sale: option quantity -1, cash premium +300, fee -2, cash 298, option mark -300. NAV $10000+298-300=9998$. If B cash is 598, the 300 excess corresponds to a duplicated premium. Compare fill identifiers, cash-flow generation and ledger; inject identical fills into both ledgers. Fix booking idempotency, not pricing. At expiry with spot 108 and strike 105, cash-settled short call payoff -300, remove the option mark; NAV $10800+298-300=10798$. Also check OTM expiry, physical settlement (deliver 100 shares against 10500, no additional cash payoff), roll, fees, multiplier and duplicated events. Replay golden dataset and autonomous historical run, compare every layer, then parallel run. Equal final levels are insufficient if cash or risk differs.
+\Needspace{8\baselineskip}\subsection{Building a DV01-neutral steepener}
+\answerlabel{Scenario} Two bonds have positive DV01 per lot of 200 and 800. Build a strategy that gains when the 10-year minus 2-year slope rises, first-order neutral to a parallel shock. Evaluate a 2-year -10 bp, 10-year +15 bp shock.
+\answerlabel{Detailed solution} For a long position, $\Delta V\approx-DV01\,\Delta y_{bp}$. Buy four 2-year lots and short one 10-year lot: signed DV01 $+800,-800$. Their sum is zero. Under the shock: $-800(-10)-(-800)(15)=20000$. More generally $\Delta V=800(\Delta y_{10}-\Delta y_2)$. The trade is not neutral in notional, convexity, credit spread or funding. Build the curve, calculate key-rate DV01 with consistent bumps, solve $\min_h\|g+Ah-g^*\|^2+\lambda\|h\|^2$ subject to notional limits, recalibrate hedge each date, account for repo, borrow, coupons and roll. Test parallel moves, reverse twist, convexity change and exit costs. Basis risk can prevent perfect neutrality.
+\Needspace{8\baselineskip}\subsection{Designing a multi-asset QIS backtester}
+\answerlabel{Scenario} The desk has three separate engines for cash equity, cross-asset futures and options. Propose a common architecture, migration plan and testing method. History contains 100 million quotes.
+\answerlabel{Detailed solution} Separate Instrument contract (currency, multiplier, calendar, settlement), point-in-time DataProvider, Strategy (signal and target), Execution (fills), Pricer, Ledger and Risk. Use an event-driven core for persistent state; vectorize homogeneous signals and prices with NumPy/Polars. Store Parquet, scan lazily by columns and partitions with warm-up history, check schema and plan. For network calls use asyncio or bounded threads; for independent pure CPU work use processes after profiling; avoid oversubscribing native threads. Ledger has one writer, multi-currency cash, signed positions and idempotent events. Start migration with vol target, then covered call, then futures and FX. At each layer inject A inputs, compare locally, run B autonomously and check propagation. Independent golden dataset, exact checks of keys/quantities, absolute and relative numerical tolerances, causal and regression tests. In parallel run, block sign-off if a material issue remains open. Document intentional convention differences, test rollback and monitor after deployment. Measure time, memory and throughput at equal results, not before validation.
+\Needspace{8\baselineskip}\subsection{Volatility surface validation}
+\answerlabel{Scenario} One-year calls at strikes 90,100,110 cost 14,10,5. ATM total variance at six months is .045 and at one year .04. Identify anomalies and propose a repair process.
+\answerlabel{Detailed solution} The butterfly costs $14-2\times10+5=-1$. Its terminal payoff is zero outside [90,110], increases from 90 to 100 and decreases from 100 to 110; always nonnegative. Check bid/ask before concluding it is tradable arbitrage. At fixed forward log-moneyness, normalized total variance declines with maturity, a calendar issue under standard assumptions. Reconstruct forwards and discount factors, check quote synchronization, bounds and slopes, verify convexity, then calibrate a constrained SVI/SSVI surface or solve a price projection $\min_c\sum_j\omega_j(c_j-c_j^{obs})^2$ subject to convexity and monotonicity in strike and consistent calendar constraints. If only the middle call can change, convexity requires $C(100)\le(14+5)/2=9.5$; this alone is not a sufficient global repair. Check wings, interpolation and between-node arbitrage; document adjusted quotes and recalibrated Greeks. Do not naively clip volatilities independently by strike.
+\section{Interview practice plan and references}
+Use a 45-minute mock interview: 5 minutes for market mechanics (Q01--04), 10 for stochastic calculus and pricing, 10 for hedging and QIS, 10 for Python and 10 for a desk case. Score each answer from 0 to 3: 0 incorrect, 1 correct definition, 2 correct reasoning with units and assumptions, 3 correct application with limitations. Record weak areas and redo the relevant exercise without notes. For a QIS development role, prioritize causal time alignment, ledger invariants, Polars, concurrency and migration.
+
+References for further study: John Hull, Options, Futures, and Other Derivatives; Steven Shreve, Stochastic Calculus for Finance II; Paul Glasserman, Monte Carlo Methods in Financial Engineering; Gatheral and Jacquier, Arbitrage-free SVI volatility surfaces; Python, NumPy, pandas and Polars official documentation.
+\end{document}

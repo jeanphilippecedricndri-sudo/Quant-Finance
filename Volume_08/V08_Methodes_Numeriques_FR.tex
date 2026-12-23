@@ -1,0 +1,1560 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=17mm,top=18mm,bottom=18mm,headheight=14pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{needspace}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern,amsmath,amssymb,mathtools,booktabs,tabularx,array,xcolor,enumitem,fancyhdr,microtype,hyperref,pgfplots,tocloft}
+\pgfplotsset{compat=1.18}\setlength{\cftbeforesecskip}{0pt}
+\definecolor{navy}{HTML}{18334D}\definecolor{teal}{HTML}{087F82}\definecolor{muted}{HTML}{536579}\definecolor{pale}{HTML}{EDF5F5}\definecolor{gold}{HTML}{B66A25}\definecolor{purple}{HTML}{74569A}
+\hypersetup{colorlinks=true,linkcolor=teal,urlcolor=teal,pdftitle={Méthodes numériques et finance computationnelle},pdfauthor={Jean Philippe N'DRI, QIS Quant}}
+\pagestyle{fancy}\fancyhf{}\fancyhead[L]{\small\bfseries\color{navy}QUANT FINANCE / VOLUME 08}\fancyhead[R]{\small\color{muted}FICHES DE RÉVISION}\fancyfoot[L]{\footnotesize\color{muted}Méthodes numériques et finance computationnelle | Édition française}\fancyfoot[R]{\small\bfseries\thepage}\renewcommand{\headrulewidth}{0.4pt}
+\setlength{\parindent}{0pt}\setlength{\parskip}{6pt}\setlength{\abovedisplayskip}{5pt}\setlength{\belowdisplayskip}{5pt}\setlength{\abovedisplayshortskip}{3pt}\setlength{\belowdisplayshortskip}{3pt}
+\setlist[itemize]{leftmargin=*,nosep,topsep=2pt}\renewcommand{\arraystretch}{1.15}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcommand{\topic}[2]{\par\Needspace{6\baselineskip}\bigskip\refstepcounter{section}\phantomsection\addcontentsline{toc}{section}{\protect\numberline{\thesection}#2}{\color{teal}\small\bfseries #1}\par\vspace{2pt}{\LARGE\bfseries\color{navy}{\color{teal}\thesection}\hspace{0.5em}#2}\par\vspace{5pt}\hrule height .7pt\vspace{7pt}}
+\newcommand{\sub}[1]{\par\Needspace{3\baselineskip}\vspace{4pt}{\large\bfseries\color{navy}#1}\par\vspace{1pt}}
+\newcommand{\key}[1]{\par\smallskip\noindent\colorbox{pale}{\parbox{\dimexpr\linewidth-2\fboxsep\relax}{\textbf{\color{teal}À retenir.} #1}}\par\smallskip}
+\newcommand{\Q}{\mathbb Q}\newcommand{\Pp}{\mathbb P}\newcommand{\E}{\mathbb E}\newcommand{\Var}{\operatorname{Var}}\newcommand{\Cov}{\operatorname{Cov}}\newcommand{\F}{\mathcal F}\newcommand{\dd}{\mathrm d}\newcommand{\R}{\mathbb R}\newcommand{\ind}{\mathbf 1}
+\emergencystretch=2.5em
+\begin{document}
+
+{\color{teal}\small\bfseries FICHES DE RÉVISION / FRONT OFFICE \& QIS}\par
+{\Huge\bfseries\color{navy} Méthodes numériques\par et finance computationnelle}\par
+{\large\color{muted} Préparation aux entretiens quantitatifs}\par\vspace{4pt}{\normalsize\color{navy}\textbf{Auteur :} Jean Philippe N'DRI, QIS Quant}\par\vspace{5pt}\hrule height .7pt\vspace{6pt}
+
+
+\begingroup\small\setlength{\parskip}{0pt}\setlength{\cftbeforesecskip}{0pt}\renewcommand{\baselinestretch}{0.95}\selectfont\renewcommand{\contentsname}{Sommaire}\tableofcontents\endgroup\clearpage
+\topic{01 / RÉVISION}{Précision numérique et validation de modèles}
+\sub{Pourquoi utiliser des méthodes numériques ?}
+Un prix analytique est obtenu par une formule explicite. Un prix numérique résulte d'une approximation contrôlée : on remplace une intégrale par une somme, une dynamique continue par des transitions, ou une EDP par un système algébrique. Le but n'est pas de choisir la méthode la plus sophistiquée, mais celle qui respecte le payoff et fournit une précision suffisante au coût acceptable.
+\begin{center}\begin{tabularx}{\linewidth}{lYY}\toprule Méthode & Objet approximé & Usage typique\\\midrule Arbre & Dynamique et espérance conditionnelle & Exercice anticipé\\ Monte-Carlo & Espérance & Plusieurs facteurs, dépendance au chemin\\ EDP & Dérivées et conditions aux limites & Faible dimension\\ Fourier & Intégrale transformée & Vanilles et fonction caractéristique connue\\\bottomrule\end{tabularx}\end{center}
+\sub{Comment distinguer les erreurs ?}
+Le biais est la différence entre la moyenne de l'estimateur et la cible ; la variance est la dispersion de l'estimateur. Une erreur de modèle subsiste même avec une résolution exacte. Par exemple, deux pricers Black--Scholes peuvent converger vers le même prix tout en ne reproduisant pas un smile de marché. Lors d'une migration, geler d'abord les entrées, puis isoler les écarts de modèle, d'algorithme et de conventions.
+
+
+\sub{Cadre de pricing et notations communes}
+
+Le prix $V(t,x)$ d'un contrat est sa valeur à la date $t$, lorsque l'état du modèle est $x$. Pour un sous-jacent action, $S_t$ désigne le spot, $K$ le strike, $T$ la date d'échéance, $r$ le taux sans risque annualisé en capitalisation continue, $q$ le rendement de dividende continu, $\sigma$ la volatilité annualisée et $W$ un mouvement brownien standard. $H$ est le payoff, c'est-à-dire la somme versée par le contrat. Sous une mesure de valorisation $\Q$, pour un paiement unique et un contrat répliquable (ou un modèle et une mesure de pricing choisis),
+
+\[
+V_t=\E^{\Q}\left[D(t,T)H\mid\mathcal F_t\right],\qquad D(t,T)=\exp\left(-\int_t^T r_s\dd s\right).
+\]
+
+$\mathcal F_t$ représente l'information connue à $t$. $D(t,T)$ est le facteur d'actualisation ; il est aléatoire si les taux le sont. Pour taux déterministes constants, $D=e^{-r(T-t)}$. Un zéro-coupon sans risque $P(t,T)$ paie 1 à $T$, donc $P(t,T)=\E_t^\Q[D(t,T)]$. Un algorithme peut approximer l'espérance, résoudre l'équation aux dérivées partielles (EDP), utiliser un arbre ou intégrer une densité. À modèle identique, la cible mathématique est la même ; le prix de marché peut néanmoins différer du prix modèle.
+
+
+Un moteur de pricing approxime un modèle mathématique ; il ne rend pas le modèle correct. Séparer risque de modèle, données, erreurs d'implémentation, erreur numérique et statistique. Utiliser payoff, mesure, courbes, vol, dates, conventions et multiplicateur identiques avant de comparer moteurs.
+
+\sub{Erreur, stabilité, convergence et conditionnement}
+Si $V_h=V+ch^p+o(h^p)$, $p$ est l'ordre de convergence asymptotique. Diviser $h$ par deux réduit l'erreur dominante par $2^p$. Extrapolation de Richardson élimine le terme dominant :
+
+\[V_{ext}=\frac{2^pV_{h/2}-V_h}{2^p-1}.\]
+Le conditionnement décrit la sensibilité de la sortie mathématique exacte aux entrées ; la stabilité la propagation des erreurs par l'algorithme. Pour racine scalaire $f(x)=0$, perturbation $\delta f$ déplace localement la racine de $\delta x\approx-\delta f/f'(x)$ : dérivée faible signifie mauvais conditionnement.
+
+L'arrondi flottant (epsilon machine double environ $2.22\times10^{-16}$) n'est pas une précision décimale fixe. Soustraire nombres presque égaux perd en précision relative. Utiliser log1p/expm1 pour petits écarts et évaluations stables de CDF/queues.
+
+\sub{Protocole central de comparaison}
+Choisir référence analytique si possible, raffiner grilles espace/temps séparément, estimer erreur standard MC, tester bords et cas limites, comparer Greeks par méthodes indépendantes. Utiliser tolérance absolue près de zéro et relative pour grands prix.
+
+\[|V_{new}-V_{ref}|\le \mathrm{atol}+\mathrm{rtol}|V_{ref}|.\]
+\key{Un NAV ou prix final identique ne suffit pas : comparer états intermédiaires, positions, flux, valorisations et sensibilités.}
+
+\sub{Démontrer Richardson et mesurer un ordre}
+
+Supposons $V_h$ calculé avec un pas $h$, $V$ exact, $c$ constant et $p>0$. Le symbole $O(h^p)$ signifie que le rapport à $h^p$ reste borné près de zéro ; $o(h^p)$ signifie que ce rapport tend vers zéro. Si $V_h=V+ch^p+O(h^{p+1})$, le calcul avec demi-pas donne
+
+\[
+\begin{aligned}V_{h/2}&=V+c2^{-p}h^p+O(h^{p+1}),\\2^pV_{h/2}-V_h&=(2^p-1)V+O(h^{p+1}),\\V_{\mathrm{ext}}&=V+O(h^{p+1}).\end{aligned}
+\]
+
+Lorsque $V$ est inconnu, comparer trois grilles : $V_h-V_{h/2}\simeq ch^p(1-2^{-p})$, et $V_{h/2}-V_{h/4}\simeq c2^{-p}h^p(1-2^{-p})$. Leur ratio tend vers $2^p$ ; ainsi
+
+\[
+\widehat p=\log_2\left|\frac{V_h-V_{h/2}}{V_{h/2}-V_{h/4}}\right|.
+\]
+
+Exemple : $10.40,10.4375,10.446875$ donnent un ratio 4, donc $p=2$. L'extrapolation donne $(4\times10.446875-10.4375)/3=10.45$. Ne pas appliquer cette formule à des arbres pair/impair mélangés, à une erreur statistique dominante ou lorsque les différences changent de signe sans régime asymptotique clair.
+
+\sub{Taylor, troncature et arrondi}
+
+Soit $f$ quatre fois continûment dérivable au voisinage de $x$. Développer en $x+h$ et $x-h$ :
+
+\[
+\begin{aligned}f(x+h)&=f(x)+hf'(x)+\tfrac12h^2f''(x)+\tfrac16h^3f^{(3)}(x)+O(h^4),\\f(x-h)&=f(x)-hf'(x)+\tfrac12h^2f''(x)-\tfrac16h^3f^{(3)}(x)+O(h^4).\end{aligned}
+\]
+
+\[
+\begin{aligned}\frac{f(x+h)-f(x)}h&=f'(x)+\tfrac12hf''(x)+O(h^2),\\\frac{f(x+h)-f(x-h)}{2h}&=f'(x)+\tfrac16h^2f^{(3)}(x)+O(h^3),\\\frac{f(x+h)-2f(x)+f(x-h)}{h^2}&=f''(x)+O(h^2).\end{aligned}
+\]
+
+La première ligne vient de la soustraction de $f(x)$, la deuxième de la soustraction des deux expansions (les puissances paires s'annulent), la troisième de leur addition. Les termes négligés sont l'erreur de troncature. Si l'évaluation de $f$ est perturbée d'environ $\epsilon|f|$ par arrondi, le quotient de différence amplifie cette erreur comme $\epsilon/h$ pour la dérivée première, $\epsilon/h^2$ pour la seconde. Modéliser l'erreur totale par $Ah^p+B\epsilon/h$ ; sa dérivée s'annule à $h_*=(B\epsilon/(pA))^{1/(p+1)}$. Une erreur minimale apparaît pour un pas fini. Pour gamma, remplacer $1/h$ par $1/h^2$ ; avec troncature d'ordre deux, le pas optimal est d'ordre $\epsilon^{1/4}$, sous ces approximations.
+
+\begin{center}\begin{tikzpicture}\begin{axis}[width=.82\linewidth,height=5.1cm,grid=major,grid style={gray!15},tick label style={font=\scriptsize},label style={font=\small},legend style={font=\scriptsize,draw=none,fill=white,at={(0.5,1.02)},anchor=south,legend columns=2},xlabel={Pas $h$},ylabel={Erreur absolue},xmode=log,ymode=log]
+\addplot[thick,teal,mark=*,mark size=1pt] coordinates {(1e-12,4.324021692e-05) (3.16227766e-12,1.496494581e-05) (1e-11,1.168704061e-06) (3.16227766e-11,2.589221528e-06) (1e-10,5.848103646e-08) (3.16227766e-10,1.316381004e-07) (1e-09,5.2541266e-08) (3.16227766e-09,2.631309637e-08) (1e-08,2.969885227e-09) (3.16227766e-08,1.226976243e-08) (1e-07,4.182769109e-08) (3.16227766e-07,1.330424337e-07) (1e-06,4.207468094e-07) (3.16227766e-06,1.330482405e-06) (1e-05,4.207362275e-06) (3.16227766e-05,1.330491371e-05) (0.0001,4.207444952e-05) (0.000316227766,0.0001330572487) (0.001,0.0004208255078) (0.00316227766,0.001331381843) (0.01,0.004216324856) (0.0316227766,0.01339376167) (0.1,0.04293855333)};
+\addlegendentry{Avant}
+\addplot[thick,gold,mark=*,mark size=1pt] coordinates {(1e-12,1.227093431e-05) (3.16227766e-12,2.589221528e-06) (1e-11,1.168704061e-06) (3.16227766e-11,8.338047941e-07) (1e-10,5.848103646e-08) (3.16227766e-10,1.316381004e-07) (1e-09,2.969885227e-09) (3.16227766e-09,8.758929027e-09) (1e-08,2.581229896e-09) (3.16227766e-08,1.815469997e-11) (1e-07,1.943276651e-10) (3.16227766e-07,1.815469997e-11) (1e-06,2.771693985e-11) (3.16227766e-06,6.00519634e-13) (1e-05,1.114086601e-11) (3.16227766e-05,8.892575565e-11) (0.0001,9.004295087e-10) (0.000316227766,9.005038382e-09) (0.001,9.005045021e-08) (0.00316227766,9.005033976e-07) (0.01,9.004993406e-06) (0.0316227766,9.00458819e-05) (0.1,0.0009000536984)};
+\addlegendentry{Centrée}
+\end{axis}\end{tikzpicture}\end{center}
+Expérience : dériver $\sin x$ en $x=1$ en arithmétique double. La référence est $\cos(1)$ ; le graphe reprend les résultats numériques de référence. Une courbe de convergence doit indiquer grandeur mesurée, référence et pas, pas seulement afficher une pente théorique.
+
+\topic{02 / RÉVISION}{Recherche de racines et volatilité implicite}
+\sub{Objectif et choix du solveur}
+Chercher une racine signifie trouver une entrée $x^*$ telle que $f(x^*)=0$, et non minimiser arbitrairement la valeur de $f$. En volatilité implicite, l'entrée est la volatilité et le résidu est l'écart de prix. En bootstrap de courbe, l'entrée peut être un facteur d'actualisation et le résidu l'écart à la cotation.
+\sub{Dichotomie, Newton et sécante : intuition graphique}
+La dichotomie réduit un intervalle garanti ; Newton utilise la tangente locale ; la sécante remplace la tangente par une droite passant par deux évaluations. Brent combine interpolation rapide et encadrement sûr.
+\begin{center}\begin{tikzpicture}\begin{axis}[width=.78\linewidth,height=5cm,xmin=0.7,xmax=2.1,ymin=-1.6,ymax=2.5,axis lines=middle,xlabel={$x$},ylabel={$f(x)$},legend style={font=\scriptsize,draw=none},grid=major]
+\addplot[teal,thick,domain=.7:2.1]{x^2-2};\addlegendentry{$f(x)=x^2-2$}
+\addplot[gold,dashed,domain=.8:1.9]{2*x-3};\addlegendentry{Tangente en 1}
+\addplot[navy,dotted,domain=1:2]{3*x-4};\addlegendentry{Sécante entre 1 et 2}
+\end{axis}\end{tikzpicture}\end{center}
+\textbf{Exemple commun.} Pour $f(x)=x^2-2$, la racine positive vaut $\sqrt2$. Partant de $[1,2]$, la dichotomie teste $1.5$ (résidu $.25$), puis $1.25$ (résidu $-.4375$), puis $1.375$ (résidu $-.109375$). Newton partant de 1 donne $1.5$, puis $1.416667$. La sécante partant de 1 et 2 donne $2-2(2-1)/(2-(-1))=4/3$. La rapidité locale ne remplace pas la garantie d'encadrement.
+\sub{Interpolation quadratique inverse dans Brent}
+Avec trois évaluations distinctes $y_j=f(x_j)$, interpoler la fonction inverse locale par Lagrange et l'évaluer en zéro :
+\[x_{\rm IQI}=\sum_{j=0}^2 x_j\prod_{\ell\ne j}\frac{-y_\ell}{y_j-y_\ell}.\]
+Si les résidus sont trop proches, si le candidat sort de l'encadrement ou si le progrès est insuffisant, revenir à la dichotomie. Les garde-fous précis dépendent de l'implémentation. Arrêter sur largeur, résidu et budget d'itérations ; une petite variation de $x$ seule ne prouve pas la convergence.
+
+
+Pour $f(x)=0$, la dichotomie exige fonction continue et signes opposés aux bornes. La racine reste encadrée et longueur d'intervalle divisée par deux à chaque itération. Après $n$ pas, longueur $(b-a)/2^n$.
+
+Newton linéarise $f(x_n+h)\approx f(x_n)+hf'(x_n)$ :
+
+\[\boxed{x_{n+1}=x_n-\frac{f(x_n)}{f'(x_n)}}.\]
+Près d'une racine simple avec dérivées régulières, Taylor donne $e_{n+1}\approx[f''(x^*)/(2f'(x^*))]e_n^2$ (convergence quadratique). Mauvaise initialisation, dérivée nulle ou non-régularité peuvent détruire convergence.
+
+Sécante approxime la dérivée par les deux points précédents :
+
+\[x_{n+1}=x_n-f(x_n)\frac{x_n-x_{n-1}}{f(x_n)-f(x_{n-1})}.\]
+Brent combine encadrement avec sécante/interpolation quadratique inverse et repli dichotomie. Préférer encadrement robuste pour IV car vega Black peut être très faible.
+
+\begin{center}\begin{tikzpicture}
+\begin{axis}[width=.82\linewidth,height=4.4cm,axis lines=left,grid=major,grid style={gray!15},tick label style={font=\scriptsize},label style={font=\small},legend style={font=\scriptsize,draw=none,fill=white,at={(0.5,1.02)},anchor=south,legend columns=2},legend cell align=left,xlabel={Volatilité},ylabel={Prix}]
+\addplot[thick,teal,no marks] coordinates {(0.01,4.8770576) (0.017979798,4.8784803) (0.025959596,4.903204) (0.033939394,4.9801358) (0.041919192,5.1098152) (0.04989899,5.2808883) (0.057878788,5.4823613) (0.065858586,5.706001) (0.073838384,5.9459986) (0.081818182,6.198282) (0.08979798,6.459964) (0.097777778,6.728962) (0.10575758,7.0037453) (0.11373737,7.2831689) (0.12171717,7.5663607) (0.12969697,7.8526465) (0.13767677,8.141497) (0.14565657,8.4324914) (0.15363636,8.7252909) (0.16161616,9.0196196) (0.16959596,9.3152506) (0.17757576,9.6119952) (0.18555556,9.9096956) (0.19353535,10.208218) (0.20151515,10.507449) (0.20949495,10.807291) (0.21747475,11.10766) (0.22545455,11.408482) (0.23343434,11.709694) (0.24141414,12.011238) (0.24939394,12.313065) (0.25737374,12.615131) (0.26535354,12.917395) (0.27333333,13.219823) (0.28131313,13.522381) (0.28929293,13.825041) (0.29727273,14.127776) (0.30525253,14.430561) (0.31323232,14.733374) (0.32121212,15.036195) (0.32919192,15.339005) (0.33717172,15.641785) (0.34515152,15.944518) (0.35313131,16.247191) (0.36111111,16.549787) (0.36909091,16.852294) (0.37707071,17.154698) (0.38505051,17.456987) (0.3930303,17.759149) (0.4010101,18.061174) (0.4089899,18.363051) (0.4169697,18.66477) (0.42494949,18.966321) (0.43292929,19.267695) (0.44090909,19.568882) (0.44888889,19.869875) (0.45686869,20.170665) (0.46484848,20.471244) (0.47282828,20.771603) (0.48080808,21.071736) (0.48878788,21.371636) (0.49676768,21.671294) (0.50474747,21.970704) (0.51272727,22.269859) (0.52070707,22.568753) (0.52868687,22.867378) (0.53666667,23.165729) (0.54464646,23.463799) (0.55262626,23.761583) (0.56060606,24.059073) (0.56858586,24.356264) (0.57656566,24.653151) (0.58454545,24.949727) (0.59252525,25.245988) (0.60050505,25.541926) (0.60848485,25.837538) (0.61646465,26.132817) (0.62444444,26.427758) (0.63242424,26.722357) (0.64040404,27.016607) (0.64838384,27.310503) (0.65636364,27.604042) (0.66434343,27.897217) (0.67232323,28.190023) (0.68030303,28.482456) (0.68828283,28.774511) (0.69626263,29.066184) (0.70424242,29.357468) (0.71222222,29.64836) (0.72020202,29.938856) (0.72818182,30.228949) (0.73616162,30.518637) (0.74414141,30.807914) (0.75212121,31.096775) (0.76010101,31.385218) (0.76808081,31.673236) (0.77606061,31.960826) (0.7840404,32.247983) (0.7920202,32.534703) (0.8,32.820982)};
+\addlegendentry{Call ATM}
+\end{axis}\end{tikzpicture}\end{center}
+Le prix call est strictement croissant en vol (volume 5) ; vérifier bornes, choisir intervalle en vol positive, étendre si nécessaire, résoudre selon tolérances. Tolérance de prix doit refléter spread et vega : résidu prix minuscule ne garantit pas IV précise à faible vega.
+
+\key{La convergence numérique d'un solveur n'est pas validation financière. Vérifier résidu final, contraintes et bornes d'arbitrage.}
+
+\sub{Dichotomie : invariant et précision garantie}
+
+Soit $f:[a,b]\to\R$ continue, $f(a)f(b)<0$. Le théorème des valeurs intermédiaires garantit au moins une racine dans l'intervalle. Calculer $m=(a+b)/2$ ; si $f(m)=0$, terminer. Sinon, garder $[a,m]$ si $f(a)f(m)<0$, et $[m,b]$ dans le cas contraire. À chaque étape l'invariant de changement de signe est conservé. Après $n$ étapes, largeur $(b-a)/2^n$ ; erreur du milieu au plus $(b-a)/2^{n+1}$. Pour une erreur cible $\varepsilon$, prendre au moins $\lceil\log_2((b-a)/(2\varepsilon))\rceil$ étapes (ou zéro si déjà assez précis). Une racine tangente de multiplicité paire peut ne pas changer de signe : la méthode ne la détecte pas automatiquement.
+
+\sub{Newton : preuve de la convergence locale}
+
+Notons $x^*$ une racine simple, $e_n=x_n-x^*$ l'erreur, et supposons $f\in C^2$, $f'(x^*)\ne0$. Les deux développements autour de $x^*$ sont
+
+\[
+\begin{aligned}f(x_n)&=f'(x^*)e_n+\tfrac12 f''(x^*)e_n^2+o(e_n^2),\\f'(x_n)&=f'(x^*)+f''(x^*)e_n+o(e_n).\end{aligned}
+\]
+
+\[
+\begin{aligned}e_{n+1}&=e_n-\frac{f(x_n)}{f'(x_n)}\\&=\frac{e_nf'(x_n)-f(x_n)}{f'(x_n)}\\&=\frac{f''(x^*)}{2f'(x^*)}e_n^2+o(e_n^2).\end{aligned}
+\]
+
+Exemple : $f(x)=x^2-2$, $x_0=1$, $x_{n+1}=\tfrac12(x_n+2/x_n)$. Les trois premiers itérés valent $1.5,1.4166667,1.4142157$. Pour une racine multiple, la convergence peut devenir linéaire. La sécante réutilise les deux évaluations les plus récentes ; sa convergence locale est d'ordre $(1+\sqrt5)/2$ sous hypothèses classiques, sans garantie globale. Brent maintient un intervalle encadrant et n'accepte les pas d'interpolation que lorsqu'ils satisfont ses garde-fous.
+
+\sub{Inversion de Black-Scholes : bornes et conditionnement}
+
+À $t=0$, poser $D=e^{-rT}$, $F=S_0e^{(r-q)T}$, $a=\sigma\sqrt T$, $d_1=\ln(F/K)/a+a/2$, $d_2=d_1-a$. $N$ est la fonction de répartition de la normale centrée réduite, $N(x)=\int_{-\infty}^x e^{-z^2/2}\dd z/\sqrt{2\pi}$ ; $N'(x)=e^{-x^2/2}/\sqrt{2\pi}$ est sa densité et $N''(x)=-xN'(x)$. Le call vaut $C=D[FN(d_1)-KN(d_2)]$. À $\sigma\downarrow0$, le prix tend vers $D(F-K)^+$ ; à $\sigma\uparrow\infty$, il tend vers $DF$. L'identité $FN'(d_1)=KN'(d_2)$ et la règle de chaîne donnent $\partial_\sigma C=DFN'(d_1)\sqrt T>0$ si $F,K,T,\sigma>0$. La continuité et la stricte croissance prouvent l'existence et l'unicité d'une volatilité finie positive pour tout prix strictement compris entre ces bornes.
+
+\[
+\delta\sigma\simeq\frac{\delta C}{\mathrm{Vega}},\qquad \sigma_{n+1}=\sigma_n-\frac{C(\sigma_n)-C_{\mathrm{mkt}}}{\mathrm{Vega}(\sigma_n)}.
+\]
+
+Un prix de 10.45058357 dans le benchmark correspond à 20\% de vol. Le vega vaut 37.5240 par unité de vol, donc un tick de prix de 0.01 correspond localement à 0.0002665 de vol, soit 0.02665 point de volatilité. Dans les ailes, vega peut être cent fois inférieur : une même précision prix ne garantit pas la précision IV. IV signifie implied volatility, volatilité implicite. À échéance nulle, la volatilité n'est pas identifiable.
+
+\sub{Protocole d'inversion en pratique} Fixer $S=K=100$, $r=5\%$, $q=0$, $T=1$ et $C_{mkt}=10.45058357$. Encadrer la racine entre $0$ et $2$ (volatilité décimale), vérifier les signes du résidu aux bornes, puis appliquer Brent jusqu'à une largeur et un résidu acceptables. Le résultat attendu est $\sigma=0.20$. Revaloriser indépendamment au résultat et contrôler le résidu.
+
+\topic{03 / RÉVISION}{Interpolation, extrapolation et quadrature}
+\sub{Objectif : reconstruire une fonction et intégrer une quantité}
+L'interpolation estime une valeur entre des nœuds connus ; l'extrapolation prolonge la fonction au-delà et repose sur des hypothèses supplémentaires. La quadrature estime une aire ou une espérance. En QIS, ces méthodes interviennent dans les courbes de financement, les surfaces implicites et les strips d'options. Le volume 05 développe les contraintes de surface ; ici l'accent porte sur les algorithmes numériques.
+\sub{Interpolation polynomiale de Lagrange et de Newton}
+Pour des nœuds distincts $x_0,\ldots,x_n$, valeurs $y_j$, le polynôme interpolant est
+\[P_n(x)=\sum_{j=0}^n y_j\ell_j(x),\qquad \ell_j(x)=\prod_{m\ne j}\frac{x-x_m}{x_j-x_m}.\]
+Chaque base vaut 1 à son propre nœud et 0 aux autres, ce qui prouve l'interpolation. La forme de Newton utilise les différences divisées $f[x_i]=y_i$ et
+\[f[x_i,\ldots,x_j]=\frac{f[x_{i+1},\ldots,x_j]-f[x_i,\ldots,x_{j-1}]}{x_j-x_i}.\]
+\[P_n(x)=\sum_{j=0}^n f[x_0,\ldots,x_j]\prod_{m=0}^{j-1}(x-x_m).\]
+Exemple : $(0,1),(1,2),(2,5)$ donnent différences premières 1 et 3, différence seconde 1. Donc $P_2(x)=1+x+x(x-1)=1+x^2$, et $P_2(1.5)=3.25$. Le linéaire entre 1 et 2 donne 3.5. Le degré élevé peut engendrer des oscillations (phénomène de Runge) : préférer des approximations locales si nécessaire.
+\sub{PCHIP : formule complète d'un segment}
+Pour $u=(x-x_i)/h_i$, pentes nodales $m_i,m_{i+1}$, le polynôme d'Hermite est
+\begin{align*}p_i(x)={}&(2u^3-3u^2+1)y_i+(u^3-2u^2+u)h_im_i\\&+(-2u^3+3u^2)y_{i+1}+(u^3-u^2)h_im_{i+1}.\end{align*}
+Les quatre fonctions de base imposent exactement les deux valeurs et les deux pentes. PCHIP choisit les pentes pour préserver la monotonie locale ; il est $C^1$ mais pas nécessairement $C^2$. Une spline cubique est $C^2$ et mieux adaptée lorsqu'une dérivée seconde continue est indispensable, sous réserve de contrôler sa forme.
+\sub{Quadrature : exemple commun et choix pratique}
+Pour $I=\int_0^1 x^2\dd x=1/3$, avec deux intervalles de largeur $1/2$, rectangles à gauche donnent $0.125$, trapèzes $0.375$, Simpson $\tfrac16(0+4\times.25+1)=1/3$. La quadrature de Gauss à deux points est aussi exacte car le degré est inférieur à quatre. Pour une intégrale de payoff discontinu, scinder au seuil avant de raffiner : une méthode d'ordre élevé n'est utile que sur une fonction assez régulière.
+
+
+Entre $x_i,x_{i+1}$, interpolation linéaire $f(x)=(1-\lambda)f_i+\lambda f_{i+1}$ où $\lambda=(x-x_i)/(x_{i+1}-x_i)$. Spline cubique lisse mais peut osciller. PCHIP préserve forme des données monotones mais ne garantit pas convexité des calls.
+
+Pour courbes d'actualisation, log-linéaire sur facteurs positifs donne taux forward instantané constant par morceaux. Pour surfaces, contraindre prix calls normalisés et variance totale comme volume 5. Extrapolation est risque de modèle : ne pas inférer cotations manquantes via splines arbitraires.
+
+\sub{Intégration numérique}
+Pour nœuds équidistants $x_i=a+ih$, règle des trapèzes :
+
+\[I_h=h[\tfrac12f_0+\sum_{i=1}^{n-1}f_i+\tfrac12f_n],\qquad I-I_h=O(h^2).\]
+Pour $n$ pair, Simpson intègre l'interpolation quadratique sur paires adjacentes :
+
+\[I_h=\tfrac h3[f_0+4\sum_{i\,\mathrm{impair}}f_i+2\sum_{i\,\text{pair int.}}f_i+f_n],\quad I-I_h=O(h^4).\]
+Ces ordres exigent régularité ; scinder intégrales aux cassures de payoff et traiter queues explicitement. Quadrature de Gauss choisit nœuds et poids optimaux pour intégration polynomiale sous pondération. Quadrature adaptative raffine là où erreur locale estimée est forte.
+
+\textbf{Exemple :} pour pricer call Black--Scholes directement, intégrer densité normale sur $z>-d_2$. Scinder en $-d_2$ évite cassure de partie positive. Pour réplication de variance, intégrer prix OTM divisés par $K^2$ ; troncature de grille strike et extrapolation des queues affectent précision.
+
+\key{Plus de points de grille ne corrigent pas extrapolation médiocre ou conventions de cotation incohérentes.}
+
+\sub{Interpolation : construction, erreur et contraintes}
+
+L'interpolation cherche la valeur entre deux observations ; l'extrapolation hors de l'intervalle observé. Pour deux nœuds $x_0,x_1$, chercher une droite $L(x)=a+bx$ passant par $(x_0,y_0),(x_1,y_1)$. Soustraire les équations $a+bx_j=y_j$ donne $b=(y_1-y_0)/(x_1-x_0)$ ; remplacer dans la première donne $L(x)=y_0+b(x-x_0)$. Si $y_j=f(x_j)$ et $f\in C^2$, alors pour $x$ intérieur
+
+\[
+f(x)-L(x)=\tfrac12 f''(\xi)(x-x_0)(x-x_1),\qquad \xi\in(x_0,x_1).
+\]
+
+Preuve : choisir $c$ tel que $g(z)=f(z)-L(z)-c(z-x_0)(z-x_1)$ s'annule en $x_0,x,x_1$. Rolle deux fois donne $g''(\xi)=0$, donc $c=f''(\xi)/2$. Le produit a module maximal $(x_1-x_0)^2/4$, d'où la borne $M h^2/8$, $M=\sup|f''|$, $h=x_1-x_0$. Pour un call convexe, la droite est au-dessus de la vraie courbe. Cependant, interpoler les prix sans vérifier les pentes entre intervalles ne garantit pas l'absence d'arbitrage globale.
+
+Une spline cubique est un polynôme de degré trois par intervalle, raccordé en valeur et dérivées première et seconde. Posons $h_i=x_{i+1}-x_i$, $M_i=s''(x_i)$. L'interpolation linéaire de la seconde dérivée, intégrée deux fois et calée sur les valeurs aux extrémités, fournit
+
+\[
+\begin{aligned}s_i(x)={}&\frac{M_i(x_{i+1}-x)^3+M_{i+1}(x-x_i)^3}{6h_i}\\&+\left(y_i-\frac{M_ih_i^2}{6}\right)\frac{x_{i+1}-x}{h_i}+\left(y_{i+1}-\frac{M_{i+1}h_i^2}{6}\right)\frac{x-x_i}{h_i}.\end{aligned}
+\]
+
+Égaler $s'_{i-1}(x_i)=s'_i(x_i)$ donne le système tridiagonal suivant, avec $M_0=M_n=0$ pour la spline naturelle :
+
+\[
+h_{i-1}M_{i-1}+2(h_{i-1}+h_i)M_i+h_iM_{i+1}=6\left(\frac{y_{i+1}-y_i}{h_i}-\frac{y_i-y_{i-1}}{h_{i-1}}\right).
+\]
+
+PCHIP (Piecewise Cubic Hermite Interpolating Polynomial) utilise des dérivées choisies pour limiter les dépassements. Si pentes sécantes adjacentes $d_{i-1},d_i$ de même signe, pente intérieure égale à la moyenne harmonique pondérée : $(w_1+w_2)/(w_1/d_{i-1}+w_2/d_i)$ avec $w_1=2h_i+h_{i-1}$, $w_2=h_i+2h_{i-1}$ ; sinon pente nulle. Avec conventions appropriées aux extrémités, les données monotones restent monotones. Ni spline ni PCHIP ne garantissent automatiquement la convexité d'un call. Pour surface de volatilité, contrôler bornes de prix, pentes et convexité, et monotonie en maturité à log-moneyness forward fixé sous hypothèses adaptées (volume 5).
+
+Application courbe de taux : $P(0,1)=0.96$, $P(0,2)=0.90$. Interpoler $\ln P$ à 1.5 donne $P(0,1.5)=\sqrt{0.96\times0.90}\simeq0.929516$. Le taux forward instantané entre 1 et 2 est $-\partial_T\ln P(0,T)=\ln(0.96/0.90)=6.4539\%$. Interpoler les taux zéro donnerait une autre courbe. En présence de taux négatifs, un facteur d'actualisation croissant n'est pas automatiquement une opportunité d'arbitrage ; les contraintes dépendent des possibilités de placement et de financement.
+
+\sub{Quadrature : origine des poids et des ordres}
+
+Pour $I=\int_a^b f(x)\dd x$, utiliser des nœuds $x_i=a+ih$, $h=(b-a)/n$. Rectangles à gauche : sur $[x_i,x_i+h]$, intégrer $f(x_i)$ donne $hf(x_i)$. Le reste de Taylor est d'ordre $h^2$ par intervalle, donc $O(h)$ global. Trapèze : intégrer la droite interpolante donne $h(f_i+f_{i+1})/2$. L'erreur locale est $-h^3 f''(\xi)/12$ par le résultat précédent intégré, donc $O(h^2)$ global. Pour Simpson sur $[-h,h]$, chercher les poids symétriques $A,B,A$ tels que l'intégrale soit exacte pour $1,x,x^2,x^3$. Les deux moments pairs donnent
+
+\[
+2A+B=2h,\qquad 2Ah^2=2h^3/3\quad\Rightarrow\quad A=h/3,\ B=4h/3.
+\]
+
+L'intégrale de $x^4$ vaut $2h^5/5$, la formule donne $2h^5/3$. Le coefficient de Taylor est $f^{(4)}(0)/24$ : erreur locale de l'ordre de $-h^5 f^{(4)}(0)/90$. Pour $f\in C^4$, la règle composée a une erreur globale $O(h^4)$. Une quadrature à deux points de Gauss-Legendre sur $[-1,1]$ avec nœuds $\pm c$ et poids 1 donne $2c^2=2/3$, d'où $c=1/\sqrt3$ ; exacte jusqu'au degré trois. Changer de variable $x=(a+b)/2+(b-a)z/2$ pour intégrer sur $[a,b]$.
+
+\begin{center}\begin{tikzpicture}\begin{axis}[width=.82\linewidth,height=5.1cm,grid=major,grid style={gray!15},tick label style={font=\scriptsize},label style={font=\small},legend style={font=\scriptsize,draw=none,fill=white,at={(0.5,1.02)},anchor=south,legend columns=2},xlabel={Nombre de sous-intervalles},ylabel={Erreur absolue},xmode=log,ymode=log]
+\addplot[thick,teal,mark=*,mark size=1pt] coordinates {(4,0.008940076098) (8,0.002236763705) (16,0.0005593001209) (32,0.0001398318573) (64,3.495839105e-05)};
+\addlegendentry{Trapèzes}
+\addplot[thick,gold,mark=*,mark size=1pt] coordinates {(4,3.70134627e-05) (8,2.326240852e-06) (16,1.455928467e-07) (32,9.102726573e-09) (64,5.689702043e-10)};
+\addlegendentry{Simpson}
+\end{axis}\end{tikzpicture}\end{center}
+Test reproductible : $\int_0^1 e^x\dd x=e-1$. Simpson gagne environ un facteur 16 lorsque $h$ est divisé par deux, contre 4 pour les trapèzes. Ces ordres ne sont pas garantis sur un payoff discontinu. Pour une intégrale adaptative, comparer une approximation sur un intervalle et sur ses deux moitiés ; subdiviser si l'estimation locale d'erreur dépasse la tolérance. Contrôler aussi les queues d'une intégrale sur domaine infini.
+
+\topic{04 / RÉVISION}{Algèbre linéaire pour modèles quantitatifs}
+\sub{Objectif : résoudre plutôt qu'inverser}
+L'algèbre linéaire intervient dans les EDP, la régression de continuation, la simulation corrélée et la calibration. Pour $Ax=b$, on cherche directement $x$ ; former une inverse complète exige plus de calculs et peut amplifier les erreurs. Une factorisation transforme un problème dense en sous-problèmes plus simples.
+\sub{QR et SVD : construction et intuition}
+Dans QR, les colonnes orthonormales de $Q$ constituent une base du sous-espace engendré par les colonnes de $A$. Gram--Schmidt construit $u_j=a_j-\sum_{i<j}(q_i^\top a_j)q_i$, puis $q_j=u_j/\|u_j\|$ ; les coefficients sont $R_{ij}=q_i^\top a_j$. En pratique, Householder est généralement plus stable que Gram--Schmidt classique. Pour $A=\begin{pmatrix}1&1\\1&-1\end{pmatrix}$, $Q=A/\sqrt2$, $R=\sqrt2 I$. Si $b=(4,2)^\top$, résoudre $Rx=Q^\top b$ donne $(3,1)^\top$.
+La SVD sépare les directions d'entrée et de sortie : $Av_i=s_i u_i$. Les $s_i\ge0$ mesurent l'amplification de chaque direction. Dans $A=\operatorname{diag}(1,.001)$, une perturbation de $.001$ du second membre peut déplacer la deuxième composante de 1. La SVD tronquée élimine cette direction si le seuil choisi dépasse $.001$ ; ridge l'atténue continûment. Les deux introduisent un biais.
+\begin{center}\begin{tabularx}{\linewidth}{lYY}\toprule Méthode & Quand l'utiliser & Limite\\\midrule LU & Système carré général & Pivotement nécessaire\\ Cholesky & Symétrique définie positive & Échec si non définie positive\\ QR & Moindres carrés de rang plein & Rang faible à diagnostiquer\\ SVD & Rang déficient, diagnostic & Coût plus élevé\\ Thomas & Tridiagonal à pivots sûrs & Pas de garantie pour toute matrice\\\bottomrule\end{tabularx}\end{center}
+
+
+Résoudre $Ax=b$ est généralement plus stable et rapide que calculer explicitement $A^{-1}$. Le conditionnement en norme 2 $\kappa_2(A)=s_{max}/s_{min}$ mesure amplification relative maximale des perturbations pour $A$ inversible.
+
+\textbf{LU :} $PA=LU$ avec pivot, résoudre deux systèmes triangulaires. Factorisation dense $O(n^3)$ ; seconds membres répétés $O(n^2)$ chacun. \textbf{Cholesky :} $\Sigma=LL^\top$ pour covariance définie positive, simuler $X=\mu+LZ$ avec $Z\sim N(0,I)$. Donc $\Cov(X)=LL^\top=\Sigma$. Estimations semi-définies ou indéfinies peuvent nécessiter réparation spectrale/shrinkage et revalidation.
+
+\sub{Moindres carrés sans équations normales}
+Minimiser $\|Ax-b\|^2$. Dérivation donne $A^\top Ax=A^\top b$, mais $\kappa_2(A^\top A)=\kappa_2(A)^2$ si rang colonne plein. Utiliser plutôt QR ($A=QR$) et résoudre $Rx=Q^\top b$, ou SVD ($A=U\Sigma V^\top$) si rang déficient.
+
+\[A^+=V\Sigma^+U^\top,\qquad x=A^+b.\]
+Valeurs singulières proches de zéro rendent coefficients instables. SVD tronquée ou ridge stabilisent au prix de biais :
+
+\[\min_x\|Ax-b\|^2+\lambda\|x\|^2.\]
+Applications : inversion covariance Markowitz, régression factorielle, régression de continuation LSM, Jacobienne calibration et systèmes tridiagonaux d'EDP. Utiliser solveurs à bandes pour tridiagonal ($O(n)$), pas inverse dense.
+
+\key{Distinguer problème mal conditionné et algorithme instable. Même solveur exact ne récupère pas l'information absente d'entrées quasi colinéaires.}
+
+\sub{Conditionnement : preuve et exemple}
+
+Pour une matrice carrée inversible $A$, $Ax=b$. Si $b$ est perturbé en $b+\delta b$, alors $A\delta x=\delta b$. Pour une norme matricielle subordonnée, $\|\delta x\|\le\|A^{-1}\|\|\delta b\|$ et $\|b\|\le\|A\|\|x\|$. Combiner donne la borne relative
+
+\[
+\frac{\|\delta x\|}{\|x\|}\le\underbrace{\|A\|\|A^{-1}\|}_{\kappa(A)}\frac{\|\delta b\|}{\|b\|}.
+\]
+
+Avec deux actifs de même volatilité $\sigma$ et corrélation $\rho$, la covariance $\Sigma=\sigma^2\begin{pmatrix}1&\rho\\\rho&1\end{pmatrix}$ a pour vecteurs propres $(1,1),(1,-1)$ et valeurs propres $\sigma^2(1+\rho),\sigma^2(1-\rho)$. Pour $\rho=0.999$, le conditionnement vaut 1999. La direction long-short a variance presque nulle ; l'inverse utilisé par Markowitz amplifie les erreurs d'estimation. Ridge ou shrinkage $\Sigma_\lambda=(1-\lambda)\Sigma+\lambda\tau I$ avec $\tau>0$ relèvent les petites valeurs propres ; cela change le modèle de risque et doit être validé.
+
+\sub{Factorisations : opérations élémentaires}
+
+LU élimine les coefficients sous la diagonale. Pour $A=\begin{pmatrix}4&2\\2&3\end{pmatrix}$, soustraire la moitié de la première ligne à la seconde donne $U=\begin{pmatrix}4&2\\0&2\end{pmatrix}$ ; le multiplicateur $1/2$ est stocké dans $L=\begin{pmatrix}1&0\\1/2&1\end{pmatrix}$. Vérifier $LU=A$. Si le pivot est trop faible, permuter les lignes : $PA=LU$. Pour $b=(6,5)^\top$, résoudre $Ly=b$ donne $y=(6,2)^\top$ ; résoudre $Ux=y$ donne $x=(1,1)^\top$. Une factorisation est réutilisable pour plusieurs payoffs ou seconds membres.
+
+Cholesky pour $A$ symétrique définie positive : $A=LL^\top$, $L$ triangulaire inférieure à diagonale positive. En égalant les éléments $A_{ij}=\sum_{k\le\min(i,j)}L_{ik}L_{jk}$, on obtient successivement
+
+\[
+L_{jj}=\sqrt{A_{jj}-\sum_{k<j}L_{jk}^2},\qquad L_{ij}=\frac{A_{ij}-\sum_{k<j}L_{ik}L_{jk}}{L_{jj}}\quad(i>j).
+\]
+
+Dans l'exemple précédent, $L=\begin{pmatrix}2&0\\1&\sqrt2\end{pmatrix}$. Une matrice covariance semi-définie positive singulière peut être simulée par racine spectrale $U\Lambda^{1/2}$ sans inversion. Pour les moindres carrés, décomposer $A=QR$ avec $Q^\top Q=I$ ; $\|Ax-b\|^2=\|Rx-Q^\top b\|^2+\|(I-QQ^\top)b\|^2$. Le deuxième terme ne dépend pas de $x$, d'où la résolution triangulaire. SVD signifie singular value decomposition, décomposition en valeurs singulières. Si $A=U\operatorname{diag}(s_i)V^\top$, la solution de norme minimale utilise $1/s_i$ seulement pour les valeurs non nulles ; ridge remplace ces coefficients par $s_i/(s_i^2+\lambda)$. Cette dernière formule se déduit en minimisant séparément $(s_i z_i-u_i^\top b)^2+\lambda z_i^2$.
+
+\sub{Contrôle de la résolution} Pour la matrice précédente, résoudre $Ly=b$ puis $L^\top x=y$. Avec $L=\begin{pmatrix}2&0\\1&\sqrt2\end{pmatrix}$, on trouve $y=(3,\sqrt2)^\top$, puis $x=(1,1)^\top$. Vérifier $Ax-b=0$. Pour une matrice rectangulaire, résoudre par QR ou SVD plutôt que former l'inverse.
+
+\topic{05 / RÉVISION}{Monte-Carlo : estimateur et intervalle de confiance}
+\sub{Objectif : transformer le prix en moyenne de scénarios}
+Monte-Carlo est particulièrement adapté aux produits dont le payoff dépend de plusieurs actifs ou de plusieurs dates. Il ne prédit pas une trajectoire réelle : il simule sous la mesure de valorisation retenue, calcule les flux et les actualise. Le prix estimé est une moyenne, accompagnée d'une incertitude statistique.
+\begin{center}\begin{tikzpicture}[>=stealth,scale=.9,every node/.style={transform shape}]
+\foreach \x/\lab in {0/{Données et modèle},4/{Scénarios},8/{Flux actualisés},12/{Moyenne et SE}}{\node[draw=teal,fill=pale,rounded corners,minimum width=3.1cm,minimum height=1cm,align=center] at (\x,0){\lab};}\foreach \x in {0,4,8}{\draw[->,thick] (\x+1.6,0)--(\x+2.4,0);}\end{tikzpicture}\end{center}
+Exemple illustratif : cinq payoffs actualisés $(0,0,5,10,20)$ donnent un prix moyen 7. La somme des carrés centrés vaut 280 ; la variance empirique vaut 70 et l'erreur standard $\sqrt{70/5}\simeq3.74$. Un si petit échantillon ne permet pas une estimation fiable. Le budget de simulation doit être fixé à partir de la précision recherchée.
+
+
+Pour payoff actualisé $Y=DH(S_T)$ ($D$ déterministe) et trajectoires indépendantes $Y_i$,
+
+\[\widehat V_N=\frac1N\sum_iY_i,\qquad \E[\widehat V_N]=V,\qquad \Var(\widehat V_N)=\Var(Y)/N.\]
+La variance découle de l'indépendance (covariances croisées nulles). Avec variance finie, TCL implique intervalle approximatif $95\%$ : $\widehat V_N\pm1.96s_Y/\sqrt N$. Pour diviser erreur statistique par deux, quadrupler $N$.
+
+\begin{center}\begin{tikzpicture}
+\begin{axis}[width=.82\linewidth,height=4.4cm,axis lines=left,grid=major,grid style={gray!15},tick label style={font=\scriptsize},label style={font=\small},legend style={font=\scriptsize,draw=none,fill=white,at={(0.5,1.02)},anchor=south,legend columns=2},legend cell align=left,xlabel={Trajectoires},ylabel={Prix},xmode=log]
+\addplot[thick,teal,no marks] coordinates {(100,11.324893) (300,12.14224) (1000,10.968869) (3000,10.226541) (10000,10.536561) (30000,10.477728) (100000,10.428572) (200000,10.451762)};
+\addlegendentry{Estimateur}
+\addplot[thick,gold,dashed,no marks] coordinates {(100,14.710168) (300,14.049058) (1000,11.920522) (3000,10.744352) (10000,10.82265) (30000,10.644859) (100000,10.519391) (200000,10.516168)};
+\addlegendentry{Borne haute 95 pct}
+\addplot[thick,navy,no marks] coordinates {(100,7.939617) (300,10.235423) (1000,10.017215) (3000,9.7087312) (10000,10.250472) (30000,10.310597) (100000,10.337754) (200000,10.387356)};
+\addlegendentry{Borne basse 95 pct}
+\addplot[thick,purple,dashed,no marks] coordinates {(100,10.450584) (300,10.450584) (1000,10.450584) (3000,10.450584) (10000,10.450584) (30000,10.450584) (100000,10.450584) (200000,10.450584)};
+\addlegendentry{Référence BS}
+\end{axis}\end{tikzpicture}\end{center}
+Call terminal GBM exact simulé, seed 2026, $S=K=100$, $T=1$, $r=5\%$, $q=0$, $\sigma=20\%$. Référence $10.4506$. Estimateurs emboîtés non indépendants ; intervalles approximatifs ponctuels, pas bande simultanée.
+
+\sub{Erreur statistique et biais}
+Si dynamique discrétisée, $\E[\widehat V_{N,h}]=V_h$, pas forcément $V$. L'erreur quadratique moyenne se décompose en biais de discrétisation au carré plus variance :
+
+\[\mathrm{MSE}=(V_h-V)^2+\Var(Y_h)/N.\]
+Raffiner $h$ et $N$ séparément. Intervalle MC très étroit ne couvre pas biais de discrétisation non mesuré, risque de calibration ou erreur de payoff.
+
+\key{Sous taux stochastiques, simuler facteur d'actualisation conjointement au payoff, ou employer mesure forward appropriée.}
+
+\sub{De la simulation à un estimateur : démonstration complète}
+
+MC signifie Monte-Carlo. Le principe est de transformer une intégrale difficile en moyenne d'expériences aléatoires. Poser $Y_i=D_iH_i$ pour le payoff actualisé du scénario $i$, et $N$ le nombre de scénarios indépendants de même loi, avec espérance $V=\E Y_i$ et variance finie $s^2=\Var(Y_i)$. Si la simulation est exacte et les flux corrects, $\widehat V_N$ est sans biais pour cette cible. Par linéarité de l'espérance puis développement du carré :
+
+\[
+\begin{aligned}\E\widehat V_N&=\frac1N\sum_{i=1}^N\E Y_i=V,\\\Var(\widehat V_N)&=\frac{1}{N^2}\E\left[\left(\sum_i(Y_i-V)\right)^2\right]\\&=\frac{1}{N^2}\left(\sum_i s^2+2\sum_{i<j}\E[(Y_i-V)(Y_j-V)]\right)\\&=\frac{s^2}{N}.\end{aligned}
+\]
+
+Les termes croisés sont nuls par indépendance et centrage. La loi forte des grands nombres donne la convergence presque sûre de la moyenne si $\E|Y_i|<\infty$. Le théorème central limite, pour variance finie non nulle, donne $\sqrt N(\widehat V_N-V)/s\Rightarrow\mathcal N(0,1)$. Comme $s$ est inconnu, l'estimer par $s_N^2=(N-1)^{-1}\sum(Y_i-\widehat V_N)^2$. SE signifie standard error, erreur standard : $\mathrm{SE}=s_N/\sqrt N$. Un intervalle à 95\% asymptotique est $\widehat V_N\pm1.96\mathrm{SE}$. La couverture est une propriété des répétitions de l'expérience, pas une probabilité que le prix fixe soit dans l'intervalle déjà observé.
+
+Si le modèle est simulé approximativement sur une grille $h$, sa cible devient $V_h=\E Y_h$. La MSE (mean squared error, erreur quadratique moyenne) par rapport à $V$ est obtenue en écrivant $\widehat V_{h,N}-V=(\widehat V_{h,N}-V_h)+(V_h-V)$. Le terme croisé a espérance nulle :
+
+\[
+\mathrm{MSE}=(V_h-V)^2+\frac{\Var(Y_h)}N.
+\]
+
+Exemple : biais 0.05, SE 0.02. RMSE (racine de la MSE) $=\sqrt{0.05^2+0.02^2}=0.05385$. Multiplier $N$ par 100 réduit la SE à 0.002 mais la RMSE reste près de 0.05. Si biais $O(h^p)$, coût par chemin $O(1/h)$, pour RMSE cible $\varepsilon$ équilibrer $h=O(\varepsilon^{1/p})$, $N=O(\varepsilon^{-2})$ ; coût $O(\varepsilon^{-2-1/p})$ sous hypothèses de variance et coût stables. Un pricer terminal exact évite ce coût temporel.
+
+\sub{Générer les lois aléatoires et reproduire les résultats}
+
+Un générateur pseudo-aléatoire produit une suite déterministe à partir d'un état initial (seed). Il faut des flux indépendants ou disjoints contrôlés entre workers et des configurations enregistrées. Pour $U\sim\mathcal U(0,1)$, $X=F^{-1}(U)$ suit la fonction de répartition $F$ : $\Pr(X\le x)=\Pr(U\le F(x))=F(x)$ (inverse généralisé). Pour deux uniformes indépendantes $U_1,U_2$, Box--Muller donne $Z_1=\sqrt{-2\ln U_1}\cos(2\pi U_2)$ et $Z_2=\sqrt{-2\ln U_1}\sin(2\pi U_2)$. Preuve : la densité normale bivariée indépendante vaut $(2\pi)^{-1}e^{-(z_1^2+z_2^2)/2}$. En coordonnées polaires, jacobien $R$ : densité $Re^{-R^2/2}/(2\pi)$. L'angle uniforme est indépendant du rayon, $\Pr(R\le a)=1-e^{-a^2/2}$, d'où les transformations précédentes. Les bibliothèques numériques utilisent souvent d'autres algorithmes rapides ; éviter de supposer qu'un seed garantit la même suite entre versions ou bibliothèques.
+
+\sub{Protocole de simulation parallèle} Fixer une graine maîtresse, dériver quatre flux distincts et attribuer un identifiant à chaque bloc de scénarios. Générer les normales indépendamment par bloc ; enregistrer la graine, le découpage et la version du générateur. Vérifier la reproductibilité à configuration identique et l'absence de duplication de flux.
+
+\topic{06 / RÉVISION}{Simulation : exacte, Euler et Milstein}
+\sub{Objectif : construire les trajectoires lorsque la loi exacte est inconnue}
+Une EDS décrit des variations instantanées, pas directement une transition sur un intervalle fini. La simulation exacte utilise une transition connue ; Euler gèle les coefficients au début du pas ; Milstein ajoute l'effet de la variation du coefficient de diffusion. Le but est de contrôler le biais temporel sans rendre la simulation trop coûteuse.
+\sub{Exemple commun : un seul incrément brownien}
+Prenons un GBM sous $\Q$ avec $S_i=100$, $r=.05$, $q=0$, $\sigma=.2$, $h=.25$ et $Z_i=1$, donc $\Delta W_i=.5$.
+\begin{align*}S_{i+1}^{\rm exact}&=100e^{(.05-.02).25+.2(.5)}\simeq111.35,\\ S_{i+1}^{\rm Euler}&=100+5(.25)+20(.5)=111.25,\\ S_{i+1}^{\rm Milstein}&=111.25+\tfrac12(.2)^2(100)(.5^2-.25)=111.25.\end{align*}
+La correction Milstein est nulle dans ce scénario particulier, pas en général. Pour $Z_i=0$, elle vaut $-.5$ et rapproche Euler de la solution exacte. La qualité d'un schéma s'évalue sur un ensemble de trajectoires couplées, pas sur un tirage isolé.
+
+
+Pour GBM, pas exact sous $\Q$ : $S_{i+1}=S_i\exp((r-q-\sigma^2/2)h+\sigma\sqrt h Z_i)$. Pour EDS scalaire $\dd X=a(X)\dd t+b(X)\dd W$, Euler--Maruyama approxime coefficients par leurs valeurs au début du pas :
+
+\[X_{i+1}=X_i+a(X_i)h+b(X_i)\Delta W_i.\]
+Milstein conserve la première correction de Taylor stochastique. Comme $\int_{t_i}^{t_{i+1}}(W_s-W_{t_i})\dd W_s=\tfrac12[(\Delta W_i)^2-h]$,
+
+\[\boxed{X_{i+1}=X_i+a_ih+b_i\Delta W_i+\tfrac12 b_ib'_i[(\Delta W_i)^2-h]}.\]
+Sous coefficients scalaires Lipschitz réguliers, ordre fort Euler typiquement $1/2$, Milstein 1 ; ordre faible typiquement 1 sous régularité supplémentaire payoff/coefs. Erreur forte compare trajectoires couplées ; faible compare espérances. Bruit multidimensionnel non commutatif peut nécessiter intégrales itérées.
+
+\begin{center}\begin{tikzpicture}
+\begin{axis}[width=.82\linewidth,height=4.4cm,axis lines=left,grid=major,grid style={gray!15},tick label style={font=\scriptsize},label style={font=\small},legend style={font=\scriptsize,draw=none,fill=white,at={(0.5,1.02)},anchor=south,legend columns=2},legend cell align=left,xlabel={$h$},ylabel={Erreur absolue moyenne},xmode=log,ymode=log]
+\addplot[thick,teal,no marks] coordinates {(0.25,1.1268206) (0.125,0.81692418) (0.0625,0.58649739) (0.03125,0.4215287) (0.015625,0.29770956) (0.0078125,0.21070521) (0.00390625,0.14830917)};
+\addlegendentry{Euler}
+\addplot[thick,gold,dashed,no marks] coordinates {(0.25,0.20783994) (0.125,0.10700554) (0.0625,0.054734696) (0.03125,0.027549753) (0.015625,0.013914806) (0.0078125,0.0069916345) (0.00390625,0.0034963753)};
+\addlegendentry{Milstein}
+\end{axis}\end{tikzpicture}\end{center}
+Erreur absolue terminale moyenne sur 6 000 trajectoires GBM couplées, $S_0=100,r=.05,\sigma=.2,T=1$, face à solution exacte ; incréments emboîtés, seed 123.
+
+\key{Utiliser échantillonnage exact s'il existe ; Euler peut produire valeurs négatives pour processus qui doivent rester non négatifs.}
+
+\sub{Euler-Maruyama : origine de la discrétisation}
+
+Une EDS (équation différentielle stochastique) scalaire $\dd X_t=a(X_t)\dd t+b(X_t)\dd W_t$ est par définition l'équation intégrale. $a$ est le drift, $b$ la diffusion, $W$ le brownien. Intégrer de $t_i$ à $t_{i+1}=t_i+h$ :
+
+\[
+X_{t_{i+1}}=X_{t_i}+\int_{t_i}^{t_i+h}a(X_s)\dd s+\int_{t_i}^{t_i+h}b(X_s)\dd W_s.
+\]
+
+Remplacer les intégrandes par les valeurs connues en $t_i$ (choix non anticipatif de l'intégrale d'Itô) donne le schéma Euler-Maruyama : $X_{i+1}=X_i+a_i h+b_i\Delta W_i$. Les incréments $\Delta W_i=\sqrt h Z_i$, $Z_i$ normales standard indépendantes. Le coefficient $\sqrt h$ est indispensable : $\Var(\Delta W_i)=h$, pas $h^2$. Pour le GBM (geometric Brownian motion, brownien géométrique), $a(x)=(r-q)x$, $b(x)=\sigma x$. Par Itô sur $\ln S$, $\dd\ln S=(r-q-\sigma^2/2)\dd t+\sigma\dd W$ ; intégrer donne la transition exacte déjà présentée.
+
+\sub{Milstein : démonstration de la correction}
+
+Appliquer Itô à $b(X_s)$ entre $t_i$ et $s$, pour $b$ deux fois différentiable :
+
+\[
+\begin{aligned}b(X_s)=b_i&+\int_{t_i}^{s}(ab'+\tfrac12b^2b'')(X_u)\dd u\\&+\int_{t_i}^{s}(bb')(X_u)\dd W_u.\end{aligned}
+\]
+
+Au premier ordre stochastique, le dernier terme vaut approximativement $b_i b'_i(W_s-W_{t_i})$ ; le terme en $\dd u$ est d'ordre $h$ et, après intégration stochastique supplémentaire, contribue à des ordres plus élevés. Remplacer dans l'intégrale de diffusion donne $b_i\Delta W_i+b_ib'_i\int_{t_i}^{t_i+h}(W_s-W_{t_i})\dd W_s$. Appliquer Itô au carré de $W_s-W_{t_i}$ :
+
+\[
+\dd(W_s-W_{t_i})^2=2(W_s-W_{t_i})\dd W_s+\dd s.
+\]
+
+\[
+\int_{t_i}^{t_i+h}(W_s-W_{t_i})\dd W_s=\tfrac12[(\Delta W_i)^2-h].
+\]
+
+On retrouve Milstein, et pour GBM $b_ib'_i=\sigma^2S_i$. La correction est de moyenne conditionnelle nulle car $\E_i[(\Delta W_i)^2]=h$. Comparer l'erreur forte sur des trajectoires qui partagent les mêmes incréments browniens, sinon la différence mesure surtout le bruit entre chemins indépendants.
+
+\sub{Convergence forte et faible : comprendre les ordres}
+
+L'ordre fort $p$ en norme $L^2$ signifie $(\E|X_T-X_T^h|^2)^{1/2}\le Ch^p$. L'ordre faible $p$ pour une classe de fonctions tests $g$ signifie $|\E g(X_T)-\E g(X_T^h)|\le C_g h^p$. Sous coefficients globalement Lipschitz, croissance linéaire et régularité adaptée, Euler a ordre fort $1/2$. Pour comprendre la preuve, définir une interpolation continue $X_t^h$ avec coefficients gelés à $\eta(t)=h\lfloor t/h\rfloor$. Le processus exact et l'approximation partagent $W$. Leur différence est une intégrale de différence des drifts plus une intégrale de différence des diffusions. Par Cauchy-Schwarz, isométrie d'Itô et Lipschitz :
+
+\[
+\E|X_t-X_t^h|^2\le C\int_0^t\E|X_s-X^h_{\eta(s)}|^2\dd s.
+\]
+
+Insérer $X_s^h$ et utiliser $|x+y|^2\le2|x|^2+2|y|^2$. Les moments d'ordre deux bornés de l'approximation impliquent $\E|X_s^h-X_{\eta(s)}^h|^2\le C(h^2+h)\le C'h$. Avec $e(t)=\E|X_t-X_t^h|^2$,
+
+\[
+e(t)\le C\int_0^t e(s)\dd s+CTh\quad\Longrightarrow\quad e(T)\le CTh\,e^{CT}.
+\]
+
+La dernière implication est le lemme de Grönwall ; la racine donne $O(\sqrt h)$. Pour Milstein, le terme d'ordre local $h$ manquant est ajouté ; sous coefficients et dérivées réguliers, le contrôle des restes de Taylor stochastique donne ordre fort 1. La preuve générale exige des bornes de moments supplémentaires. L'ordre faible se démontre en introduisant $u(t,x)=\E[g(X_T)\mid X_t=x]$, solution de l'équation rétrograde ; sous régularité suffisante, Taylor et les moments gaussiens donnent une erreur locale d'espérance $O(h^2)$, puis sommation sur $T/h$ pas donne $O(h)$. Payoffs non lisses ou barrières peuvent dégrader cet ordre.
+
+\begin{center}\begin{tikzpicture}\begin{axis}[width=.82\linewidth,height=5.1cm,grid=major,grid style={gray!15},tick label style={font=\scriptsize},label style={font=\small},legend style={font=\scriptsize,draw=none,fill=white,at={(0.5,1.02)},anchor=south,legend columns=2},xlabel={Pas temporel $h$},ylabel={RMSE terminale},xmode=log,ymode=log]
+\addplot[thick,teal,mark=*,mark size=1pt] coordinates {(0.125,1.100007817) (0.0625,0.7722869006) (0.03125,0.5447964863) (0.015625,0.3828622582) (0.0078125,0.2715089863) (0.00390625,0.1918761948)};
+\addlegendentry{Euler}
+\addplot[thick,gold,mark=*,mark size=1pt] coordinates {(0.125,0.1479586833) (0.0625,0.07407916458) (0.03125,0.03696025251) (0.015625,0.01854534918) (0.0078125,0.009286160271) (0.00390625,0.004647009662)};
+\addlegendentry{Milstein}
+\end{axis}\end{tikzpicture}\end{center}
+Test : 10 000 trajectoires couplées GBM, $S_0=100,r=5\%,q=0,\sigma=20\%,T=1$, maillage fin de 256 pas agrégé pour les grilles grossières. Le prix analytique terminal est construit avec le même $W_T$. Il s'agit d'une erreur forte, pas d'une erreur de prix d'option.
+
+\topic{07 / RÉVISION}{Simulation corrélée et CIR/Heston}
+\sub{Objectif : simuler plusieurs risques et une variance positive}
+Un modèle multi-actifs doit reproduire les covariances entre innovations, pas seulement les marginales. Heston ajoute une variance stochastique $v_t$ au spot ; la corrélation entre les deux browniens contribue au skew. Sous la mesure de pricing, le modèle s'écrit
+\[\dd S_t=(r-q)S_t\dd t+\sqrt{v_t}S_t\dd W_t^S,\quad \dd v_t=\kappa(\theta-v_t)\dd t+\xi\sqrt{v_t}\dd W_t^v,\quad \dd[W^S,W^v]_t=\rho\dd t.\]
+Exemple : avec $\rho=-.6$, $Z_1=1$, $Z_2=.5$, l'innovation corrélée vaut $-.6+.8(.5)=-.2$. Pour trois facteurs ou davantage, une factorisation de la matrice de corrélation généralise cette construction. Vérifier la symétrie, la diagonale unité et la positivité spectrale avant simulation.
+
+
+Avec normales standard indépendantes $Z$, tirer normales corrélées $LZ$ où $LL^\top=R$ (matrice corrélation). Covariance incréments browniens $hR$. À deux facteurs, $\Delta W_2=\rho\Delta W_1+\sqrt{1-\rho^2}\sqrt h Z_2$.
+
+\sub{Transition marginale exacte CIR}
+Pour $\dd v=\kappa(\theta-v)\dd t+\xi\sqrt v\dd W$, loi conditionnelle exacte :
+
+\[v_{t+h}\mid v_t\sim c\chi'^2_{\delta}(\lambda),\quad c=\frac{\xi^2(1-e^{-\kappa h})}{4\kappa},\quad\delta=\frac{4\kappa\theta}{\xi^2},\quad\lambda=\frac{v_te^{-\kappa h}}c.\]
+CIR non négatif, strictement positif depuis valeur initiale positive sous Feller $2\kappa\theta\ge\xi^2$. Simulation marginale exacte de variance seule ne donne pas automatiquement trajectoires Heston conjointes exactes.
+
+\sub{Schéma Euler full truncation pour Heston}
+Maintenir variance brute $\tilde v_i$ et utiliser $v_i^+=\max(\tilde v_i,0)$ dans drift et diffusion :
+
+\[\tilde v_{i+1}=\tilde v_i+\kappa(\theta-v_i^+)h+\xi\sqrt{v_i^+}\Delta W_i^v.\]
+\[\ln S_{i+1}=\ln S_i+(r-q-\tfrac12v_i^+)h+\sqrt{v_i^+}\Delta W_i^S.\]
+Coupler incréments avec $\rho$. Vérifier moyenne du spot contre forward et moments de variance contre analytique. Le schéma quadratic-exponential (QE) d'Andersen ajuste moyenne/variance conditionnelles via approximations non négatives ; correction martingale parfois requise pour le spot. Full truncation approximatif et variance interne brute parfois négative.
+
+\key{Violation Feller n'est pas raison de tronquer aveuglément paramètre calibré. Utiliser schéma robuste, quantifier biais et tester convergence.}
+
+\sub{Corrélation : construction et vérification}
+
+Soient $Z_1,Z_2$ indépendantes $\mathcal N(0,1)$ et $\rho\in[-1,1]$. Poser $X=Z_1$, $Y=\rho Z_1+\sqrt{1-\rho^2}Z_2$. Alors $\E Y=0$, $\Var Y=\rho^2+(1-\rho^2)=1$ et $\Cov(X,Y)=\rho$. Pour $d$ facteurs, $R$ est une matrice de corrélation symétrique semi-définie positive, de diagonale unité. Si définie positive, $R=LL^\top$. Avec $Z\sim\mathcal N_d(0,I)$, $\Cov(\sqrt h LZ)=hLL^\top=hR$. Pour GBM multi-actifs, simuler la transition exacte avec ces incréments. Les normales indépendantes doivent être tirées une fois par intervalle et couplées ; ne pas corréler a posteriori des niveaux de prix.
+
+\sub{CIR : moments conditionnels et simulation}
+
+CIR signifie Cox--Ingersoll--Ross. Le processus $v_t$ peut représenter un taux court ou une variance instantanée. $\kappa>0$ contrôle le retour à la moyenne $\theta>0$, $\xi>0$ la volatilité du processus. Écrire $m(h)=\E_t[v_{t+h}]$. L'intégrale d'Itô a espérance nulle sous intégrabilité, donc $m'=\kappa(\theta-m)$, $m(0)=v_t$. Le facteur intégrant $e^{\kappa h}$ donne $m(h)=\theta+(v_t-\theta)e^{-\kappa h}$. Appliquer Itô à $v^2$ :
+
+\[
+\dd(v^2)=[(2\kappa\theta+\xi^2)v-2\kappa v^2]\dd t+2\xi v^{3/2}\dd W.
+\]
+
+Soit $m_2(h)=\E_t[v_{t+h}^2]$. Alors $m_2'=(2\kappa\theta+\xi^2)m-2\kappa m_2$. Pour $s^2(h)=m_2-m^2$, soustraire $2mm'$ donne $(s^2)'=\xi^2m-2\kappa s^2$, $s^2(0)=0$. Intégrer avec facteur $e^{2\kappa h}$ puis remplacer $m$ donne
+
+\[
+s^2(h)=\frac{v_t\xi^2}{\kappa}e^{-\kappa h}(1-e^{-\kappa h})+\frac{\theta\xi^2}{2\kappa}(1-e^{-\kappa h})^2.
+\]
+
+La loi exacte non centrale $\chi'^2$ est donnée plus haut ; sa moyenne et sa variance valent $\delta+\lambda$ et $2(\delta+2\lambda)$. Après multiplication par $c$, vérifier qu'on retrouve ces moments. Le schéma QE (quadratic exponential) approxime la transition par deux lois non négatives selon $\psi=s^2/m^2$ : si $\psi$ est faible, $v'=a(b+Z)^2$ avec $Z$ normale standard, $b^2=2/\psi-1+\sqrt{(2/\psi)(2/\psi-1)}$ et $a=m/(1+b^2)$. En effet $\E v'=a(1+b^2)$ et $\Var(v')=a^2(2+4b^2)$ ; égaler le ratio des moments à $\psi$ produit la racine positive précédente. Pour $\psi$ élevé, loi mélange d'une masse $p$ en zéro et d'une exponentielle de taux $\beta$, avec $p=(\psi-1)/(\psi+1)$ et $\beta=(1-p)/m$. Ses deux moments sont $(1-p)/\beta$ et $2(1-p)/\beta^2$, qui donnent le ratio voulu. Un seuil entre 1 et 2 (p. ex. 1.5) permet les deux branches. Cela n'est pas une transition CIR exacte ; le choix de mise à jour du spot et la correction martingale sont essentiels pour Heston.
+
+\sub{Test de transition CIR} Avec $v=.04$, $\kappa=1.5$, $\theta=.04$, $\xi=.4$, $h=.25$, calculer les paramètres de la loi du chi-deux non centrale, puis tirer 100 000 transitions et multiplier chacune par $c$. La moyenne cible vaut $.04$ ; comparer la moyenne simulée à cette valeur avec son erreur standard. Ce test ne valide que la variance marginale.
+
+Pour Heston, $\dd\ln S=(r-q-v/2)\dd t+\sqrt v\dd W^S$, $\dd v=\kappa(\theta-v)\dd t+\xi\sqrt v\dd W^v$, avec $\dd[W^S,W^v]=\rho\dd t$. Écrire $W^S=\rho W^v+\sqrt{1-\rho^2}W^\perp$. L'EDS de variance donne $\int\sqrt v\dd W^v=(v_T-v_0-\kappa\theta T+\kappa\int v\dd t)/\xi$. En remplaçant dans le log-spot, il reste la variance intégrée $I=\int v\dd t$ et un terme conditionnel normal de variance $(1-\rho^2)I$. Cela explique pourquoi simuler seulement $v_T$ exactement ne suffit pas pour simuler conjointement $S_T$. Un schéma full truncation préserve la positivité du spot via log, mais introduit un biais à mesurer.
+
+\topic{08 / RÉVISION}{Réduction de variance : antithétiques et contrôles}
+\sub{Objectif : réduire l'incertitude à budget égal}
+La réduction de variance conserve la cible de pricing mais modifie la construction de l'estimateur. Les antithétiques associent deux scénarios opposés ; les variables de contrôle soustraient une fluctuation dont la moyenne est connue. Comparer les erreurs standards à coût total égal et vérifier que le biais reste maîtrisé.
+Exemple : si les deux contributions antithétiques valent 4 et 16, leur moyenne vaut 10. Si un contrôle vaut 110, son espérance 100, le payoff 20 et $\beta=.6$, la contribution corrigée vaut $20-.6(110-100)=14$. Elle peut être négative même si le payoff initial est positif : c'est une contribution statistique, non un flux contractuel.
+
+
+Échantillonnage antithétique utilise paires $Y^+=f(Z),Y^-=f(-Z)$ avec tirages de paires iid. Moyenne de paire $A=(Y^++Y^-)/2$ sans biais. Si variance individuelle $s^2$ et corrélation intra-paire $\rho_A$,
+
+\[\Var(A)=\tfrac{s^2}{2}(1+\rho_A).\]
+Pour payoff monotone d'une normale, covariance antithétique non positive. Calculer erreur standard sur moyennes de paires indépendantes, pas tous payoffs dépendants.
+
+\sub{Variables de contrôle : coefficient optimal}
+Soit $X$ d'espérance connue $m_X$ corrélé à cible $Y$. Définir $Y_c=Y-\beta(X-m_X)$. Son espérance est $\E Y$. Développer variance et minimiser en $\beta$ :
+
+\[\Var(Y_c)=\Var(Y)+\beta^2\Var(X)-2\beta\Cov(X,Y).\]
+\[\boxed{\beta^*=\frac{\Cov(X,Y)}{\Var(X)}},\qquad\boxed{\Var(Y_c)=\Var(Y)(1-\rho_{XY}^2)}.\]
+Pour call, choisir action terminale actualisée $X=DS_T$ d'espérance connue $DF=Se^{-qT}$. Pour asiatique arithmétique, prix asiatique géométrique est contrôle classique. Estimer bêta sur échantillon pilote ou tenir compte effets d'échantillon fini si ajusté sur mêmes trajectoires.
+
+\textbf{Efficacité :} si $|\rho|=.9$, variance résiduelle $.19$ de l'originale (bêta fixe optimal théorique), environ $5.26$ fois moins de trajectoires indépendantes pour même variance. Comparer temps CPU égal, pas seulement nombre de trajectoires.
+
+\key{Réduction variance modifie bruit statistique, pas biais de discrétisation. Valider espérance du contrôle et entrées cohérentes.}
+
+\sub{Antithétiques : preuve et coût équivalent}
+
+Pour une normale standard $Z$, $-Z$ possède la même loi. Soit $f(Z)$ le payoff actualisé et $Z'$ une copie indépendante. L'estimateur sur $M$ paires est $\widehat V_A=M^{-1}\sum_{i=1}^M A_i$, $A_i=[f(Z_i)+f(-Z_i)]/2$. L'espérance de chaque paire est $V$. Si $f$ croissante, $g(z)=f(-z)$ est décroissante. L'identité suivante est obtenue en développant les quatre produits et en utilisant l'indépendance de $Z'$ :
+
+\[
+2\Cov(f(Z),g(Z))=\E[(f(Z)-f(Z'))(g(Z)-g(Z'))]\le0.
+\]
+
+Le produit est non positif pour tout couple de valeurs : c'est pourquoi les payoffs monotones bénéficient souvent de la méthode. À nombre égal de $2M$ évaluations de payoff, variance indépendante $s^2/(2M)$, variance antithétique $s^2(1+\rho_A)/(2M)$. Pour un straddle ou un payoff non monotone, le signe n'est pas garanti. Estimer la SE sur les $M$ paires indépendantes, pas sur les $2M$ valeurs corrélées.
+
+\sub{Contrôle optimal : projection et estimation}
+
+Pour $Y$ payoff cible, $X$ contrôle d'espérance connue $m_X$ et $\beta$ constant, développer le carré de $Y-\E Y-\beta(X-m_X)$. La dérivée en $\beta$ de la variance est $2\beta\Var(X)-2\Cov(X,Y)$. La dérivée seconde $2\Var(X)>0$ assure minimum. Remplacer $\beta^*$ dans la variance donne $\Var(Y)-\Cov(X,Y)^2/\Var(X)=\Var(Y)(1-\rho^2)$. Le résidu est orthogonal au contrôle centré, comme dans la régression linéaire. Avec $d$ contrôles $X$ de moyenne connue, poser $Y_c=Y-\beta^\top(X-m_X)$ : la condition d'optimalité est $\Sigma_X\beta=\Cov(X,Y)$ ; utiliser un solveur, pas l'inverse explicite. Une covariance singulière nécessite suppression des redondances, pseudoinverse ou régularisation.
+
+La preuve d'absence de biais suppose $\beta$ fixe ou indépendant des scénarios de production. Si $\widehat\beta$ est estimé sur un pilote indépendant, conditionner sur le pilote : $\E[Y-\widehat\beta(X-m_X)\mid\widehat\beta]=V$. La propriété reste vraie en prenant l'espérance. Si le contrôle est calculé avec un prix de référence erroné, le biais vaut $\beta(m_{\mathrm{utilis\acute{e}}}-m_{\mathrm{vrai}})$. Pour valider un moteur, vérifier d'abord ce contrôle séparément.
+
+\sub{Protocole de variable de contrôle} Simuler 20 000 couples $(X,Y)$ pour estimer $\beta$. Sur 100 000 nouveaux scénarios indépendants du pilote, calculer $Y_i-\widehat\beta(X_i-DF)$. Estimer la moyenne et l'erreur standard des contributions corrigées. Comparer à coût total comparable, pilote compris.
+
+\begin{center}\begin{tikzpicture}\begin{axis}[width=.82\linewidth,height=5.1cm,grid=major,grid style={gray!15},tick label style={font=\scriptsize},label style={font=\small},legend style={font=\scriptsize,draw=none,fill=white,at={(0.5,1.02)},anchor=south,legend columns=2},xlabel={Evaluations de payoff},ylabel={Erreur standard},xmode=log,ymode=log]
+\addplot[thick,teal,mark=*,mark size=1pt] coordinates {(1024,0.4773638998) (4096,0.2278749724) (16384,0.114256296) (65536,0.0573182664)};
+\addlegendentry{Standard}
+\addplot[thick,gold,mark=*,mark size=1pt] coordinates {(1024,0.3140888032) (4096,0.1625919748) (16384,0.08141450873) (65536,0.04028853179)};
+\addlegendentry{Antithétiques}
+\addplot[thick,purple,mark=*,mark size=1pt] coordinates {(1024,0.1801798903) (4096,0.08662671408) (16384,0.04393384887) (65536,0.02194936943)};
+\addlegendentry{Contrôle}
+\end{axis}\end{tikzpicture}\end{center}
+Pour ce call européen, chaque méthode utilise le même nombre de payoffs de production ; la variable de contrôle utilise en plus 20 000 scénarios pilotes. Les erreurs standards estimées ne constituent pas une garantie de performance pour tous les produits. Les trois méthodes sont calculées sous les paramètres de référence $S=K=100,r=5\%,q=0,\sigma=20\%,T=1$.
+
+\topic{09 / RÉVISION}{Échantillonnage préférentiel, stratification et QMC}
+\sub{Objectif : mieux répartir le budget de simulation}
+L'échantillonnage préférentiel vise les événements rares ; la stratification impose une représentation des régions du domaine ; QMC remplace les points indépendants par des points répartis plus uniformément. MLMC répartit le coût entre plusieurs niveaux de discrétisation. Ces techniques répondent à des problèmes différents : rareté, dispersion des scénarios, dimension effective ou coût par trajectoire.
+\sub{Illustration de la stratification}
+Pour $U$ uniforme sur $[0,1]$, estimer $\E U=1/2$. Avec deux strates équiprobables, tirer une valeur dans $[0,.5]$ et une dans $[.5,1]$. Chaque variance conditionnelle vaut $(.5)^2/12=1/48$ ; la variance de la moyenne stratifiée vaut $1/96$, contre $1/24$ pour deux uniformes indépendantes non stratifiées. Le gain est ici un facteur quatre, sans changer l'espérance.
+
+
+Pour estimer $\E_p[f(X)]$, tirer densité $q$ couvrant support de l'intégrande et repondérer :
+
+\[\E_p[f(X)]=\E_q\left[f(X)\frac{p(X)}{q(X)}\right].\]
+Pour $p=N(0,1)$, $q=N(m,1)$, poids $p(x)/q(x)=e^{-mx+m^2/2}$. Déplacer vers région d'exercice peut aider options à événement rare. Mauvais shift crée poids extrêmes et grande variance ; surveiller taille effective et queues.
+
+\sub{Stratification}
+Diviser domaine en strates de probabilités $p_j$. Estimer moyennes conditionnelles $\widehat\mu_j$ indépendamment avec $n_j$ tirages. Alors
+
+\[\widehat V=\sum_j p_j\widehat\mu_j,\qquad\Var(\widehat V)=\sum_j p_j^2\sigma_j^2/n_j.\]
+À coût égal et budget fixe, allocation optimale $n_j\propto p_j\sigma_j$ (multiplicateur de Lagrange). Utiliser strates uniformes et CDF inverse comme implémentation simple.
+
+\sub{Quasi-Monte-Carlo et pont brownien}
+Les séquences Sobol à faible discrépance remplissent cube unité plus uniformément que iid. Convertir uniformes en gaussiennes via CDF inverse. QMC déterministe n'a pas erreur standard iid ordinaire ; utiliser scrambles indépendants pour incertitude. Bénéfices dépendent régularité et dimension effective.
+
+Conditionner milieu brownien aux extrémités :
+
+\[W_u\mid W_s,W_t\sim N\left(\frac{t-u}{t-s}W_s+\frac{u-s}{t-s}W_t,\frac{(u-s)(t-u)}{t-s}\right).\]
+Construction par pont alloue premières coordonnées QMC aux caractéristiques grossières de trajectoire, réduisant souvent dimension effective. PCA donne autre ordre des directions de covariance gaussienne.
+
+\key{Ne pas rapporter intervalle classique $1/\sqrt N$ pour une seule séquence Sobol déterministe.}
+
+\sub{Importance sampling : changer la loi de simulation, pas le prix}
+
+La mesure cible $p(x)\dd x$ est celle du modèle de pricing, pas nécessairement la mesure historique. Si on simule selon une autre densité $q(x)$ positive sur le support où $f(x)p(x)$ est non nul, alors $\int f(x)p(x)\dd x=\int f(x)(p(x)/q(x))q(x)\dd x$. Le rapport est une dérivée de Radon--Nikodym. Pour une digitale rare $H=\ind_{Z>a}$ avec $a=4$, $Z\sim\mathcal N(0,1)$, la probabilité est $1-N(4)\simeq3.17\times10^{-5}$. Avec 10 000 scénarios naïfs, l'espérance du nombre de succès est 0.317 : il est courant d'obtenir zéro. Déplacer la loi vers $\mathcal N(m,1)$ avec $m=4$ augmente la fréquence d'exercice, mais chaque succès est pondéré :
+
+\[
+\frac{p(x)}{q(x)}=\frac{e^{-x^2/2}}{e^{-(x-m)^2/2}}=e^{-mx+m^2/2}.
+\]
+
+Si $f\ge0$, la densité idéale $q^*=fp/V$, $V=\int fp$, donne $fp/q^*=V$ sur son support : variance nulle. Elle n'est pas exploitable directement car elle contient la quantité inconnue $V$, mais motive la concentration sur les états qui contribuent au prix. Contrôler variance des poids et des payoffs pondérés ; en cas de poids extrêmes travailler en log. Normaliser des poids par leur somme change l'estimateur et peut introduire du biais.
+
+\sub{Exemple de digitale rare} Pour estimer $\Pr(Z>4)$, simuler $X=4+Z$ et utiliser la contribution $\ind_{\{X>4\}}e^{-4X+8}$. La moitié des tirages franchissent le seuil sous la loi auxiliaire ; le poids ramène l'espérance à la cible $1-N(4)\simeq 0.00003167$. Calculer l'erreur standard sur les contributions pondérées.
+
+\sub{Allocation optimale des strates}
+
+Soient $A_j$ des événements disjoints couvrant l'espace, $p_j=\Pr(A_j)$, $\mu_j=\E[Y\mid A_j]$ et $s_j^2=\Var(Y\mid A_j)$. L'espérance totale donne $V=\sum_j p_j\mu_j$. Si l'on simule $n_j$ observations dans chaque strate indépendamment, la variance est $\sum_j p_j^2s_j^2/n_j$. Minimiser pour $\sum_j n_j=N$, traiter d'abord $n_j$ comme réels positifs. Le lagrangien $L=\sum p_j^2s_j^2/n_j+\lambda(\sum n_j-N)$ donne
+
+\[
+-\frac{p_j^2s_j^2}{n_j^2}+\lambda=0\quad\Rightarrow\quad n_j=N\frac{p_js_j}{\sum_k p_ks_k}.
+\]
+
+Il faut ensuite arrondir en gardant au moins un tirage dans les strates pertinentes et estimer les écarts-types via pilote. Par exemple $p=(0.8,0.2)$, $s=(1,8)$, $N=1200$ donnent $n=(400,800)$, pas $(960,240)$. Cette allocation privilégie la strate rare mais volatile. Pour les strates équiprobables de $U$, tirer $U_j=(j+U)/m$ pour $j=0,\dots,m-1$, puis transformer par $N^{-1}$.
+
+\sub{Quasi-Monte-Carlo : discrépance, randomisation et pont}
+
+Écrire l'espérance comme $I=\int_{[0,1]^d}f(u)\dd u$. MC utilise des points uniformes indépendants ; QMC utilise un ensemble déterministe à faible discrépance, c'est-à-dire dont la fréquence dans les rectangles ancrés à l'origine est proche de leur volume. L'inégalité de Koksma--Hlawka borne l'erreur par la variation de Hardy--Krause de $f$ multipliée par la discrépance étoile. C'est un résultat pour variation finie ; il ne s'applique pas automatiquement aux payoffs discontinus et aux transformations normales non bornées. Les séquences Sobol sont des suites digitales construites pour bien répartir les points, notamment pour $N=2^m$. Randomiser par scrambles indépendants permet d'obtenir $R$ estimations $I_1,\dots,I_R$ ; l'erreur standard de leur moyenne est $s_I/\sqrt R$, et non la SE de $RN$ points supposés iid.
+
+Pour un pont brownien, soit $s<u<t$. Le vecteur $(W_u-W_s,W_t-W_s)$ est gaussien, covariance $u-s$, variance du second $t-s$. La régression gaussienne donne espérance conditionnelle $(u-s)(W_t-W_s)/(t-s)$ et variance $(u-s)-(u-s)^2/(t-s)=(u-s)(t-u)/(t-s)$. Générer d'abord $W_T$, puis $W_{T/2}$ conditionnellement à $W_0,W_T$, puis les quarts, etc. Les premières coordonnées QMC affectent les grandes échelles du chemin, souvent dominantes pour une asiatique. Tester cette hypothèse pour chaque payoff : une barrière peut dépendre de détails fins.
+
+\begin{center}\begin{tikzpicture}\begin{axis}[width=.82\linewidth,height=5.1cm,grid=major,grid style={gray!15},tick label style={font=\scriptsize},label style={font=\small},legend style={font=\scriptsize,draw=none,fill=white,at={(0.5,1.02)},anchor=south,legend columns=2},xlabel={Points par réplication},ylabel={Ecart-type entre scrambles},xmode=log,ymode=log]
+\addplot[thick,teal,mark=*,mark size=1pt] coordinates {(256,0.05037812007) (1024,0.006016430089) (4096,0.001939743391) (16384,0.0006704679527)};
+\addlegendentry{Sobol randomisé}
+\end{axis}\end{tikzpicture}\end{center}
+Illustration call terminal de référence, 16 scrambles indépendants par taille. La dispersion entre scrambles est celle d'une seule estimation randomisée ; la SE de la moyenne des 16 est quatre fois plus faible. La dimension est ici 1 : ce résultat ne prédit pas le gain sur un autocall multi-actifs.
+
+\sub{Protocole Sobol randomisé} Construire 16 randomisations indépendantes de $2^{12}$ points Sobol. Transformer chaque coordonnée uniforme en normale par $N^{-1}$, calculer le payoff actualisé et moyenner par randomisation. La moyenne des 16 estimations est le prix ; leur écart-type empirique divisé par $4$ estime son erreur standard.
+
+\sub{Monte-Carlo multiniveaux (MLMC)}
+
+MLMC signifie multilevel Monte Carlo. Définir $Y_\ell$ payoff sur grille $h_\ell=2^{-\ell}T$. Par télescopage, $\E Y_L=\E Y_0+\sum_{\ell=1}^L\E(Y_\ell-Y_{\ell-1})$. Estimer chaque terme indépendamment entre niveaux, mais coupler fin et grossier à l'intérieur d'un niveau par agrégation des incréments. Poser $V_\ell=\Var(Y_\ell-Y_{\ell-1})$ (pour 0, variance de $Y_0$), $C_\ell$ coût d'une paire et $N_\ell$ nombre de paires. Variance totale $\sum V_\ell/N_\ell$, coût $\sum C_\ell N_\ell$. Minimiser le coût sous variance $\varepsilon_s^2$ : la dérivée de $\sum C_\ell N_\ell+\lambda(\sum V_\ell/N_\ell-\varepsilon_s^2)$ donne
+
+\[
+N_\ell=\frac{1}{\varepsilon_s^2}\sqrt{\frac{V_\ell}{C_\ell}}\sum_j\sqrt{V_j C_j}.
+\]
+
+Le coût optimal est $(\sum\sqrt{V_\ell C_\ell})^2/\varepsilon_s^2$. Si $V_\ell$ décroît plus vite que le coût ne croît, la somme reste bornée et le coût statistique est d'ordre $\varepsilon_s^{-2}$, hors coût minimal du niveau fin et contrôle du biais. MLMC ne supprime pas le biais $\E Y_L-V$ ; choisir $L$ à partir d'une étude de convergence.
+
+\topic{10 / RÉVISION}{Payoffs dépendants du chemin et monitoring de barrières}
+\sub{Objectif : mémoriser uniquement l'état nécessaire au payoff}
+Un payoff terminal simple dépend de $S_T$. Un payoff path-dependent dépend de l'histoire : moyenne pour asiatique, maximum pour lookback, franchissement pour barrière, état vivant et coupons pour autocall. Le moteur doit distinguer dates de fixing, de paiement et de constatation. La simulation d'une barrière continue exige de traiter les franchissements entre les dates simulées.
+Exemple : pour des fixings 90, 110, 120 et $K=100$, l'asiatique arithmétique paie $(320/3-100)^+=6.6667$, tandis que le call terminal paie 20. Si une barrière up-and-out de 115 est constatée au dernier fixing, une option sans rebate est éteinte. Les mêmes trajectoires produisent des flux différents selon les règles contractuelles.
+
+
+Call asiatique $H=(\frac1m\sum_j S_{t_j}-K)^+$ dépend dates de fixing. Simuler tous fixings exactement si modèle le permet. Somme courante suffit ; pas besoin stocker tous états si payoff ne dépend que somme. Lookback suit max/min ; autocall suit état vivant/rappelé, coupons et remboursement.
+
+Pour barrière up-and-out continue $H_b$, tester seulement extrémités de grille manque franchissements, biaisant prix knock-out non négatif vers haut. Pour log GBM $X=\ln S$ à vol constante, conditionnellement à extrémités sous barrière $b=\ln H_b$, réflexion du pont brownien donne
+
+\[p_{hit}=\exp\left[-\frac{2(b-X_i)(b-X_{i+1})}{\sigma^2h}\right].\]
+Si une extrémité franchit, proba de hit un. Pondération survie multiplie $\prod_i(1-p_{hit,i})$ pour simple up-and-out sans rebate et payoff terminal, ou simuler uniformes indépendantes conditionnelles par intervalle. Avec extrémités log GBM exactes, pont corrige monitoring continu exactement dans ce cas simple. Rebate au hit exige aussi timing.
+
+\begin{center}\begin{tikzpicture}
+\begin{axis}[width=.82\linewidth,height=4.4cm,axis lines=left,grid=major,grid style={gray!15},tick label style={font=\scriptsize},label style={font=\small},legend style={font=\scriptsize,draw=none,fill=white,at={(0.5,1.02)},anchor=south,legend columns=2},legend cell align=left,xlabel={$t$},ylabel={$W_t$}]
+\addplot[thick,teal,no marks] coordinates {(0,0) (0.0078125,0.026933439) (0.015625,-0.064989038) (0.0234375,0.0013421036) (0.03125,0.084477065) (0.0390625,-0.087971712) (0.046875,-0.20306921) (0.0546875,-0.1917696) (0.0625,-0.21972176) (0.0703125,-0.22120679) (0.078125,-0.29660593) (0.0859375,-0.2188774) (0.09375,-0.15012966) (0.1015625,-0.14429331) (0.109375,-0.044658325) (0.1171875,-0.0033359466) (0.125,-0.079287388) (0.1328125,-0.046694115) (0.140625,-0.13144816) (0.1484375,-0.053803393) (0.15625,-0.058216262) (0.1640625,-0.074555941) (0.171875,-0.13474218) (0.1796875,-0.026683769) (0.1875,-0.040342375) (0.1953125,-0.078201563) (0.203125,-0.10932607) (0.2109375,-0.062276136) (0.21875,-0.029975139) (0.2265625,0.0065056141) (0.234375,0.044585171) (0.2421875,0.23388186) (0.25,0.19795951) (0.2578125,0.15268322) (0.265625,0.080755196) (0.2734375,0.1352006) (0.28125,0.2349886) (0.2890625,0.22491697) (0.296875,0.15065692) (0.3046875,0.077782393) (0.3125,0.13528721) (0.3203125,0.20098222) (0.328125,0.24899073) (0.3359375,0.19016743) (0.34375,0.21068778) (0.3515625,0.22100145) (0.359375,0.24033097) (0.3671875,0.31735512) (0.375,0.33711836) (0.3828125,0.39712641) (0.390625,0.40309961) (0.3984375,0.4286544) (0.40625,0.48445292) (0.4140625,0.35565733) (0.421875,0.32740212) (0.4296875,0.28582666) (0.4375,0.2293573) (0.4453125,0.20503793) (0.453125,0.33717332) (0.4609375,0.26064394) (0.46875,0.34622846) (0.4765625,0.19748239) (0.484375,0.16788245) (0.4921875,0.18226793) (0.5,0.23408315) (0.5078125,0.29694729) (0.515625,0.36706994) (0.5234375,0.33624671) (0.53125,0.2953802) (0.5390625,0.37121527) (0.546875,0.3543062) (0.5546875,0.24155039) (0.5625,0.141381) (0.5703125,0.060112136) (0.578125,0.10405535) (0.5859375,0.11664413) (0.59375,0.17767499) (0.6015625,0.13991083) (0.609375,0.15392389) (0.6171875,0.2092188) (0.625,0.18187617) (0.6328125,0.22224977) (0.640625,0.16374323) (0.6484375,0.1316535) (0.65625,0.097912323) (0.6640625,-0.0077859677) (0.671875,0.035256725) (0.6796875,-0.006232972) (0.6875,-0.0051286375) (0.6953125,0.037363765) (0.703125,0.076831918) (0.7109375,0.13564421) (0.71875,0.12693924) (0.7265625,0.089524601) (0.734375,0.08247844) (0.7421875,-0.066662263) (0.75,-0.19457014) (0.7578125,-0.31148138) (0.765625,-0.39962638) (0.7734375,-0.36429099) (0.78125,-0.44432479) (0.7890625,-0.47774995) (0.796875,-0.36291331) (0.8046875,-0.39440289) (0.8125,-0.32921511) (0.8203125,-0.41173604) (0.828125,-0.42989432) (0.8359375,-0.5138652) (0.84375,-0.54383178) (0.8515625,-0.46955833) (0.859375,-0.62223333) (0.8671875,-0.58383534) (0.875,-0.56282228) (0.8828125,-0.61533821) (0.890625,-0.74315288) (0.8984375,-0.73677747) (0.90625,-0.78357846) (0.9140625,-0.76301259) (0.921875,-0.76108111) (0.9296875,-0.61950252) (0.9375,-0.64065877) (0.9453125,-0.73112403) (0.953125,-0.71527815) (0.9609375,-0.695833) (0.96875,-0.57569666) (0.9765625,-0.50188256) (0.984375,-0.47033931) (0.9921875,-0.34100039) (1,-0.44607319)};
+\addlegendentry{Traj. 1}
+\addplot[thick,gold,dashed,no marks] coordinates {(0,0) (0.0078125,-0.056546581) (0.015625,-0.1384451) (0.0234375,-0.17289974) (0.03125,-0.29458276) (0.0390625,-0.23844281) (0.046875,-0.25808471) (0.0546875,-0.38808685) (0.0625,-0.4778522) (0.0703125,-0.45014123) (0.078125,-0.37606061) (0.0859375,-0.19957287) (0.09375,0.057978621) (0.1015625,0.094607587) (0.109375,0.0071439471) (0.1171875,-0.1813041) (0.125,-0.15764153) (0.1328125,-0.22949605) (0.140625,-0.26620879) (0.1484375,-0.32031101) (0.15625,-0.33275529) (0.1640625,-0.23853506) (0.171875,-0.22465379) (0.1796875,-0.23867526) (0.1875,-0.33021499) (0.1953125,-0.47823745) (0.203125,-0.5212214) (0.2109375,-0.52597515) (0.21875,-0.36971075) (0.2265625,-0.358196) (0.234375,-0.27133327) (0.2421875,-0.31546519) (0.25,-0.42020041) (0.2578125,-0.50550548) (0.265625,-0.56960702) (0.2734375,-0.3814751) (0.28125,-0.45407611) (0.2890625,-0.37996343) (0.296875,-0.45977167) (0.3046875,-0.37743147) (0.3125,-0.34340629) (0.3203125,-0.35725126) (0.328125,-0.36085419) (0.3359375,-0.41872979) (0.34375,-0.37930221) (0.3515625,-0.41951745) (0.359375,-0.52784672) (0.3671875,-0.64080151) (0.375,-0.62554675) (0.3828125,-0.48597348) (0.390625,-0.47183208) (0.3984375,-0.48231833) (0.40625,-0.45705463) (0.4140625,-0.34161929) (0.421875,-0.32222844) (0.4296875,-0.35854962) (0.4375,-0.26076658) (0.4453125,-0.22286951) (0.453125,-0.087126577) (0.4609375,-0.070930787) (0.46875,-0.17915958) (0.4765625,-0.30008891) (0.484375,-0.15416612) (0.4921875,-0.0018141559) (0.5,-0.017681563) (0.5078125,-0.051550857) (0.515625,0.077623789) (0.5234375,-0.020226149) (0.53125,-0.099309592) (0.5390625,-0.042447) (0.546875,-0.077325494) (0.5546875,-0.077778208) (0.5625,-0.092224655) (0.5703125,-0.062386999) (0.578125,0.062017997) (0.5859375,0.070024647) (0.59375,0.12694133) (0.6015625,-0.054269991) (0.609375,-0.05857613) (0.6171875,-0.13310786) (0.625,-0.24083673) (0.6328125,-0.31845517) (0.640625,-0.34798779) (0.6484375,-0.26703268) (0.65625,-0.38427034) (0.6640625,-0.38156287) (0.671875,-0.42435781) (0.6796875,-0.45332029) (0.6875,-0.36468818) (0.6953125,-0.31712505) (0.703125,-0.19891464) (0.7109375,-0.21257114) (0.71875,-0.27408436) (0.7265625,-0.29387087) (0.734375,-0.27243698) (0.7421875,-0.25682995) (0.75,-0.35267722) (0.7578125,-0.34467898) (0.765625,-0.32450625) (0.7734375,-0.10199088) (0.78125,0.063900311) (0.7890625,-0.011516459) (0.796875,-0.036917799) (0.8046875,-0.16626902) (0.8125,-0.21848064) (0.8203125,-0.19058483) (0.828125,-0.084001423) (0.8359375,-0.14844394) (0.84375,-0.20626286) (0.8515625,-0.39605819) (0.859375,-0.41043596) (0.8671875,-0.50434102) (0.875,-0.55113729) (0.8828125,-0.62864157) (0.890625,-0.63697328) (0.8984375,-0.79233599) (0.90625,-0.92200569) (0.9140625,-0.73380506) (0.921875,-0.84759821) (0.9296875,-0.94454128) (0.9375,-0.78217953) (0.9453125,-0.52540544) (0.953125,-0.62895828) (0.9609375,-0.6615072) (0.96875,-0.63131767) (0.9765625,-0.47852094) (0.984375,-0.5657476) (0.9921875,-0.58742731) (1,-0.51871972)};
+\addlegendentry{Traj. 2}
+\addplot[thick,navy,no marks] coordinates {(0,0) (0.0078125,0.038428255) (0.015625,0.0051804413) (0.0234375,-0.0066479494) (0.03125,-0.12817272) (0.0390625,-0.1492245) (0.046875,-0.17277005) (0.0546875,-0.15224894) (0.0625,-0.20133339) (0.0703125,-0.15965488) (0.078125,-0.070142606) (0.0859375,-0.056404464) (0.09375,-0.025313296) (0.1015625,-0.020614983) (0.109375,-0.020607524) (0.1171875,-0.084384846) (0.125,-0.056410441) (0.1328125,-0.065009443) (0.140625,0.12000225) (0.1484375,0.25906849) (0.15625,0.29317282) (0.1640625,0.22572746) (0.171875,0.12740325) (0.1796875,0.2326864) (0.1875,0.25591037) (0.1953125,0.29834946) (0.203125,0.14414838) (0.2109375,0.22612314) (0.21875,0.2662886) (0.2265625,0.16813947) (0.234375,0.12646217) (0.2421875,0.1497717) (0.25,0.15440915) (0.2578125,0.12858462) (0.265625,0.11943747) (0.2734375,0.097165601) (0.28125,0.11065035) (0.2890625,0.24071309) (0.296875,0.013850395) (0.3046875,-0.0070844083) (0.3125,0.0085172329) (0.3203125,0.034679653) (0.328125,0.0018067373) (0.3359375,-0.153467) (0.34375,-0.12447602) (0.3515625,0.028201612) (0.359375,-0.10737386) (0.3671875,-0.031021533) (0.375,-0.060059334) (0.3828125,-0.065479692) (0.390625,-0.15854365) (0.3984375,-0.18810568) (0.40625,-0.073196886) (0.4140625,-0.021696952) (0.421875,0.13141921) (0.4296875,0.2354887) (0.4375,0.27429885) (0.4453125,0.42844234) (0.453125,0.46724422) (0.4609375,0.54042872) (0.46875,0.51421531) (0.4765625,0.52009718) (0.484375,0.45845304) (0.4921875,0.54592073) (0.5,0.44177242) (0.5078125,0.51092307) (0.515625,0.49407174) (0.5234375,0.59759634) (0.53125,0.66396441) (0.5390625,0.82488831) (0.546875,0.88948028) (0.5546875,0.75053024) (0.5625,0.74461236) (0.5703125,0.64102058) (0.578125,0.59521068) (0.5859375,0.72878567) (0.59375,0.78513623) (0.6015625,0.72335892) (0.609375,0.63375812) (0.6171875,0.63665567) (0.625,0.52912593) (0.6328125,0.46980495) (0.640625,0.49738295) (0.6484375,0.59949907) (0.65625,0.65330649) (0.6640625,0.4507832) (0.671875,0.47768567) (0.6796875,0.4840526) (0.6875,0.52063568) (0.6953125,0.66348978) (0.703125,0.48112356) (0.7109375,0.42887691) (0.71875,0.48110614) (0.7265625,0.34131162) (0.734375,0.47176832) (0.7421875,0.50432675) (0.75,0.57915491) (0.7578125,0.52869015) (0.765625,0.60061737) (0.7734375,0.69505781) (0.78125,0.71564151) (0.7890625,0.73635982) (0.796875,0.76025501) (0.8046875,0.68394535) (0.8125,0.67090554) (0.8203125,0.65742432) (0.828125,0.69131187) (0.8359375,0.77968468) (0.84375,0.68612243) (0.8515625,0.67507309) (0.859375,0.8060165) (0.8671875,0.74029196) (0.875,0.66761464) (0.8828125,0.68549615) (0.890625,0.76012996) (0.8984375,0.76113989) (0.90625,0.87860452) (0.9140625,0.95433513) (0.921875,1.0287422) (0.9296875,1.0777197) (0.9375,1.2834571) (0.9453125,1.2653232) (0.953125,1.0882351) (0.9609375,1.2300325) (0.96875,1.1895772) (0.9765625,1.1991126) (0.984375,1.3148616) (0.9921875,1.1732406) (1,1.0626095)};
+\addlegendentry{Traj. 3}
+\end{axis}\end{tikzpicture}\end{center}
+Trajectoires illustratives de brownien standard, seed 42, pas trajectoires de prix d'option barrière. Formule ci-dessus traite franchissements invisibles entre observations.
+
+\key{Barrières contractuelles discrètes ne doivent PAS devenir continues : cela change le produit. Consigner dates d'observation, calendriers et ajustements corporate actions.}
+
+\sub{Asiatique géométrique : contrôle analytique}
+
+Pour $m$ dates de fixing $t_1,\dots,t_m$, l'asiatique arithmétique a payoff $(A-K)^+$, $A=m^{-1}\sum S_{t_j}$. La somme de log-normales corrélées n'a généralement pas de loi log-normale simple. En revanche la moyenne géométrique $G=(\prod S_{t_j})^{1/m}$ a un logarithme gaussien sous GBM. Comme $\ln S_{t_j}=\ln S_0+(r-q-\sigma^2/2)t_j+\sigma W_{t_j}$, et $\Cov(W_s,W_t)=\min(s,t)$, on obtient
+
+\[
+\begin{aligned}\mu_G&=\ln S_0+(r-q-\sigma^2/2)\frac{1}{m}\sum_jt_j,\\v_G&=\frac{\sigma^2}{m^2}\sum_{i,j}\min(t_i,t_j),\\F_G&=\E G=\exp(\mu_G+v_G/2).\end{aligned}
+\]
+
+Pour dates $t_j=jT/m$, la double somme vaut $(T/m)\sum_{k=1}^m(m-k+1)^2=T(m+1)(2m+1)/6$. Justification : $\min(i,j)=\sum_{k=1}^m\ind_{i\ge k,j\ge k}$. Ainsi $v_G=\sigma^2T(m+1)(2m+1)/(6m^2)$. Pour le call géométrique payé à $T$, en utilisant l'intégration log-normale de Black-Scholes avec $v_G$ à la place de $\sigma^2T$, on trouve
+
+\[
+C_G=D[F_GN(d_1)-KN(d_2)],\quad d_1=\frac{\ln(F_G/K)+v_G/2}{\sqrt{v_G}},\quad d_2=d_1-\sqrt{v_G}.
+\]
+
+Sur chaque chemin, calculer $Y=D(A-K)^+$ et $X=D(G-K)^+$ avec les mêmes fixings. $\E X=C_G$ connu ; le contrôle réduit la variance de $Y$. Les fixings déjà passés doivent être traités comme valeurs connues, pas resimulés. L'inégalité moyenne arithmétique $\ge$ moyenne géométrique donne $C_A\ge C_G$ pour mêmes dates et strike, un test simple d'implémentation.
+
+\sub{Barrière continue : démontrer la probabilité de franchissement}
+
+Soit $X_t=\ln S_t$, avec diffusion constante $\sigma$ et drift constant, $X_0=x<b=\ln B$, $X_h=y<b$. La densité d'arrivée sans drift vaut $p_h(y-x)=\exp(-(y-x)^2/(2\sigma^2h))/\sqrt{2\pi\sigma^2h}$. Le principe de réflexion identifie les chemins qui touchent $b$ et finissent en $y$ à ceux qui finissent en $2b-y$. Le rapport des densités conditionnelles donne
+
+\[
+\begin{aligned}p_{\mathrm{hit}}&=\frac{p_h(2b-y-x)}{p_h(y-x)}\\&=\exp\left(-\frac{(2b-y-x)^2-(y-x)^2}{2\sigma^2h}\right)\\&=\exp\left(-\frac{2(b-x)(b-y)}{\sigma^2h}\right).\end{aligned}
+\]
+
+Le drift constant disparaît après conditionnement sur les extrémités, car la loi du pont est indépendante de ce drift. Les segments sont conditionnellement indépendants sachant tous les nœuds, donc les probabilités de survie se multiplient. Pour un up-and-out sans rebate, $Y=D(S_T-K)^+\prod_i(1-p_{\mathrm{hit},i})$ est l'espérance conditionnelle du payoff sachant la grille. Par la tour, estimateur exact dans ce modèle à monitoring continu ; par la variance totale, sa variance est au plus celle de la simulation d'indicatrices de hit conditionnelles. Avec volatilité locale ou stochastique, la formule à vol gelée n'est qu'une approximation.
+
+\begin{center}\begin{tikzpicture}\begin{axis}[width=.82\linewidth,height=5.1cm,grid=major,grid style={gray!15},tick label style={font=\scriptsize},label style={font=\small},legend style={font=\scriptsize,draw=none,fill=white,at={(0.5,1.02)},anchor=south,legend columns=2},xlabel={Pas de temps},ylabel={Prix},xmode=log]
+\addplot[thick,teal,mark=*,mark size=1pt] coordinates {(4,4.788229872) (16,4.133758025) (64,3.718982528) (256,3.603125955)};
+\addlegendentry{Observation discrète}
+\addplot[thick,gold,mark=*,mark size=1pt] coordinates {(4,3.331121309) (16,3.294675105) (64,3.285093848) (256,3.374986605)};
+\addlegendentry{Pont brownien}
+\end{axis}\end{tikzpicture}\end{center}
+Benchmark : up-and-out call, $B=130$, $S_0=K=100$, $r=5\%,q=0,\sigma=20\%,T=1$, 60 000 chemins par grille. Les observations discrètes ratent des franchissements ; la correction réduit le prix sur chaque échantillon couplé. Les grilles utilisent des chemins indépendants entre elles : les prix corrigés fluctuent dans leur marge statistique. Si le contrat observe uniquement des dates fixes, le prix discret est la cible correcte.
+
+\sub{Autocall : moteur de flux événementiel}
+
+Un autocall est un contrat dépendant de l'historique, avec rappel anticipé possible. Exemple pédagogique (non universel) : nominal $N$, observations $t_i$, niveau relatif $R_i=S_{t_i}/S_0$, barrière de rappel $b_i$, coupon $c_iN$ versé uniquement au rappel. Si vivant et $R_i\ge b_i$, payer $N(1+c_i)$, marquer le chemin rappelé et ne plus payer. Sinon à $T$, payer $N$ si $R_T\ge b_P$ et $NR_T$ sinon, pour cet exemple sans coupon final hors rappel. Le prix est $\E^\Q\sum_i D(0,t_i)CF_i$, où $CF_i$ est le flux de trésorerie à la date $t_i$. Attention : coupons mémoire, observation finale, barrière continue, worst-of et date effective de règlement changent cette logique. Chaque branche doit être testée par scénario déterministe, puis par simulation.
+
+\sub{Algorithme événementiel sans code} Pour chaque trajectoire, initialiser un indicateur vivant et une valeur actualisée nulle. À chaque fixing, si le contrat est vivant et le niveau normalisé atteint la barrière de rappel, créditer le remboursement et le coupon prévus, puis rendre le contrat inactif. À maturité, appliquer seulement aux contrats encore vivants la règle de protection et de perte du nominal. Les règles de coupon mémoire, barrières et dates doivent suivre le contrat ; cet exemple ne couvre pas toutes les variantes.
+
+\topic{11 / RÉVISION}{Longstaff--Schwartz et arrêt optimal}
+\sub{Objectif : décider d'exercer sans connaître le futur}
+Une option américaine ou bermudéenne comporte un choix d'exercice. À chaque date autorisée, comparer le gain immédiat à la valeur conditionnelle de continuation. Il serait incorrect de choisir la meilleure date a posteriori sur chaque trajectoire : cela utiliserait une information future inaccessible.
+Longstaff--Schwartz approxime la continuation par une régression sur les variables d'état observables. En remontant les dates, les flux futurs déjà sélectionnés sont actualisés jusqu'à la date courante et deviennent la cible de régression. L'exercice est décidé à partir de la prédiction, non du flux futur réalisé. Une évaluation indépendante de la politique apprise réduit le biais d'anticipation lié à la réutilisation des chemins.
+
+
+Pour dates d'exercice bermudéennes $t_i$, programmation dynamique compare exercice immédiat $G_i$ à continuation $C_i=\E_i[D_{i,i+1}V_{i+1}]$. MC forward ordinaire ne connaît pas espérance conditionnelle future à la date d'exercice.
+
+\sub{Continuation par régression}
+Simuler trajectoires d'état $X_i$ sous mesure pricing. Démarrer à dernière date. En remontant, pour chaque trajectoire actuellement ITM, régresser flux futur actualisé (issu politique future estimée) sur fonctions de base $\psi_j(X_i)$.
+
+\[\widehat C_i(x)=\sum_{j=1}^p\widehat\beta_j\psi_j(x),\quad\widehat\beta=\arg\min_\beta\sum_{\ell\in ITM}(Y_\ell-\beta^\top\psi(X_{i,\ell}))^2.\]
+Si $G_i(X_i)>\widehat C_i(X_i)$, exercer et remplacer tous flux d'exercice suivants par $G_i$ ; sinon garder flux d'arrêt futur. Utiliser polynômes spot normalisé, bases orthogonales ou facteurs pertinents, et QR/SVD pour stabiliser régression.
+
+Évaluer politique ajustée sur trajectoires indépendantes ; actualiser premier payoff d'exercice de chaque trajectoire et moyenner. Politique admissible, son espérance borne inférieure de l'optimum. Estimateur MC fini peut fluctuer au-dessus ; réutilisation in-sample peut créer biais look-ahead/surajustement.
+
+Borne duale haute via martingale $M_i$ avec $M_0=0$ et payoffs actualisés $\widetilde G_i$ :
+
+\[V_0\le \E\left[\max_i(\widetilde G_i-M_i)\right].\]
+Cela découle de l'arrêt optionnel $\E M_\tau=0$ pour temps d'arrêt bornés. Bonne approximation de martingale resserre la borne.
+
+\key{Tester LSM sur put américain/bermudéen avec référence arbre/EDP avant produit callable multifactoriel.}
+
+\sub{Enveloppe de Snell : démonstration de la récurrence}
+
+Pour dates $t_0<\cdots<t_m=T$, $G_i$ est le payoff immédiat d'exercice et $D_i=D(0,t_i)$. Posons $Z_i=D_iG_i$, en unités de valeur actualisée. Pour un temps d'arrêt $\tau$ prenant ses valeurs dans les indices $i,\dots,m$, $\{\tau\le j\}\in\mathcal F_{t_j}$. Le prix actualisé optimal est $U_i=\operatorname{ess\,sup}_{\tau\ge i}\E[Z_\tau\mid\mathcal F_{t_i}]$. À $i=m$, $U_m=Z_m$. Supposons l'optimum futur construit. À la date $i$, deux actions possibles : exercer pour $Z_i$ ou attendre au moins $i+1$. La tour donne comme meilleure continuation $\E_iU_{i+1}$. On obtient donc
+
+\[
+U_m=Z_m,\qquad U_i=\max(Z_i,\E_iU_{i+1}).
+\]
+
+La stratégie $\tau^*=\inf\{j\ge i:U_j=Z_j\}$ est un temps d'arrêt. Le processus arrêté est martingale avant exercice (car alors $U_j=\E_jU_{j+1}$), tandis que $U$ lui-même est sur-martingale et domine $Z$. Pour toute autre stratégie, arrêt optionnel sur grille finie implique $\E_i Z_\tau\le U_i$. Pour $\tau^*$, égalité : la récurrence est optimale. Cela démontre aussi que choisir le maximum des payoffs futurs observés sur un chemin entier est interdit : cette date utilise le futur.
+
+\sub{Régression Longstaff--Schwartz : un calcul à la main}
+
+À une date d'exercice, supposons un put de strike 100, quatre trajectoires dans la monnaie avec spots $x=(70,80,90,95)$ et flux futurs déjà actualisés à cette date $y=(26,22,12,8)$. Le payoff immédiat est $(30,20,10,5)$. Choisir base $1,x$ ; la continuation estimée $a+bx$ minimise $\sum(y_i-a-bx_i)^2$. Dériver en $a,b$ : $\sum(y_i-a-bx_i)=0$, $\sum x_i(y_i-a-bx_i)=0$. La première donne $a=\bar y-b\bar x$, puis
+
+\[
+b=\frac{\sum_i(x_i-\bar x)(y_i-\bar y)}{\sum_i(x_i-\bar x)^2},\qquad a=\bar y-b\bar x.
+\]
+
+Ici $\bar x=83.75,\bar y=17$, numérateur $-275$, dénominateur $368.75$, donc $b\simeq-0.74576$, $a\simeq79.45763$. Les continuations estimées valent environ $(27.25,19.80,12.34,8.61)$. Exercer les deux premiers chemins, conserver les flux futurs des deux autres. Attention : les nouveaux flux deviennent $(30,20,12,8)$, et non $(30,20,12.34,8.61)$ ; les continuations estimées servent uniquement à choisir, les vrais flux simulés servent à la régression précédente. Ce petit échantillon est illustratif, pas une estimation robuste. Pour un vrai modèle, normaliser les variables, contrôler le rang et utiliser des milliers de chemins indépendants pour l'évaluation.
+
+Une politique ajustée sur un échantillon d'entraînement et appliquée sans regarder le futur sur un échantillon test est admissible. Son espérance conditionnelle à l'entraînement est une borne inférieure du prix optimal, mais son estimateur aléatoire peut dépasser ce prix. Pour construire une borne supérieure, prendre une martingale intégrable $M$ avec $M_0=0$ : pour tout arrêt $\tau$, $\E Z_\tau=\E(Z_\tau-M_\tau)\le\E\max_j(Z_j-M_j)$. La martingale de la décomposition de Doob de l'enveloppe de Snell rend la borne exacte : $U_j=U_0+M_j-A_j$, $A$ croissant et nul jusqu'à l'exercice optimal. Pour tout $j$, $Z_j-M_j\le U_0-A_j\le U_0$, avec égalité à $\tau^*$. En pratique l'approximation de cette martingale exige des estimations conditionnelles correctes, souvent simulations imbriquées ; une approximation non martingale ne garantit plus la borne.
+
+\topic{12 / RÉVISION}{Arbres : convergence, mémoire et exercice}
+\sub{Objectif : discrétiser la dynamique et remonter les prix}
+Un arbre binomial remplace chaque transition par deux états ; un trinomial en utilise trois. Les probabilités de valorisation sont choisies pour reproduire des moments du modèle et respecter le non-arbitrage. Le prix est calculé à rebours à partir du payoff. La recombinaison signifie que hausse puis baisse donnent le même nœud que baisse puis hausse, ce qui réduit le nombre d'états.
+\begin{center}\begin{tikzpicture}[>=stealth,x=3cm,y=1cm]
+\foreach \x/\y/\v in {0/0/100,1/1/120,1/-1/80,2/2/144,2/0/96,2/-2/64}{\node[draw=teal,fill=pale,rounded corners] (n\x\y) at (\x,\y){\v};}
+\draw[->] (0.25,0)--(.75,1);\draw[->] (0.25,0)--(.75,-1);\draw[->] (1.25,1)--(1.75,2);\draw[->] (1.25,1)--(1.75,0);\draw[->] (1.25,-1)--(1.75,0);\draw[->] (1.25,-1)--(1.75,-2);
+\end{tikzpicture}\end{center}
+Illustration avec $u=1.2,d=.8$ (arbre recombiné, pas nécessairement CRR). Le prix au nœud central est 96 dans les deux ordres. Pour un call de strike 100, les payoffs terminaux sont 44, 0, 0 ; la récurrence arrière utilise ces trois valeurs.
+
+
+Paramètres CRR $u=e^{\sigma\sqrt h}$, $d=1/u$, $p=(e^{(r-q)h}-d)/(u-d)$ exigent $0<p<1$. Poser valeurs terminales $V_j=H(S_0u^jd^{n-j})$, puis remonter :
+
+\[V_j\leftarrow e^{-rh}[(1-p)V_j+pV_{j+1}].\]
+Utiliser tableaux roulants pour éviter stockage $O(n^2)$ nœuds : temps $O(n^2)$, mémoire $O(n)$. Pour américaine à chaque nœud utiliser $\max(V_j,G(S_{i,j}))$. Trinomial ajoute branche centrale, probabilités ajustées aux moments et meilleur alignement possible ; vérifier probabilités et convergence.
+
+\begin{center}\begin{tikzpicture}
+\begin{axis}[width=.82\linewidth,height=4.4cm,axis lines=left,grid=major,grid style={gray!15},tick label style={font=\scriptsize},label style={font=\small},legend style={font=\scriptsize,draw=none,fill=white,at={(0.5,1.02)},anchor=south,legend columns=2},legend cell align=left,xlabel={Pas},ylabel={Prix du call}]
+\addplot[thick,teal,no marks] coordinates {(5,10.805934) (6,10.125573) (7,10.70379) (8,10.205099) (9,10.64716) (10,10.253409) (11,10.6112) (12,10.28585) (13,10.58635) (14,10.309131) (15,10.568154) (16,10.326651) (17,10.554255) (18,10.340311) (19,10.543294) (20,10.35126) (21,10.534428) (22,10.360232) (23,10.52711) (24,10.367718) (25,10.520966) (26,10.374058) (27,10.515735) (28,10.379498) (29,10.511227) (30,10.384215) (31,10.507303) (32,10.388346) (33,10.503856) (34,10.391992) (35,10.500803) (36,10.395235) (37,10.498082) (38,10.398138) (39,10.49564) (40,10.400751) (41,10.493437) (42,10.403117) (43,10.491439) (44,10.405268) (45,10.48962) (46,10.407233) (47,10.487955) (48,10.409034) (49,10.486427) (50,10.410692) (51,10.485018) (52,10.412222) (53,10.483717) (54,10.413639) (55,10.48251) (56,10.414956) (57,10.481388) (58,10.416181) (59,10.480342) (60,10.417326) (61,10.479364) (62,10.418396) (63,10.478449) (64,10.4194) (65,10.47759) (66,10.420343) (67,10.476783) (68,10.421231) (69,10.476023) (70,10.422068) (71,10.475305) (72,10.422859) (73,10.474627) (74,10.423607) (75,10.473985) (76,10.424315) (77,10.473376) (78,10.424988) (79,10.472798) (80,10.425627) (81,10.472249) (82,10.426234) (83,10.471726) (84,10.426813) (85,10.471228) (86,10.427365) (87,10.470753) (88,10.427892) (89,10.4703) (90,10.428396) (91,10.469866) (92,10.428877) (93,10.469451) (94,10.429339) (95,10.469053) (96,10.429781) (97,10.468672) (98,10.430205) (99,10.468306) (100,10.430612)};
+\addlegendentry{CRR}
+\addplot[thick,gold,dashed,no marks] coordinates {(5,10.450584) (6,10.450584) (7,10.450584) (8,10.450584) (9,10.450584) (10,10.450584) (11,10.450584) (12,10.450584) (13,10.450584) (14,10.450584) (15,10.450584) (16,10.450584) (17,10.450584) (18,10.450584) (19,10.450584) (20,10.450584) (21,10.450584) (22,10.450584) (23,10.450584) (24,10.450584) (25,10.450584) (26,10.450584) (27,10.450584) (28,10.450584) (29,10.450584) (30,10.450584) (31,10.450584) (32,10.450584) (33,10.450584) (34,10.450584) (35,10.450584) (36,10.450584) (37,10.450584) (38,10.450584) (39,10.450584) (40,10.450584) (41,10.450584) (42,10.450584) (43,10.450584) (44,10.450584) (45,10.450584) (46,10.450584) (47,10.450584) (48,10.450584) (49,10.450584) (50,10.450584) (51,10.450584) (52,10.450584) (53,10.450584) (54,10.450584) (55,10.450584) (56,10.450584) (57,10.450584) (58,10.450584) (59,10.450584) (60,10.450584) (61,10.450584) (62,10.450584) (63,10.450584) (64,10.450584) (65,10.450584) (66,10.450584) (67,10.450584) (68,10.450584) (69,10.450584) (70,10.450584) (71,10.450584) (72,10.450584) (73,10.450584) (74,10.450584) (75,10.450584) (76,10.450584) (77,10.450584) (78,10.450584) (79,10.450584) (80,10.450584) (81,10.450584) (82,10.450584) (83,10.450584) (84,10.450584) (85,10.450584) (86,10.450584) (87,10.450584) (88,10.450584) (89,10.450584) (90,10.450584) (91,10.450584) (92,10.450584) (93,10.450584) (94,10.450584) (95,10.450584) (96,10.450584) (97,10.450584) (98,10.450584) (99,10.450584) (100,10.450584)};
+\addlegendentry{Black--Scholes}
+\end{axis}\end{tikzpicture}\end{center}
+Call CRR, $S=K=100$, $T=1$, $r=.05$, $q=0$, $\sigma=.2$. Pas adjacents oscillent car strike terminal s'aligne différemment. Tester séries paires/impaires et convergence au lieu de déclarer un résultat correct.
+
+Dividendes cash connus réduisent spot à ex-date ; transférer valeurs de nœuds à travers ce saut peut nécessiter interpolation. Pour barrières, aligner grille ou utiliser probabilités conditionnelles de hit cohérentes avec contrat.
+
+\key{Arbres transparents pour exercice anticipé faible dimension mais perdent efficacité avec trajectoires non recombinantes ou nombreux facteurs.}
+
+\sub{Arbre binomial : de la réplication à CRR}
+
+CRR signifie Cox--Ross--Rubinstein. Pour un pas $h$, sans dividendes dans la preuve initiale, le spot devient $Su$ ou $Sd$, et le compte bancaire croît de $R=e^{rh}$. Les deux valeurs de l'option sont $V_u,V_d$. Acheter $\Delta$ actions et investir $B$ aujourd'hui donne aux deux états :
+
+\[
+\begin{cases}\Delta Su+BR=V_u,\\\Delta Sd+BR=V_d.\end{cases}\quad\Longrightarrow\quad\Delta=\frac{V_u-V_d}{S(u-d)},\quad B=\frac{uV_d-dV_u}{R(u-d)}.
+\]
+
+Par non-arbitrage, $V=\Delta S+B$. Regrouper les coefficients de $V_u,V_d$ :
+
+\[
+V=\frac{1}{R}\left[\frac{R-d}{u-d}V_u+\frac{u-R}{u-d}V_d\right]=e^{-rh}[pV_u+(1-p)V_d].
+\]
+
+La condition $d<R<u$ garantit $p\in(0,1)$ et interdit l'arbitrage dans cet arbre. Avec rendement dividende continu $q$, la stratégie répliquante peut acheter $e^{-qh}$ actions et réinvestir les dividendes pour détenir une action à la fin ; son prix de portage initial est $Se^{-qh}$. Le même raisonnement sur cette action prépayée donne $p=(e^{(r-q)h}-d)/(u-d)$. Pour $S=100,u=1.2,d=0.8,R=1.05,K=100$, $V_u=20,V_d=0$, $p=0.625$ et $V=11.904762$. Le delta est 0.5 et le montant cash initial $-38.095238$. Vérifier $0.5\times120-40=20$ et $0.5\times80-40=0$.
+
+Pour $n$ pas, $h=T/n$, $u=e^{\sigma\sqrt h}$, $d=e^{-\sigma\sqrt h}$, $p$ précédent. Le nombre de hausses $J\sim\mathcal B(n,p)$ sous la mesure de pricing. Le log-spot terminal vaut $\ln S+(2J-n)\sigma\sqrt h$. Développer $e^{(r-q)h}=1+(r-q)h+O(h^2)$ et $d=1-\sigma\sqrt h+\sigma^2h/2+O(h^{3/2})$, $u-d=2\sigma\sqrt h+O(h^{3/2})$ :
+
+\[
+p=\frac12+\frac{r-q-\sigma^2/2}{2\sigma}\sqrt h+O(h^{3/2}).
+\]
+
+Ainsi l'espérance de l'incrément log vaut $(2p-1)\sigma\sqrt h=(r-q-\sigma^2/2)h+O(h^2)$, sa variance vaut $4p(1-p)\sigma^2h=\sigma^2h+O(h^2)$. Le TCL pour ce tableau triangulaire d'incréments bornés de taille $O(\sqrt h)$ donne une normale limite de moyenne $(r-q-\sigma^2/2)T$ et variance $\sigma^2T$. Les moments d'ordre deux du spot restent bornés (utiliser le produit des moments des facteurs), ce qui donne uniforme intégrabilité des payoffs vanilles à croissance linéaire et justifie convergence des prix vers Black-Scholes. Cela n'implique pas une convergence monotone ; l'alignement du strike produit des oscillations.
+
+\sub{Trinomial : obtenir les probabilités par égalisation de moments}
+
+Choisir facteurs $d<1<u$ avec $d=1/u$, $u=e^{\sigma\sqrt{3h}}$. Poser $p_d,p_m,p_u$ inconnues, $m_1=\E[S_{t+h}/S_t]=e^{(r-q)h}$ et $m_2=\E[(S_{t+h}/S_t)^2]=e^{2(r-q)h+\sigma^2h}$. Le système
+
+\[
+\begin{pmatrix}1&1&1\\d&1&u\\d^2&1&u^2\end{pmatrix}\begin{pmatrix}p_d\\p_m\\p_u\end{pmatrix}=\begin{pmatrix}1\\m_1\\m_2\end{pmatrix}
+\]
+
+se résout par élimination : soustraire la première équation de la deuxième et de la troisième. En soustrayant ensuite $(u+1)$ fois la deuxième réduite de la troisième réduite, on élimine $p_u$. En procédant symétriquement pour $p_d$ :
+
+\[
+\begin{aligned}p_d&=\frac{m_2-(u+1)m_1+u}{(d-1)(d-u)},\\p_u&=\frac{m_2-(d+1)m_1+d}{(u-1)(u-d)},\\p_m&=1-p_d-p_u.\end{aligned}
+\]
+
+Il s'agit d'une construction numérique par moments (plusieurs trinomiaux existent), pas d'une réplication unique en un marché à trois états et deux actifs. Tester $p_i\ge0$ et raffiner si nécessaire. Pour un arbre recombinant, le nombre de nœuds au temps $i$ est $2i+1$ ; induction coûte $O(n^2)$ et mémoire roulante $O(n)$. Une option américaine ajoute un maximum immédiat ; une bermudéenne uniquement sur les dates autorisées.
+
+\topic{13 / RÉVISION}{Différences finies : dériver le stencil}
+\sub{Objectif : passer d'une EDP à des équations algébriques}
+Les différences finies remplacent une dérivée par des différences de valeurs aux nœuds voisins. Contrairement à un arbre, elles discrétisent directement l'équation de valorisation. Pour une fonction $f$, un pas $h>0$ et un point $x$, les trois approximations de la dérivée première sont
+\[\frac{f(x+h)-f(x)}h,\quad\frac{f(x)-f(x-h)}h,\quad\frac{f(x+h)-f(x-h)}{2h}.\]
+Les deux premières sont d'ordre 1, la troisième d'ordre 2 pour une fonction assez régulière. La dérivée seconde centrée vaut approximativement $[f(x+h)-2f(x)+f(x-h)]/h^2$. Exemple : $f(x)=x^2$, $x=3$, $h=.1$ donnent $6.1$, $5.9$, $6$ et $2$ respectivement.
+\sub{Grille et sens de résolution}
+La condition terminale fournit les valeurs à $t=T$, soit $\tau=0$. On avance en temps résiduel $\tau$ jusqu'à la date de valorisation. Les frontières spatiales doivent être imposées à chaque couche.
+\begin{center}\begin{tikzpicture}[>=stealth,x=1.6cm,y=.75cm]
+\foreach \i in {0,...,5}{\foreach \j in {0,...,4}{\fill[muted!55] (\i,\j) circle (1.6pt);}}\foreach \j in {0,...,4}{\fill[teal] (0,\j) circle (3pt);}\draw[->,teal,thick] (0,4.7)--(5,4.7) node[midway,above]{Résolution en temps résiduel};\node[below] at (0,0){$\tau=0$};\node[below] at (5,0){$\tau=T$};\node[left] at (0,2){Spot};\node[below=16pt] at (0,0){Payoff connu};\end{tikzpicture}\end{center}
+L'explicite utilise la couche connue ; l'implicite résout simultanément la couche inconnue ; Crank--Nicolson moyenne les deux opérateurs. L'ordre des indices doit rester cohérent avec le choix de $t$ ou $\tau$.
+
+
+Pour prix BS en temps restant $\tau=T-t$,
+
+\[\partial_\tau V=\tfrac12\sigma^2 S^2 V_{SS}+(r-q)S V_S-rV,\quad V(0,S)=H(S).\]
+Grille uniforme $S_i=i\Delta S$, $\tau_n=nh$. Taylor en $S_i$ donne différences finies centrées (ordre deux spatial pour fonctions régulières) :
+
+\[V_S\approx\frac{V_{i+1}-V_{i-1}}{2\Delta S},\qquad V_{SS}\approx\frac{V_{i+1}-2V_i+V_{i-1}}{\Delta S^2}.\]
+Insérer dans générateur pour opérateur tridiagonal $(LV)_i=a_iV_{i-1}+b_iV_i+c_iV_{i+1}$ :
+
+\[a_i=\tfrac12(\sigma^2i^2-(r-q)i),\quad b_i=-\sigma^2i^2-r,\quad c_i=\tfrac12(\sigma^2i^2+(r-q)i).\]
+Pour call, imposer $V(\tau,0)=0$ et approximer $V(\tau,S_{max})=S_{max}e^{-q\tau}-Ke^{-r\tau}$. Put en zéro $Ke^{-r\tau}$, bord haut proche zéro. Transférer contributions connues au second membre. Domaine suffisamment large ; tester sensibilité aux bords et concentration de maille près strike/barrière.
+
+\sub{Famille de schémas temporels}
+\[(I-\vartheta hL)V^{n+1}=(I+(1-\vartheta)hL)V^n.\]
+$\vartheta=0$ explicite, $1$ Euler implicite, $1/2$ Crank--Nicolson. Implicite/CN résolvent système tridiagonal par pas. Pour européen problème linéaire ; américain ajoute obstacle $V\ge G$ et complémentarité.
+
+\key{Le payoff est condition initiale en temps restant mais terminale en temps calendaire. Confondre direction temporelle est erreur fréquente.}
+
+\sub{De Black-Scholes à la grille : origine de chaque coefficient}
+
+Une EDP relie les dérivées du prix $V(t,S)$ par rapport à la date $t$ et au spot $S$. Sous modèle historique $\dd S=\mu S\dd t+\sigma S\dd W$, sans dividendes dans un premier temps, Itô donne $\dd V=(V_t+\mu SV_S+\frac12\sigma^2S^2V_{SS})\dd t+\sigma SV_S\dd W$. Un portefeuille répliquant autofinancé a $\Delta=V_S$ actions et $B=V-\Delta S$ en cash. Son gain est $\dd V=\Delta\dd S+rB\dd t$ (avec dividendes continus, ajouter $q\Delta S\dd t$). Égaler les coefficients de drift et annuler $\mu SV_S$ donne $V_t+(r-q)SV_S+\frac12\sigma^2S^2V_{SS}-rV=0$. En temps restant $\tau=T-t$, poser $U(\tau,S)=V(T-\tau,S)$, donc $V_t=-U_\tau$ :
+
+\[
+U_\tau=\frac12\sigma^2S^2U_{SS}+(r-q)SU_S-rU,\qquad U(0,S)=H(S).
+\]
+
+On ne dérive pas naïvement $V-\Delta S$ comme si $\Delta$ était constant : les rebalancements sont financés par le cash (volume 3). La condition initiale numérique en $\tau=0$ est le payoff connu à maturité. Fixer $S_{\max}$, $M$ intervalles de spot, $\Delta S=S_{\max}/M$, $N$ intervalles temporels, $h=T/N$. Noter $U_i^n\simeq U(nh,i\Delta S)$, $i=0,\dots,M$, $n=0,\dots,N$. Les expansions de Taylor du chapitre 1 donnent les dérivées spatiales centrées. Remplacer $S_i=i\Delta S$ :
+
+\[
+\begin{aligned}(LU)_i={}&\frac{\sigma^2i^2}{2}(U_{i+1}-2U_i+U_{i-1})\\&+\frac{(r-q)i}{2}(U_{i+1}-U_{i-1})-rU_i\\={}&a_iU_{i-1}+b_iU_i+c_iU_{i+1}.\end{aligned}
+\]
+
+L'opérateur spatial discret $L$ est tridiagonal : $a_i=\tfrac12[\sigma^2i^2-(r-q)i]$, $b_i=-\sigma^2i^2-r$, $c_i=\tfrac12[\sigma^2i^2+(r-q)i]$. La somme $a_i+b_i+c_i=-r$ correspond au taux d'actualisation d'un payoff constant. Les deux valeurs de bord ne font pas partie des inconnues intérieures : les déplacer dans le second membre.
+
+\sub{Schéma explicite : exemple chiffré}
+
+Euler avant en temps restant approxime $U_\tau$ par $(U_i^{n+1}-U_i^n)/h$. Utiliser $LU^n$ au membre droit :
+
+\[
+U_i^{n+1}=ha_iU_{i-1}^n+(1+hb_i)U_i^n+hc_iU_{i+1}^n.
+\]
+
+Exemple : call $K=100$, $r=.05,q=0,\sigma=.2$, $\Delta S=20$, nœud $i=5$ (spot 100), $h=.1$. Valeurs à échéance aux trois nœuds $(80,100,120)$ : $(0,0,20)$. Calcul : $a_5=(1-.25)/2=.375$, $b_5=-1.05$, $c_5=(1+.25)/2=.625$. Le nouveau prix au nœud est $0.0375\times0+0.895\times0+0.0625\times20=1.25$. Ce calcul local ne garantit pas la stabilité sur toute la grille : il faut vérifier tous les nœuds. Pour le call à $S=0$, $U=0$ ; à grand $S$, $U\simeq S e^{-q\tau}-Ke^{-r\tau}$. Pour le put européen, $U(\tau,0)=Ke^{-r\tau}$ et $U(\tau,S_{\max})\simeq0$. Dans un modèle à dividende proportionnel, zéro reste zéro. La condition de bord haut est asymptotique : augmenter $S_{\max}$ indépendamment de la résolution pour contrôler son effet.
+
+\sub{Implicite, Crank--Nicolson et second membre}
+
+Euler implicite utilise le nouveau temps pour $L$ : $(U^{n+1}-U^n)/h=LU^{n+1}$. Crank--Nicolson (CN) moyenne les deux temps. Avec paramètre $\vartheta\in[0,1]$ (distinct de $\Theta$, le Greek),
+
+\[
+\begin{aligned}-\vartheta ha_iU_{i-1}^{n+1}+(1-\vartheta hb_i)U_i^{n+1}&-\vartheta hc_iU_{i+1}^{n+1}\\&=U_i^n+(1-\vartheta)h(LU^n)_i.\end{aligned}
+\]
+
+À $i=1$, $U_0^{n+1}$ est connu : ajouter $\vartheta ha_1U_0^{n+1}$ au membre droit. À $i=M-1$, ajouter $\vartheta hc_{M-1}U_M^{n+1}$. Les bords de l'ancien temps sont déjà inclus dans $(LU^n)_i$. Par exemple pour trois inconnues intérieures et coefficients constants $a,b,c$, on résout
+
+\[
+\begin{pmatrix}1-\vartheta hb&-\vartheta hc&0\\-\vartheta ha&1-\vartheta hb&-\vartheta hc\\0&-\vartheta ha&1-\vartheta hb\end{pmatrix}\begin{pmatrix}U_1^{n+1}\\U_2^{n+1}\\U_3^{n+1}\end{pmatrix}=\begin{pmatrix}R_1\\R_2\\R_3\end{pmatrix}.
+\]
+
+$R_i$ désigne le second membre complet. Cette construction est souvent la source d'erreurs : signe de la diagonale, bords oubliés ou temps inversé. Utiliser une matrice à bandes, pas un inverse dense. La grille log-spot du script transforme $x=\ln(S/K)$ et $u(\tau,x)=U(\tau,Ke^x)$. Par chaîne $SU_S=u_x$, $S^2U_{SS}=u_{xx}-u_x$, donc
+
+\[
+u_\tau=\tfrac12\sigma^2u_{xx}+(r-q-\sigma^2/2)u_x-ru.
+\]
+
+Pour pas $\Delta x$, coefficients constants $a=\sigma^2/(2\Delta x^2)-m/(2\Delta x)$, $b=-\sigma^2/\Delta x^2-r$, $c=\sigma^2/(2\Delta x^2)+m/(2\Delta x)$, où $m=r-q-\sigma^2/2$. Choisir domaine $[-L,L]$ en log-moneyness ; ici $L=4$ dans les nouveaux benchmarks. Il n'y a pas de nœud $S=0$ en log ; le bord gauche correspond à un spot très petit mais positif. Interpoler le prix au spot initial si nécessaire. Pour dividende cash discret $d$, la condition de raccordement (sans autre événement) est $V(t^-,S)=V(t^+,\max(S-d,0))$ dans le modèle de saut plafonné ; interpolation aux spots déplacés et traitement contractuel des ajustements sont nécessaires.
+
+\sub{Algorithme de Thomas : élimination tridiagonale}
+
+Soit un système $a_i x_{i-1}+b_i x_i+c_i x_{i+1}=d_i$, $i=1,\dots,m$, avec $a_1=c_m=0$. À la ligne $i$, éliminer $a_i$ en soustrayant $\ell_i=a_i/\widetilde b_{i-1}$ fois la ligne $i-1$ déjà modifiée. Les nouveaux coefficients sont
+
+\[
+\widetilde b_1=b_1,\ \widetilde d_1=d_1,\qquad\widetilde b_i=b_i-\ell_i c_{i-1},\quad\widetilde d_i=d_i-\ell_i\widetilde d_{i-1}.
+\]
+
+Résoudre de bas en haut : $x_m=\widetilde d_m/\widetilde b_m$, $x_i=(\widetilde d_i-c_ix_{i+1})/\widetilde b_i$. Chaque ligne nécessite un nombre constant d'opérations, donc temps $O(m)$, mémoire $O(m)$. Il faut pivots non nuls et suffisamment éloignés de zéro ; pour des matrices générales utiliser solveur avec pivot. Exemple $A=\begin{pmatrix}2&-1&0\\-1&2&-1\\0&-1&2\end{pmatrix}$, $d=(1,0,1)^\top$. $\ell_2=-1/2$, $\widetilde b_2=3/2$, $\widetilde d_2=1/2$ ; $\ell_3=-2/3$, $\widetilde b_3=4/3$, $\widetilde d_3=4/3$. Remonter : $x_3=1,x_2=(1/2+1)/(3/2)=1,x_1=(1+1)/2=1$.
+
+\sub{Test du solveur tridiagonal} Prendre une diagonale $(2,2,2)$, deux sous- et sur-diagonales $(-1,-1)$ et un second membre $(1,0,1)^\top$. Le solveur doit rendre $(1,1,1)^\top$. Vérifier le résidu avant de l'utiliser dans Crank--Nicolson.
+
+\topic{14 / RÉVISION}{Stabilité et convergence des EDP}
+\sub{Objectif : éviter l'amplification des erreurs}
+Un schéma consistant approxime correctement l'équation lorsque les pas tendent vers zéro. Un schéma stable contrôle l'amplification des perturbations ; un schéma convergent approche la solution exacte. La monotonie est une propriété supplémentaire utile pour préserver certaines bornes financières. Une solution peut être stable mais oscillante, notamment après un payoff à coude.
+Exemple chaleur avec $\alpha=1$, $\Delta x=.1$ : le pas explicite doit satisfaire $h\le .005$. Pour $h=.01$, $\lambda=1$ et le mode de fréquence maximale a facteur $1-4=-3$ : son amplitude triple à chaque pas en changeant de signe. Pour $h=.0025$, le même mode a facteur zéro. Cette condition simple ne s'applique pas telle quelle à toute EDP de Black--Scholes.
+
+
+Pour chaleur $u_\tau=\alpha u_{xx}$, stencil explicite de facteur d'amplification $G(\omega)=1-4\lambda\sin^2(\omega/2)$, $\lambda=\alpha h/(\Delta x)^2$. Substituer mode de Fourier $u_i^n=G^ne^{\mathrm i i\omega}$ dans schéma. Stabilité $|G|\le1$ donne
+
+\[\boxed{\lambda\le1/2}.\]
+Grille BS explicite à coefficients variables exige restriction compatible (poids non négatifs suffisants sous discrétisation drift adaptée). Drift centré peut donner poids négatifs à certains nœuds ; upwind ou grilles transformées peuvent aider.
+
+Pour mode diffusion de valeur propre $\ell\le0$, implicite $G=(1-h\ell)^{-1}$ et CN $G=(1+h\ell/2)/(1-h\ell/2)$ stables tout $h$. CN peut osciller en haute fréquence car $G\to-1$ quand $h\ell\to-\infty$. Lissage Rannacher commence par quelques demi-pas implicites avant CN pour amortir cassure payoff.
+
+\begin{center}\begin{tikzpicture}
+\begin{axis}[width=.82\linewidth,height=4.4cm,axis lines=left,grid=major,grid style={gray!15},tick label style={font=\scriptsize},label style={font=\small},legend style={font=\scriptsize,draw=none,fill=white,at={(0.5,1.02)},anchor=south,legend columns=2},legend cell align=left,xlabel={Intervalles spot},ylabel={Erreur de prix},xmode=log,ymode=log]
+\addplot[thick,teal,no marks] coordinates {(20,1.2322645) (40,0.26058468) (80,0.062444514) (160,0.015472444) (320,0.0038597596)};
+\addlegendentry{Erreur absolue CN}
+\end{axis}\end{tikzpicture}\end{center}
+Call européen Crank--Nicolson, $S_{max}=400$, $S=K=100$, $T=1$, $r=.05$, $\sigma=.2$, $q=0$. Nombres égaux de pas espace/temps, erreur face à analytique. Domaine fixe contribue erreur de bord résiduelle ; aucune pente universelle affirmée pour payoff non lisse.
+
+\key{Stabilité inconditionnelle n'est ni précision ni monotonie inconditionnelle. Vérifier convergence gamma surtout près strike et solveurs projetés/pénalisés pour obstacles américains.}
+
+\sub{Analyse de von Neumann : démonstration}
+
+Pour l'équation de chaleur $u_\tau=\alpha u_{xx}$, $\alpha>0$, le schéma explicite uniforme est $u_i^{n+1}=u_i^n+\lambda(u_{i-1}^n-2u_i^n+u_{i+1}^n)$, $\lambda=\alpha h/(\Delta x)^2$. Sur une grille infinie ou périodique, représenter une perturbation par un mode $u_i^n=G^n e^{\mathrm i i\omega}$, $\mathrm i^2=-1$, $\omega$ fréquence numérique. Substituer et diviser par $G^n e^{\mathrm i i\omega}$ :
+
+\[
+G=1+\lambda(e^{-\mathrm i\omega}-2+e^{\mathrm i\omega})=1-4\lambda\sin^2(\omega/2).
+\]
+
+Stabilité en norme $L^2$ pour ce problème signifie que $|G|\le1$ pour toutes les fréquences. Le maximum de $\sin^2$ vaut 1, donc $1-4\lambda\ge-1$, soit $\lambda\le1/2$. Si $\lambda=0.6$, mode $\omega=\pi$ donne $G=-1.4$, oscillation de signe amplifiée à chaque pas : instabilité. Pour le schéma $\vartheta$ appliqué à un mode de valeur propre $\ell=-4\alpha\sin^2(\omega/2)/(\Delta x)^2\le0$,
+
+\[
+G=\frac{1+(1-\vartheta)h\ell}{1-\vartheta h\ell}.
+\]
+
+Euler implicite ($\vartheta=1$) est stable et $G\to0$ quand $h\ell\to-\infty$ : amortit fortement les hautes fréquences. CN ($\vartheta=1/2$) est stable sur l'axe réel négatif mais $G\to-1$ : les hautes fréquences oscillent sans amortissement important. Rannacher remplace le premier pas CN par deux demi-pas implicites (plusieurs pas au besoin), amortissant la discontinuité de dérivée du payoff avant la propagation CN. Pour un digital, les besoins de lissage sont encore plus importants.
+
+\begin{center}\begin{tikzpicture}\begin{axis}[width=.82\linewidth,height=5.1cm,grid=major,grid style={gray!15},tick label style={font=\scriptsize},label style={font=\small},legend style={font=\scriptsize,draw=none,fill=white,at={(0.5,1.02)},anchor=south,legend columns=2},xlabel={$z=-h\ell$},ylabel={Facteur $G$}]
+\addplot[thick,teal,mark=*,mark size=1pt] coordinates {(0,1) (0.1,0.9) (0.2,0.8) (0.3,0.7) (0.4,0.6) (0.5,0.5) (0.6,0.4) (0.7,0.3) (0.8,0.2) (0.9,0.1) (1,0) (1.1,-0.1) (1.2,-0.2) (1.3,-0.3) (1.4,-0.4) (1.5,-0.5) (1.6,-0.6) (1.7,-0.7) (1.8,-0.8) (1.9,-0.9) (2,-1) (2.1,-1.1) (2.2,-1.2) (2.3,-1.3) (2.4,-1.4) (2.5,-1.5) (2.6,-1.6) (2.7,-1.7) (2.8,-1.8) (2.9,-1.9) (3,-2) (3.1,-2.1) (3.2,-2.2) (3.3,-2.3) (3.4,-2.4) (3.5,-2.5) (3.6,-2.6) (3.7,-2.7) (3.8,-2.8) (3.9,-2.9) (4,-3)};
+\addlegendentry{Explicite}
+\addplot[thick,gold,mark=*,mark size=1pt] coordinates {(0,1) (0.1,0.9090909091) (0.2,0.8333333333) (0.3,0.7692307692) (0.4,0.7142857143) (0.5,0.6666666667) (0.6,0.625) (0.7,0.5882352941) (0.8,0.5555555556) (0.9,0.5263157895) (1,0.5) (1.1,0.4761904762) (1.2,0.4545454545) (1.3,0.4347826087) (1.4,0.4166666667) (1.5,0.4) (1.6,0.3846153846) (1.7,0.3703703704) (1.8,0.3571428571) (1.9,0.3448275862) (2,0.3333333333) (2.1,0.3225806452) (2.2,0.3125) (2.3,0.303030303) (2.4,0.2941176471) (2.5,0.2857142857) (2.6,0.2777777778) (2.7,0.2702702703) (2.8,0.2631578947) (2.9,0.2564102564) (3,0.25) (3.1,0.243902439) (3.2,0.2380952381) (3.3,0.2325581395) (3.4,0.2272727273) (3.5,0.2222222222) (3.6,0.2173913043) (3.7,0.2127659574) (3.8,0.2083333333) (3.9,0.2040816327) (4,0.2)};
+\addlegendentry{Implicite}
+\addplot[thick,purple,mark=*,mark size=1pt] coordinates {(0,1) (0.1,0.9047619048) (0.2,0.8181818182) (0.3,0.7391304348) (0.4,0.6666666667) (0.5,0.6) (0.6,0.5384615385) (0.7,0.4814814815) (0.8,0.4285714286) (0.9,0.3793103448) (1,0.3333333333) (1.1,0.2903225806) (1.2,0.25) (1.3,0.2121212121) (1.4,0.1764705882) (1.5,0.1428571429) (1.6,0.1111111111) (1.7,0.08108108108) (1.8,0.05263157895) (1.9,0.02564102564) (2,0) (2.1,-0.0243902439) (2.2,-0.04761904762) (2.3,-0.06976744186) (2.4,-0.09090909091) (2.5,-0.1111111111) (2.6,-0.1304347826) (2.7,-0.1489361702) (2.8,-0.1666666667) (2.9,-0.1836734694) (3,-0.2) (3.1,-0.2156862745) (3.2,-0.2307692308) (3.3,-0.2452830189) (3.4,-0.2592592593) (3.5,-0.2727272727) (3.6,-0.2857142857) (3.7,-0.298245614) (3.8,-0.3103448276) (3.9,-0.3220338983) (4,-0.3333333333)};
+\addlegendentry{CN}
+\end{axis}\end{tikzpicture}\end{center}
+Le graphique montre le facteur d'amplification d'un mode propre négatif. Au-delà de $z=2$, l'explicite amplifie ; CN reste borné mais peut changer le signe du mode. Pour Black-Scholes, drift et coefficients variables ajoutent des contraintes. Sur log-spot, pour $r\ge0$, des conditions suffisantes de monotonie explicite sont $a,c\ge0$ et $1+hb\ge0$ ; alors la somme des poids vaut $1-rh\le1$. Ce contrôle est différent d'une preuve de stabilité générale. Pour drift dominant, les différences centrées peuvent donner un coefficient négatif ; un stencil upwind adapté au sens de propagation restaure la monotonie au prix d'une erreur spatiale souvent d'ordre un.
+
+\sub{Consistance, stabilité et convergence}
+
+Consistance : appliquer le schéma à la solution exacte donne un résidu qui tend vers zéro lorsque $h,\Delta x\to0$. Euler avant/arrière ont erreur locale normalisée $O(h+\Delta x^2)$ pour solution régulière ; CN $O(h^2+\Delta x^2)$ car la moyenne trapézoïdale de $u_\tau$ est d'ordre deux. Stabilité : les perturbations sont contrôlées uniformément en nombre de pas sur un horizon fixé. Pour un problème linéaire bien posé et un schéma linéaire consistant, le théorème d'équivalence de Lax--Richtmyer relie stabilité et convergence. Pour voir le mécanisme, si $e^{n+1}=Ae^n+h\tau^n$, $\|A^j\|\le C$ et $\|\tau^n\|\le\varepsilon$, alors
+
+\[
+e^n=A^n e^0+h\sum_{j=0}^{n-1}A^{n-1-j}\tau^j,\qquad\|e^n\|\le C\|e^0\|+CT\varepsilon.
+\]
+
+Cette preuve simplifiée suppose opérateur constant, bords traités et bornes uniformes ; une solution non régulière à échéance exige une analyse plus fine. La stabilité n'assure pas absence d'arbitrage : un prix négatif ou un gamma oscillant est possible avec un schéma stable non monotone. Contrôler prix, Greeks, bords et convergence séparément.
+
+\sub{Américaine : obstacle et complémentarité}
+
+Soit $g(S)=(K-S)^+$ le payoff d'un put. Dans la région de continuation, l'EDP en temps restant est $U_\tau-LU=0$ ; dans la région d'exercice $U=g$ et attendre ne doit pas améliorer la valeur, donc $U_\tau-LU\ge0$ au sens adapté. La formulation est
+
+\[
+\min(U-g,U_\tau-LU)=0.
+\]
+
+Après Euler implicite, $A=I-hL$ avec bords reportés dans $b$ (second membre), il faut résoudre le LCP (linear complementarity problem, problème de complémentarité linéaire) :
+
+\[
+x\ge g,\qquad Ax-b\ge0,\qquad (x-g)_i(Ax-b)_i=0\ \forall i.
+\]
+
+PSOR signifie projected successive over-relaxation. Avec $a_{ij}$ éléments de $A$, $\omega$ paramètre de relaxation, calculer successivement chaque composante en utilisant valeurs déjà mises à jour à gauche et anciennes à droite :
+
+\[
+\begin{aligned}y_i&=\frac{b_i-\sum_{j<i}a_{ij}x_j^{k+1}-\sum_{j>i}a_{ij}x_j^k}{a_{ii}},\\x_i^{k+1}&=\max(g_i,(1-\omega)x_i^k+\omega y_i).\end{aligned}
+\]
+
+Contrôler le résidu $\|\min(x-g,Ax-b)\|_\infty$ en plus de la variation des itérés. Un simple maximum après une résolution linéaire n'est généralement pas la solution exacte du LCP car les nœuds interagissent ; il peut constituer une approximation de splitting. Pour put américain et taux positif, bord gauche approché $K-S_{\min}$ (exercice profond). La frontière d'exercice $S^*(t)$ peut être estimée par les nœuds où $U=g$ ; les conditions de value matching et smooth pasting s'appliquent sous régularité. Le code PSOR du pack contrôle le résidu et limite le nombre d'itérations ; la convergence dépend de la matrice et de $\omega$.
+
+\begin{center}\begin{tikzpicture}\begin{axis}[width=.82\linewidth,height=5.1cm,grid=major,grid style={gray!15},tick label style={font=\scriptsize},label style={font=\small},legend style={font=\scriptsize,draw=none,fill=white,at={(0.5,1.02)},anchor=south,legend columns=2},xlabel={Pas par dimension},ylabel={Erreur absolue du call},xmode=log,ymode=log]
+\addplot[thick,teal,mark=*,mark size=1pt] coordinates {(40,0.04983209453) (80,0.02495686792) (160,0.01248841285) (320,0.006246672665) (640,0.003123949314)};
+\addlegendentry{CRR}
+\addplot[thick,gold,mark=*,mark size=1pt] coordinates {(40,0.04717733165) (80,0.02351941677) (160,0.01174284376) (320,0.005867258906) (640,0.00293259521)};
+\addlegendentry{Trinomial}
+\addplot[thick,purple,mark=*,mark size=1pt] coordinates {(40,1.13361031) (80,0.2391566213) (160,0.05708113284) (320,0.01413352857) (640,0.003525164059)};
+\addlegendentry{CN log-spot}
+\end{axis}\end{tikzpicture}\end{center}
+Call de référence : arbre et CN en log-spot sur $[-4,4]$, $N$ pas en temps et (pour CN) $N$ intervalles d'espace, lissage Rannacher. Les courbes comparent l'erreur prix à Black-Scholes, pas le coût CPU. Sur la grille grossière, le domaine large implique une maille spatiale très large : CN est stable mais imprécis. Raffiner espace et temps séparément pour attribuer l'erreur.
+
+\topic{15 / RÉVISION}{Pricing Fourier et fonctions caractéristiques}
+\sub{Objectif : valoriser à partir d'une fonction caractéristique}
+Lorsque la densité terminale n'est pas disponible mais que la fonction caractéristique l'est (par exemple Heston), Fourier permet de calculer des prix sans simuler les trajectoires. La transformée encode la distribution dans une fonction complexe ; l'inversion reconstruit les prix. Carr--Madan amortit les prix pour assurer l'intégrabilité ; FFT accélère une grille de strikes ; COS approxime la densité par une série de cosinus sur un domaine tronqué.
+Pour une variable $X$ prenant $-1$ et $1$ avec probabilité $1/2$, sa fonction caractéristique est $\tfrac12(e^{-\mathrm i u}+e^{\mathrm i u})=\cos u$. Elle vaut 1 en zéro, comme toute fonction caractéristique. Dans le cas normal, la fonction caractéristique décroît rapidement en fréquence, ce qui facilite la quadrature. La vitesse de décroissance, la troncature et les singularités du payoff influencent la précision.
+
+
+Pour $X=\ln S_T$ et $\varphi_X(u)=\E[e^{\mathrm i uX}]$, fonction caractéristique détermine distribution. Sous GBM à taux déterministes, $X\sim N(m,s^2)$,
+
+\[\varphi_X(u)=\exp(\mathrm ium-\tfrac12u^2s^2).\]
+Soit log-strike $k=\ln K$, $C(k)=D\E[(e^X-e^k)^+]$. Call brut en log-strike non intégrable pour $k\to-\infty$. Carr--Madan amortit par $e^{\alpha k}$ pour $\alpha>0$ avec moment fini $\E[e^{(\alpha+1)X}]$.
+
+Avec convention Fourier $\psi(u)=\int e^{\mathrm iuk}e^{\alpha k}C(k)\dd k$, permuter intégrales et intégrer sur $k<X$ :
+
+\[\int_{-\infty}^X e^{(\alpha+\mathrm iu)k}(e^X-e^k)\dd k=\frac{e^{(\alpha+1+\mathrm iu)X}}{(\alpha+\mathrm iu)(\alpha+1+\mathrm iu)}.\]
+\[\boxed{\psi(u)=\frac{D\varphi_X(u-\mathrm i(\alpha+1))}{\alpha^2+\alpha-u^2+\mathrm i(2\alpha+1)u}}.\]
+\[C(k)=\frac{e^{-\alpha k}}\pi\int_0^\infty\Re[e^{-\mathrm iuk}\psi(u)]\dd u.\]
+Quadrature price strikes isolés ; FFT price nombreux strikes sur grille liée ($\Delta k\Delta u=2\pi/N$), coût transformée $O(N\log N)$. Gérer troncature fréquences, aliasing, amortissement et interpolation strikes. COS utilise expansion cosinus de densité tronquée ; utile si fonction caractéristique connue.
+
+\key{Pour Heston, fonctions caractéristiques affines rendent Fourier efficace, mais branches de logarithme complexe et explosion des moments contraignent implémentation. Vérifier limite BS et MC.}
+
+\sub{Fonctions caractéristiques et inversion : pourquoi Fourier ?}
+
+Pour une variable $X$, la fonction caractéristique $\varphi_X(u)=\E[e^{\mathrm i uX}]$ existe toujours pour $u\in\R$ car le module de l'intégrande vaut 1. Si $X=m+sZ$ avec $Z$ normale standard, compléter le carré (ou résoudre l'EDO de sa transformée par intégration par parties) donne $\E[e^{\mathrm i u sZ}]=e^{-u^2s^2/2}$, donc $\varphi_X(u)=e^{\mathrm ium-u^2s^2/2}$. Pour variables indépendantes $X,Y$, $\varphi_{X+Y}=\varphi_X\varphi_Y$ : la convolution devient un produit. Dans Heston, le caractère affine du générateur permet de calculer $\varphi$ par des EDO plutôt que par simulation. En pricing, une inversion ramène l'espérance à une intégrale réelle de fonction oscillante connue.
+
+\sub{Carr--Madan : calcul intégral détaillé}
+
+Posons $X=\ln S_T$, $k=\ln K$, $D=e^{-rT}$, $c_\alpha(k)=e^{\alpha k}C(k)$ avec $\alpha>0$. Cette pondération rend la queue gauche intégrable ; la queue droite est intégrable si le moment $\E e^{(\alpha+1)X}$ est fini. Définir $\psi(u)=\int_\R e^{\mathrm iuk}c_\alpha(k)\dd k$. Fubini, justifié par ce moment, donne
+
+\[
+\begin{aligned}\psi(u)&=D\E\int_{-\infty}^X e^{(\alpha+\mathrm iu)k}(e^X-e^k)\dd k\\&=D\E\left[\frac{e^{(\alpha+1+\mathrm iu)X}}{\alpha+\mathrm iu}-\frac{e^{(\alpha+1+\mathrm iu)X}}{\alpha+1+\mathrm iu}\right]\\&=\frac{D\varphi_X(u-\mathrm i(\alpha+1))}{(\alpha+\mathrm iu)(\alpha+1+\mathrm iu)}.\end{aligned}
+\]
+
+Développer le dénominateur donne $\alpha(\alpha+1)-u^2+\mathrm i(2\alpha+1)u$. L'inversion de Fourier utilise le signe opposé : $c_\alpha(k)=(2\pi)^{-1}\int_{-\infty}^\infty e^{-\mathrm iuk}\psi(u)\dd u$. Comme $c_\alpha$ est réelle, $\psi(-u)=\overline{\psi(u)}$ ; les parties imaginaires s'annulent. Diviser par $e^{\alpha k}$ donne la formule sur $[0,\infty)$ présentée plus haut. La fonction caractéristique complexe n'est évaluée que dans une bande où le moment exponentiel existe. Pour GBM, tous ces moments existent ; pour Heston, la bande peut être limitée. Une valeur d'amortissement acceptable pour un modèle peut échouer dans un autre.
+
+\sub{FFT : passage de la quadrature à une transformée discrète}
+
+FFT signifie fast Fourier transform, algorithme rapide de transformée de Fourier discrète. Fixer $N$ points de fréquence $u_j=j\eta$, $j=0,\dots,N-1$, avec pas $\eta>0$. Choisir grille de log-strikes $k_m=-b+m\lambda$, $m=0,\dots,N-1$, $\lambda\eta=2\pi/N$, $b=N\lambda/2$. L'intégrale amortie approchée par quadrature de poids $w_j$ devient
+
+\[
+\begin{aligned}C(k_m)&\simeq\frac{e^{-\alpha k_m}}{\pi}\Re\sum_{j=0}^{N-1}e^{-\mathrm i u_j k_m}\psi(u_j)w_j\\&=\frac{e^{-\alpha k_m}}{\pi}\Re\sum_{j=0}^{N-1}\underbrace{e^{\mathrm i b u_j}\psi(u_j)w_j}_{a_j}e^{-2\pi\mathrm i jm/N}.\end{aligned}
+\]
+
+La dernière somme est exactement la DFT (discrete Fourier transform) du vecteur $a$. L'évaluer directement pour tous les strikes coûte $O(N^2)$ ; FFT radix-2 décompose les indices pairs/impairs et réutilise les transformées de taille $N/2$. Pour $N=2^m$, récurrence $T(N)=2T(N/2)+O(N)$ donne $O(N\log N)$. Ce gain concerne la transformée, pas nécessairement tout le pipeline. Les erreurs proviennent de la troncature $u_{\max}$, de la quadrature, de l'aliasing (répliques périodiques induites par la discrétisation), de la pondération et de l'interpolation du strike demandé. Réduire $\eta$ à $N$ fixe étend la grille strike mais grossit son pas $\lambda$ et réduit $u_{\max}$. Raffiner $N$ avec $\eta$ contrôlé et vérifier au moins quelques prix par intégration directe.
+
+\sub{COS : développement en cosinus et payoff analytique}
+
+La méthode COS approxime une densité sur un intervalle $[a,b]$ contenant la quasi-totalité de la masse pertinente. Poser $X=\ln(S_T/K)$, $u_n=n\pi/(b-a)$. Les fonctions $\cos(u_n(x-a))$ sont orthogonales : intégrer le produit par l'identité $2\cos A\cos B=\cos(A-B)+\cos(A+B)$. Pour $n\ne m$, intégrale nulle ; pour $n=m>0$, $(b-a)/2$ ; pour $n=m=0$, $b-a$. La densité tronquée se développe donc en série cosinus avec coefficient
+
+\[
+A_n=\frac{2}{b-a}\int_a^b f_X(x)\cos(u_n(x-a))\dd x\simeq\frac{2}{b-a}\Re[\varphi_X(u_n)e^{-\mathrm i u_na}].
+\]
+
+L'approximation remplace l'intégrale sur $[a,b]$ par celle sur $\R$. Le coefficient $n=0$ est pris avec demi-poids (notation somme primée). En intégrant le payoff du call $K(e^x-1)^+$ contre la densité reconstruite,
+
+\[
+C\simeq D\sum_{n=0}^{N-1}{}'\Re[\varphi_X(u_n)e^{-\mathrm i u_na}]V_n,\quad V_n=\frac{2K}{b-a}\int_l^b(e^x-1)\cos(u_n(x-a))\dd x,\quad l=\max(a,0).
+\]
+
+Pour $l<b$, calculer les deux primitives :
+
+\[
+\begin{aligned}\int e^x\cos(u(x-a))\dd x&=\frac{e^x[\cos(u(x-a))+u\sin(u(x-a))]}{1+u^2},\\\int\cos(u(x-a))\dd x&=\begin{cases}\sin(u(x-a))/u&u\ne0,\\x&u=0.\end{cases}\end{aligned}
+\]
+
+Les évaluer entre $l,b$, soustraire et multiplier par $2K/(b-a)$. Si $l\ge b$, la contribution est nulle. Dans le benchmark GBM, $[a,b]=[m-10s,m+10s]$ avec $m=\E X$ et $s=\sqrt{\Var X}$, $N=128$. Pour des lois à queues épaisses, choisir l'intervalle à partir de moments/cumulants disponibles, puis tester sa largeur ; le call amplifie les queues par $e^x$. Une grande valeur de $N$ ne corrige pas un intervalle trop court. Le put plus parité peut être numériquement préférable pour certains paramètres.
+
+\sub{Protocole de comparaison Fourier} Fixer le benchmark $S=K=100$, $r=.05$, $q=0$, $\sigma=.2$, $T=1$. Calculer la référence analytique, puis la quadrature Fourier, COS et FFT (4096 points, pas fréquentiel $.1$). Interpoler les prix FFT au log-strike demandé et mesurer les écarts. Raffiner séparément troncature et pas fréquentiel.
+
+Résultats : quadrature Fourier 10.4505835722, COS 10.4505835722, FFT avec interpolation linéaire 10.4532366100, référence 10.4505835722. La FFT n'est pas une méthode différente de Carr--Madan dans cet exemple : elle accélère la quadrature sur une grille liée.
+
+\sub{Heston : équations de Riccati de la fonction caractéristique}
+
+Sous $\Q$, poser $X=\ln S$, variance $v$, $\dd X=(r-q-v/2)\dd t+\sqrt v\dd W^S$, $\dd v=\kappa(\theta-v)\dd t+\xi\sqrt v\dd W^v$, corrélation $\rho$. Pour $f(\tau,x,v)=\E[e^{\mathrm iu X_T}\mid X_t=x,v_t=v]$, l'équation rétrograde sans discount est $f_\tau=\mathcal L f$, avec condition $f(0,x,v)=e^{\mathrm iux}$. Le générateur est
+
+\[
+\mathcal L=(r-q-v/2)\partial_x+\kappa(\theta-v)\partial_v+\tfrac12v\partial_{xx}+\rho\xi v\partial_{xv}+\tfrac12\xi^2v\partial_{vv}.
+\]
+
+Essayer $f=e^{\mathrm iux+A(\tau)+B(\tau)v}$. Les dérivées divisées par $f$ sont $\mathrm iu,B,-u^2,\mathrm iuB,B^2$ ; celle en $\tau$ vaut $A'+B'v$. Identifier termes constants et termes en $v$ :
+
+\[
+\begin{aligned}A'&=\mathrm iu(r-q)+\kappa\theta B,\\B'&=\tfrac12\xi^2B^2+(\rho\xi\mathrm iu-\kappa)B-\tfrac12(u^2+\mathrm iu),\\A(0)&=B(0)=0.\end{aligned}
+\]
+
+Une équation de Riccati $B'=aB^2+bB+c$ à coefficients constants et racines $B_\pm=(-b\pm\sqrt{b^2-4ac})/(2a)$ s'intègre en écrivant $B'=a(B-B_+)(B-B_-)$. Séparer variables et fractions partielles donne $\ln[(B-B_+)/(B-B_-)]=a(B_+-B_-)\tau+\text{constante}$ ; à $\tau=0$, le ratio vaut $B_+/B_-$. On en déduit $B(\tau)$ puis $A$ par intégration. En calcul complexe, choisir branches de racine et logarithme de manière continue ou intégrer numériquement les EDO ; contrôler $\varphi(0)=1$, symétrie $\varphi(-u)=\overline{\varphi(u)}$ et $\varphi(-\mathrm i)=S_0e^{(r-q)T}$ si le spot actualisé est une vraie martingale. La limite $\xi\to0$ avec $v_0=\theta$ constant doit retrouver GBM. Les formules fermées stables et les bandes de moments méritent des tests supplémentaires avant usage en production.
+
+\topic{16 / RÉVISION}{Optimisation et calibration}
+\sub{Objectif : déterminer les paramètres compatibles avec le marché}
+La calibration est un problème inverse : les cotations sont connues et les paramètres sont inconnus. Le modèle produit des prix à partir de paramètres ; l'optimiseur minimise les écarts sous contraintes. Un faible résidu ne garantit pas l'identification des paramètres ni la stabilité des Greeks.
+\sub{Descente de gradient, Newton et Levenberg--Marquardt}
+Pour un objectif $L(\theta)$, la descente de gradient prend $\theta_{k+1}=\theta_k-\eta_k\nabla L(\theta_k)$, où $\eta_k>0$ est choisi pour réduire l'objectif. Newton résout $H_k d_k=-\nabla L$ avec $H_k$ la Hessienne. En moindres carrés, Gauss--Newton utilise $J^\top J$ à la place de $H_k$ ; Levenberg--Marquardt stabilise le système :
+\[(J^\top J+\lambda I)d=-J^\top r,\qquad \theta_{k+1}=\theta_k+d.\]
+Une grande valeur de $\lambda$ rapproche la direction de celle du gradient ; une petite valeur rapproche de Gauss--Newton. Exemple scalaire $L(\theta)=\tfrac12(2\theta-4)^2$, départ 0 : gradient $-8$, Hessienne 4. Newton donne $\theta=2$ en un pas ; gradient avec $\eta=.1$ donne $.8$ ; LM avec $\lambda=4$ donne 1. Le choix du pas et les contraintes déterminent la robustesse.
+
+
+Avec cotations $y_i$ et modèle $f_i(\theta)$, définir résidus $r_i(\theta)=\sqrt{w_i}(f_i(\theta)-y_i)$ et objectif
+
+\[L(\theta)=\tfrac12\|r(\theta)\|^2+\lambda R(\theta).\]
+Sans régularisation, gradient $J^\top r$ ; Hessienne exacte $J^\top J+\sum_i r_i\nabla^2r_i$. Gauss--Newton néglige second terme si résidus faibles et résout moindres carrés $J\delta\approx-r$. Levenberg--Marquardt ajoute amortissement.
+
+\[(J^\top J+\eta I)\delta=-J^\top r.\]
+Descente gradient utilise $-\nabla L$ avec recherche linéaire. Newton utilise direction Hessienne inverse (résoudre, pas inverser explicitement). BFGS approxime courbure ; L-BFGS-B stocke historique limité et gère bornes boîte. Minima locaux nécessitent multi-start ou recherche globale suivie raffinage local.
+
+\sub{Objectif prix contre volatilité}
+Résidu prix pondéré par inverse spread carré approxime erreur normalisée liquidité. Comme $\delta C\approx\nu\delta\sigma$, ajuster erreurs IV équivaut localement à poids prix $1/\nu^2$ (attention faible vega). Échelle et bornes paramètres comptent ; contraintes surface sans arbitrage peuvent être non linéaires, vérifier indépendamment.
+
+\begin{center}\begin{tikzpicture}
+\begin{axis}[width=.82\linewidth,height=4.4cm,axis lines=left,grid=major,grid style={gray!15},tick label style={font=\scriptsize},label style={font=\small},legend style={font=\scriptsize,draw=none,fill=white,at={(0.5,1.02)},anchor=south,legend columns=2},legend cell align=left,xlabel={$k$},ylabel={Variance totale}]
+\addplot[thick,teal,no marks] coordinates {(-0.45,0.06561) (-0.4,0.063277084) (-0.35,0.060618382) (-0.3,0.058160137) (-0.25,0.056029549) (-0.2,0.053656482) (-0.15,0.051189054) (-0.1,0.049148985) (-0.05,0.047172903) (0,0.044929137) (0.05,0.042959819) (0.1,0.041381145) (0.15,0.039631139) (0.2,0.03788273) (0.25,0.036651964) (0.3,0.035560551) (0.35,0.034287283) (0.4,0.033370746) (0.45,0.032891462)};
+\addlegendentry{Cotations synthétiques}
+\addplot[thick,gold,dashed,no marks] coordinates {(-0.45,0.065658343) (-0.4,0.063154805) (-0.35,0.060690598) (-0.3,0.058270238) (-0.25,0.055898862) (-0.2,0.05358231) (-0.15,0.051327216) (-0.1,0.049141107) (-0.05,0.047032497) (0,0.045010978) (0.05,0.043087283) (0.1,0.041273324) (0.15,0.039582165) (0.2,0.038027911) (0.25,0.036625484) (0.3,0.035390254) (0.35,0.034337506) (0.4,0.033481752) (0.45,0.03283592)};
+\addlegendentry{Ajustement SVI}
+\end{axis}\end{tikzpicture}\end{center}
+Fit raw SVI synthétique comme volume 5 ; résidu faible n'établit pas densité globalement valide. Inspecter valeurs singulières Jacobienne, perturber entrées et évaluer stabilité temporelle.
+
+\key{Paramètres qui ajustent prix aussi bien peuvent donner prix exotiques et Greeks différents. Identifiabilité est risque de modèle, pas seulement tolérance solveur.}
+
+\sub{Optimisation : gradient, Hessienne et recherche linéaire}
+
+Soit $L:\R^d\to\R$ une fonction objectif, $\theta$ le vecteur de paramètres, $g=\nabla L$ le gradient (dérivées premières), $H=\nabla^2L$ la Hessienne (dérivées secondes). Pour déplacement $p$, le développement $L(\theta+p)\simeq L(\theta)+g^\top p+\tfrac12p^\top Hp$ montre que $-g$ est direction de descente car $g^\top(-g)=-\|g\|^2<0$ si $g\ne0$. Newton minimise le modèle quadratique si $H$ définie positive, donc $Hp=-g$. Si $H$ est indéfinie, $p$ n'est pas nécessairement descente : régulariser ou utiliser région de confiance.
+
+Pour un quadratique $L(\theta)=\tfrac12\theta^\top A\theta-b^\top\theta$, $A$ symétrique définie positive, $g=A\theta-b$, $H=A$. Newton donne la solution $A\theta^*=b$ en une itération. En descente de gradient $\theta_{k+1}=\theta_k-\eta g_k$, erreur $e_{k+1}=(I-\eta A)e_k$. Sur chaque vecteur propre de valeur $\lambda_i$, facteur $1-\eta\lambda_i$. Pour convergence de toutes composantes, $0<\eta<2/\lambda_{\max}$. Les petites valeurs propres rendent certaines directions lentes ; scaling et préconditionnement améliorent la situation.
+
+Une recherche linéaire choisit un pas $\alpha$ sur la direction $p$. Armijo accepte si $L(\theta+\alpha p)\le L(\theta)+c_1\alpha g^\top p$, $0<c_1<1$. Comme $g^\top p<0$, Taylor montre que la condition est satisfaite pour un pas suffisamment petit. Les conditions de Wolfe ajoutent un test de courbure. BFGS approxime la Hessienne inverse par $H_k$ (ici notation d'inverse, distincte de la Hessienne précédente). Poser $s=\theta_{k+1}-\theta_k$, $y=g_{k+1}-g_k$, $\rho=1/(y^\top s)$. La mise à jour
+
+\[
+H_{k+1}=(I-\rho s y^\top)H_k(I-\rho y s^\top)+\rho ss^\top.
+\]
+
+Vérifier la relation sécante $H_{k+1}y=s$ : le premier terme est nul car $(I-\rho y s^\top)y=0$, le second vaut $\rho s(s^\top y)=s$. Si $H_k$ est définie positive et $s^\top y>0$, pour $z\ne0$, la forme quadratique du premier terme est non négative ; si elle est nulle, $(I-\rho ys^\top)z=0$, et le second terme $\rho(s^\top z)^2$ est alors strictement positif. BFGS préserve donc la définition positive. L-BFGS conserve seulement les derniers couples $(s,y)$ et calcule les produits inverse-gradient par récursion, réduisant la mémoire de $O(d^2)$ à $O(md)$ pour $m$ couples. L-BFGS-B gère des bornes de paramètres ; il ne suffit pas pour des contraintes générales de non-arbitrage.
+
+\sub{Calibration par moindres carrés : preuve de Gauss--Newton}
+
+On observe $M$ prix $y_i$, le modèle produit $f_i(\theta)$, poids $w_i>0$. Résidus $e_i=\sqrt{w_i}(f_i-y_i)$, objectif $L=\tfrac12\sum e_i^2$. Jacobienne $J_{ij}=\partial e_i/\partial\theta_j$. Par chaîne $\partial_jL=\sum_i e_iJ_{ij}$, soit $\nabla L=J^\top e$. En dérivant encore, $\partial_{jk}L=\sum_i[J_{ij}J_{ik}+e_i\partial_{jk}e_i]$. Gauss--Newton approxime $e(\theta+\delta)\simeq e+J\delta$, puis minimise $\|e+J\delta\|^2/2$. La condition du premier ordre est $J^\top J\delta=-J^\top e$. Résoudre directement les moindres carrés de préférence (QR/SVD). Pour Levenberg--Marquardt, ajouter $\lambda\|\delta\|^2/2$ donne $(J^\top J+\lambda I)\delta=-J^\top e$. Pour $\lambda$ grand, $\delta\simeq-\lambda^{-1}J^\top e$ : comportement gradient. Pour $\lambda$ petit et Jacobienne de rang plein, retour Gauss--Newton. Ajuster $\lambda$ ou rayon de confiance selon réduction obtenue.
+
+Exemple : volatilité paramétrée $\sigma(T)=a+bT$ sur deux maturités $T=0.5,1$ et neuf strikes entre 80 et 120 par maturité. Données synthétiques générées par $a=.18,b=.025$ et Black-Scholes avec $S=100,r=.05,q=0$. On minimise les erreurs de prix avec bornes, à partir de $(.25,0)$. Pour chaque ligne, la Jacobienne des prix est $(\nu_i,T_i\nu_i)$ où $\nu_i$ est le vega. Une seule maturité rend ces colonnes colinéaires : impossible d'identifier $a,b$ séparément. Deux maturités liquides peuvent lever cette dégénérescence. Ce modèle est seulement un exercice de calibration par maturités, pas une surface globalement validée.
+
+Résultat numérique de référence : $a=0.18000000$, $b=0.02500000$, norme des résidus $2.37e-14$. Les valeurs singulières de la Jacobienne sont 153.9738 et 19.6860.
+
+\sub{Protocole de calibration synthétique} Construire les 18 prix avec $a=.18$, $b=.025$. Initialiser $(a,b)=(.25,0)$ ; à chaque itération recalculer les prix, résidus et Jacobienne. Résoudre le sous-problème de moindres carrés avec bornes, accepter un pas qui réduit l'objectif, puis contrôler paramètres et résidus. Comparer les valeurs singulières pour détecter les directions peu identifiables.
+
+Pour une calibration réelle : filtrer cotations incohérentes et bid/ask (prix acheteur/vendeur), choisir objectif prix ou vol, normaliser poids et paramètres, ajouter contraintes de domaine, tester solutions multi-start, mesurer résidus par maturité et strike. Si les cotations sont bruitées, viser précision cohérente avec spreads plutôt qu'un ajustement exact. Contrôler stabilité hors échantillon et sensibilité aux perturbations de marché. En simulation pour calibration, fixer nombres aléatoires communs pour lisser l'objectif puis vérifier sur seeds indépendantes. Les modèles SVI et Heston ne partagent pas les mêmes contraintes : SVI vise la surface implicite, Heston une dynamique stochastique. Un fit de vanilles ne garantit pas la qualité du prix d'un exotique.
+
+\topic{17 / RÉVISION}{Greeks numériques : différences finies et AAD}
+\sub{Objectif : mesurer la sensibilité d'un pricer}
+Bump-and-revalue est une approche boîte noire ; Pathwise différencie le payoff le long d'une trajectoire ; LRM différencie la densité ; AAD propage les dérivées dans le graphe du calcul. Le choix dépend de la régularité du payoff, du bruit et du nombre de facteurs. Le volume 04 fournit les démonstrations détaillées des Greeks ; ici on insiste sur leur validation numérique.
+Exemple : $V(99)=9.49$, $V(100)=10$, $V(101)=10.53$. Avec un bump de 1 euro, delta centré $=(10.53-9.49)/2=.52$, gamma $=10.53-20+9.49=.02$. Si les prix sont arrondis au centime, un bump cent fois plus petit peut rendre la sensibilité inutilisable. Pour le vega, un choc de .01 représente un point de volatilité et le résultat par point vaut .01 fois la dérivée mathématique.
+
+
+Pour $V(x)$ régulière, Taylor donne
+
+\[\Delta_h=\frac{V(x+h)-V(x-h)}{2h}=V'(x)+O(h^2),\quad\Gamma_h=\frac{V(x+h)-2V(x)+V(x-h)}{h^2}=V''(x)+O(h^2).\]
+Bump minuscule amplifie arrondi et bruit MC ($1/h$ ou $1/h^2$) ; trop grand crée troncature et non-linéarités. Balayer tailles de bump et comparer Greeks analytiques. En MC utiliser mêmes nombres aléatoires up/down/base pour réduire variance ; resimulations indépendantes souvent bruitées.
+
+\sub{Pathwise contre likelihood ratio}
+Pour call terminal GBM exact $Y=D(S_T-K)^+$, $\partial_S S_T=S_T/S$. Permuter dérivée et espérance sous domination adaptée :
+
+\[\Delta=D\E[\ind_{S_T>K}S_T/S].\]
+Sans biais pour loi terminale continue. Payoff digital discontinu ; delta pathwise naïf nul p.s. et faux. Likelihood ratio dérive plutôt densité :
+
+\[\partial_x\E_x[H(Y)]=\E_x[H(Y)\partial_x\ln p_x(Y)].\]
+Pour delta spot GBM, score $Z/(S\sigma\sqrt T)$, donc $\Delta=D\E[H(S_T)Z/(S\sigma\sqrt T)]$. Fonctionne pour digitale mais variance parfois forte. Lissage conditionnel peut combiner méthodes.
+
+AAD (différentiation automatique mode inverse) propage adjoints en arrière dans graphe de calcul. Efficace pour un prix et nombreuses entrées ; stockage intermédiaires ou checkpointing. Dérive algorithme implémenté, pas automatiquement sensibilité financière réelle (logique exercice, recalibration, payoffs non lisses).
+
+\key{Préciser paramètres de modèle gelés contre sensibilités de marché recalibrées. AAD n'élimine ni risque modèle ni biais discrétisation.}
+
+\sub{Bump-and-revalue : variance, biais et unités}
+
+Le Greek est une dérivée du prix par rapport à une variable de marché. Delta $\partial_S V$, gamma $\partial_{SS}V$, vega $\partial_\sigma V$, rho $\partial_rV$, theta $\partial_tV$ à échéance fixée. Le bump est une perturbation finie $h$ de l'entrée ; calculer le prix de base et les prix bumpés. Une différence centrée d'ordre deux suppose la régularité locale et des inputs cohérents. Pour un vega exprimé par point de vol, diviser la dérivée par 100 ; pour rho par point de base (1 bp), diviser par 10 000. Theta par jour dépend de la convention de temps (365 ou calendrier de trading) et du roll de marché. Gamma par unité de spot au carré est distinct du dollar gamma $S^2\Gamma$.
+
+Avec deux estimateurs Monte-Carlo $\widehat V_+,\widehat V_-$, variance de $\widehat\Delta=(\widehat V_+-\widehat V_-)/(2h)$ vaut
+
+\[
+\Var(\widehat\Delta)=\frac{\Var(\widehat V_+)+\Var(\widehat V_-)-2\Cov(\widehat V_+,\widehat V_-)}{4h^2}.
+\]
+
+Avec simulations indépendantes, covariance nulle, variance explose quand $h\to0$. Les common random numbers (CRN, nombres aléatoires communs) utilisent les mêmes innovations pour toutes perturbations. Pour payoff régulier, la différence de chemin est $O(h)$, donc variance du quotient peut rester bornée. Pour digitale, la différence d'indicatrices n'est non nulle que lorsque spot terminal traverse le strike, événement de probabilité $O(h)$ ; après division par $h^2$, variance typique $O(1/h)$ avant division par nombre de chemins. Même CRN ne rend pas les payoffs discontinus faciles à différencier.
+
+\sub{Pathwise et likelihood ratio : démonstrations}
+
+Sous GBM à taux déterministes, $S_T=S_0A(Z)$ avec $A=e^{(r-q-\sigma^2/2)T+\sigma\sqrt T Z}$ indépendant de $S_0$. Pour un call, $V=D\E[(S_0A-K)^+]$. Le payoff est Lipschitz ; la différence divisée par un bump est dominée par $A$ intégrable. Si $\Pr(S_0A=K)=0$, la dérivée existe presque sûrement. Par convergence dominée,
+
+\[
+\Delta=D\E[A\ind_{S_0A>K}]=D\E[(S_T/S_0)\ind_{S_T>K}].
+\]
+
+On peut aussi dériver $S_T$ en volatilité : $\partial_\sigma S_T=S_T(-\sigma T+\sqrt T Z)$, donc vega pathwise $D\E[\ind_{S_T>K}S_T(-\sigma T+\sqrt T Z)]$ sous domination locale. Pour gamma, dériver naïvement l'indicatrice donnerait zéro p.s., résultat faux : il manque une contribution de frontière. Le digital a le même problème dès le delta.
+
+Likelihood ratio method (LRM) : écrire $V(x)=D\int H(y)p_x(y)\dd y$, où $x$ est le paramètre (ici spot), $p_x$ densité du terminal. Si payoff et discount ne dépendent pas directement de $x$ et dérivation sous intégrale justifiée,
+
+\[
+\partial_x V=D\int H(y)p_x(y)\partial_x\ln p_x(y)\dd y=D\E[H(Y)\partial_x\ln p_x(Y)].
+\]
+
+Pour GBM, $p_{S_0}(s)=(s a\sqrt{2\pi})^{-1}\exp(-z^2/2)$, $a=\sigma\sqrt T$, $z=(\ln(s/S_0)-(r-q-\sigma^2/2)T)/a$. À $s$ fixé, $\partial_{S_0}z=-1/(aS_0)$ ; le score $\partial_{S_0}\ln p=z/(aS_0)$. LRM calcule le delta même d'une digitale. Pour gamma, $p''/p=(\partial\ln p)^2+\partial^2\ln p$ et $\partial_{S_0}[z/(aS_0)]=-1/(a^2S_0^2)-z/(aS_0^2)$. Donc
+
+\[
+\Gamma=D\E\left[H(S_T)\frac{Z^2-1-aZ}{a^2S_0^2}\right].
+\]
+
+La variance LRM peut être élevée, surtout à maturité courte ($a$ petit). Le lissage conditionnel consiste à intégrer analytiquement le dernier incrément avant de différencier : remplace une indicatrice par une probabilité conditionnelle $N(\cdot)$, plus régulière. Pour un contrat avec exercice optimal, distinguer la dérivée de la politique gelée et celle du prix avec nouvelle politique optimisée. La non-différentiabilité de la décision peut nécessiter un traitement spécifique.
+
+Benchmark 200 000 chemins : delta analytique 0.63683065 ; pathwise 0.63765535 (SE 0.001289) ; LRM 0.64081989 (SE 0.003309).
+
+\sub{AAD : mode direct, mode inverse et graphe de calcul}
+
+AD signifie automatic differentiation ; AAD (adjoint algorithmic differentiation) désigne le mode inverse utilisé en finance. Une fonction composée d'opérations élémentaires est dérivée par règle de chaîne, sans pas de différence finie. Pour $y=F(x_1,\dots,x_d)$, mode direct propage une perturbation tangente $\dot v$ de chaque nœud $v$. Si $v=g(u,w)$, alors $\dot v=g_u\dot u+g_w\dot w$. Un sweep donne une dérivée directionnelle. En mode inverse, définir adjoint $\bar v=\partial y/\partial v$. Initialiser $\bar y=1$, autres adjoints zéro, visiter le graphe en ordre inverse et accumuler $\bar u\mathrel{+}=\bar v g_u$, $\bar w\mathrel{+}=\bar v g_w$ (addition car un nœud peut alimenter plusieurs opérations). Un sweep donne toutes les dérivées d'une sortie scalaire, avec coût souvent un petit multiple de l'évaluation mais stockage des valeurs intermédiaires.
+
+Exemple simple, prix d'un forward $F=Se^{(r-q)\tau}$, où $\tau=T-t$ : définir $a=r-q$, $b=a\tau$, $c=e^b$, $F=Sc$. En avant calculer $a,b,c,F$ ; en arrière : $\bar F=1$, $\bar S=c$, $\bar c=S$, $\bar b=c\bar c=F$, $\bar a=\tau\bar b=\tau F$, $\bar\tau=a\bar b=aF$, $\bar r=\bar a=\tau F$, $\bar q=-\bar a=-\tau F$. On retrouve toutes les sensibilités par une seule remontée. Dans un pricer MC, le mode inverse se combine avec pathwise sur chaque trajectoire, mais ne résout pas la dérivation des événements discontinus. Checkpointing stocke certains états et recalcule les autres, compromis mémoire/temps.
+
+\sub{Sensibilités de calibration et différentiation implicite}
+
+Soit $\theta^*(m)$ le paramètre calibré sur cotations $m$, solution intérieure régulière du système $g(\theta,m)=\nabla_\theta L(\theta,m)=0$. Différencier : $g_\theta\,\partial_m\theta^*+g_m=0$. Si $g_\theta$ inversible, résoudre $g_\theta\partial_m\theta^*=-g_m$. Pour un prix exotique $V(\theta^*(m),m)$, règle de chaîne donne
+
+\[
+\frac{\dd V}{\dd m}=V_m+V_\theta\frac{\partial\theta^*}{\partial m}=V_m-V_\theta g_\theta^{-1}g_m.
+\]
+
+Ne pas calculer l'inverse explicitement. Pour sortie scalaire, résoudre le système adjoint $g_\theta^\top\lambda=V_\theta^\top$, puis gradient total $V_m-\lambda^\top g_m$. Avec contraintes actives, changement de régime, paramètres non identifiables ou calibration non convergée, cette formule simple ne s'applique pas telle quelle. En entretien, préciser toujours Greek à modèle gelé, sticky strike, sticky delta ou recalibration complète. Un système AAD doit être validé contre bump-and-revalue avec exactement les mêmes conventions.
+
+\topic{18 / RÉVISION}{Benchmark numérique et validation de desk}
+\sub{Objectif : construire une référence de validation indépendante}
+Le benchmark ne consiste pas à faire coïncider deux chiffres finaux par ajustement des paramètres. Il fixe une cible commune, compare les résultats à une référence indépendante et attribue les différences. Pour une QIS, les dates de rebalancement, les données disponibles à chaque date et les flux de financement sont aussi importants que le prix du produit.
+\begin{center}\begin{tabularx}{\linewidth}{lY}\toprule Niveau de test & Critère de contrôle\\\midrule Entrées & Même snapshot, conventions et calendrier\\ Fonctions & Payoff, interpolation, actualisation, Greeks\\ États & Fixings, positions, cash, événements\\ Sorties & Prix, NAV, P\&L et expositions\\ Régression & Cas limites, tolérances, performance et mémoire\\\bottomrule\end{tabularx}\end{center}
+Une différence de prix peut être statistiquement non significative mais financièrement trop importante : la matérialité doit être fixée avant l'expérience. À l'inverse, une différence minuscule peut être significative lorsque le nombre de scénarios est très grand.
+
+
+Cas reproductible : $S=K=100$, $r=.05$, $q=0$, $\sigma=.2$, $T=1$. BS $=10.45058357$. Comparer CRR, Monte-Carlo et CN à entrées identiques. Le protocole suivant compare les trois méthodes à hypothèses identiques.
+
+\sub{Protocole du benchmark commun} Calculer Black--Scholes avec les paramètres ci-dessus, construire un arbre CRR de 500 pas puis effectuer la récurrence arrière ; simuler ensuite 200 000 prix terminaux exacts et moyenner les payoffs actualisés. Reporter prix, erreur absolue et demi-largeur de l'intervalle de confiance Monte-Carlo.
+\textbf{Benchmark historique (ancienne grille spot) :} CRR (500) 10.4466 ; CN (320 x 320) 10.4467 ; Fourier 10.4506 ; MC 10.4518 $\pm 0.0644$ (demi-largeur à 95\%).
+
+\sub{Contrôles avant validation de migration}
+\begin{itemize}
+
+\item Références analytiques et invariants : parité, monotonie vol, bornes, convexité strike, américaine contre européenne.
+
+\item Convergence par raffinement grille/trajectoires ; seeds indépendantes, configurations reproductibles, tolérance adaptée à erreur MC.
+
+\item Comparer marks quotidiens, unités Greeks, corporate actions, échéance, dividendes, collatéral, trades réels et registre flux.
+
+\end{itemize}
+
+\key{Temps de benchmark dépendent CPU, vectorisation, BLAS et implémentation. Ne pas classer méthodes selon vitesse non mesurée.}
+
+\sub{Choisir un algorithme : précision, dimension et complexité}
+
+Complexité $O(n)$ : nombre d'opérations croît linéairement en taille $n$ ; $O(n^2)$ quadratiquement. Pour une simulation à $M$ trajectoires, $N$ pas et $d$ facteurs, coût typique $O(MNd)$ si facteurs déjà indépendants ; appliquer une matrice dense de corrélation coûte jusqu'à $O(MNd^2)$, facteur de Cholesky construit une fois en $O(d^3)$. Stocker tous chemins demande $O(MNd)$ nombres, mais un payoff terminal ou une somme courante peut utiliser $O(Md)$ états. Une EDP 1D avec $J$ nœuds, $N$ pas et système tridiagonal coûte $O(NJ)$ ; en $d$ dimensions, $J^d$ nœuds illustrent la malédiction de dimension. Les méthodes ADI (alternating direction implicit) fractionnent des opérateurs multidimensionnels pour résoudre des systèmes 1D successifs, mais les termes croisés et la stabilité demandent une analyse spécifique. MC conserve un taux statistique $N_{\mathrm{paths}}^{-1/2}$ indépendant formellement de la dimension, mais variance et coût par trajectoire peuvent croître avec elle.
+
+Pour $M=200000$, $N=252$, $d=3$, stockage float64 (8 octets) de toutes les trajectoires représente $MNd\times8=1.2096$ Go décimaux pour un seul tableau. Plusieurs tableaux intermédiaires peuvent dépasser la mémoire. Traiter par blocs de chemins, mettre à jour uniquement l'état nécessaire et agréger les statistiques. LSM requiert des états aux dates d'exercice ou un stockage/recalcul contrôlé : ne pas appliquer aveuglément le streaming d'un payoff terminal. Vectoriser sur chemins avec NumPy ; éviter boucle Python sur chaque chemin, mais une boucle temporelle avec opérations vectorisées est souvent efficace. Pour régressions et solveurs, BLAS/LAPACK peuvent utiliser plusieurs threads ; éviter sursouscription si processus parallèles aussi actifs. Mesurer temps et pic mémoire sur même machine et mêmes entrées.
+
+\sub{Agrégation stable et simulation par blocs}
+
+Pour agréger un bloc A de taille $n_a$, moyenne $m_a$, somme des carrés centrés $M_{2a}$ et un bloc B $(n_b,m_b,M_{2b})$, la moyenne combinée est $m=m_a+\delta n_b/(n_a+n_b)$, $\delta=m_b-m_a$. Développer chaque écart autour de la moyenne de bloc : les termes croisés disparaissent car les écarts internes somment à zéro. Donc
+
+\[
+M_2=M_{2a}+M_{2b}+\frac{n_a n_b}{n_a+n_b}\delta^2.
+\]
+
+Variance empirique $M_2/(n_a+n_b-1)$. Cette formule évite la soustraction numériquement instable $\overline{Y^2}-\bar Y^2$ lorsque la moyenne est grande et la variance faible. Welford est le cas où le second bloc contient une observation. Pour résultats reproductibles parallèles, fixer découpage et ordre d'agrégation ; l'addition flottante n'est pas exactement associative. Pour antithétiques, agréger les moyennes de paires, et pour QMC les estimations de scrambles.
+
+\sub{Protocole d'agrégation par blocs} Diviser 200 000 scénarios en vingt blocs de 10 000. Calculer pour chacun effectif, moyenne et somme des carrés centrés, puis fusionner avec les relations précédentes. À la fin, calculer la variance empirique et l'erreur standard. La mémoire dépend de la taille du bloc plutôt que du nombre total de scénarios.
+
+\sub{Benchmark commun : comparaison reproductible}
+
+Hypothèses communes : $S_0=K=100$, $r=5\%$, $q=0$, $\sigma=20\%$, $T=1$ an. Prix de référence BS $C=10.4505835722$, put européen $5.5735260223$. Les nouvelles comparaisons utilisent CRR et trinomial à 640 pas, CN sur log-spot $[-4,4]$ avec 640 intervalles d'espace et de temps et Rannacher, quadrature gaussienne directe par intégration adaptative, Fourier par quadrature directe, COS 128 termes, FFT 4096 points avec $\eta=.1,\alpha=1.5$. Les méthodes MC affichées utilisent 65 536 payoffs de production chacune et pilote supplémentaire pour le contrôle. Les paramètres sont pédagogiques et les coûts diffèrent : ce tableau n'est pas un classement de performance.
+
+\begin{center}\small\begin{tabular}{lrrr}\toprule
+Méthode & Prix & Erreur absolue & SE\\\midrule
+Black--Scholes & 10.45058357 & 0.00000000 & --\\
+CRR 640 & 10.44745962 & 0.00312395 & --\\
+Trinomial 640 & 10.44765098 & 0.00293260 & --\\
+CN 640 x 640 & 10.44705841 & 0.00352516 & --\\
+Quadrature & 10.45058357 & 0.00000000 & --\\
+Fourier & 10.45058357 & 0.00000000 & --\\
+COS & 10.45058357 & 0.00000000 & --\\
+FFT & 10.45323661 & 0.00265304 & --\\
+MC standard & 10.45494227 & 0.00435870 & 0.057318\\
+MC antith. & 10.40326843 & 0.04731514 & 0.040289\\
+MC contrôle & 10.44468059 & 0.00590298 & 0.021949\\
+\bottomrule\end{tabular}\end{center}
+Comparaison de l'américaine : le put exercé à toute date a une valeur au moins égale au put européen. L'arbre CRR avec 1000 pas autorise exercice à chaque pas ; sa version bermudéenne avec 50 dates est plus restrictive. LSM ajuste sur 30 000 chemins puis évalue sur 60 000 nouveaux ; le schéma implicite PSOR utilise une grille grossière 160 x 160. Comparer à contrat identique avant d'interpréter les écarts.
+
+Prix obtenus : CRR américain 6.089595 ; CRR bermudéen 6.078056 ; LSM bermudéen 6.086106 (SE 0.030010) ; PSOR américain 6.016639. L'écart PSOR illustre le besoin de raffinement spatial et temporel ; ce n'est pas une preuve d'échec du modèle.
+
+\sub{Validation incrémentale : migration de moteur QIS}
+
+Un backtester est un moteur qui rejoue une stratégie sur des observations historiques ou simulées selon des règles explicites. Une QIS (Quantitative Investment Strategy) est une stratégie systématique d'investissement, souvent décrite par une méthodologie d'indice. La migration d'un moteur A vers B n'est pas seulement une comparaison du prix final. Distinguer une validation de modèle (pertinence des hypothèses), une validation numérique (convergence) et une validation de migration (équivalence des règles, données, résultats). Une procédure incrémentale isole les premières différences en remplaçant une couche à la fois.
+
+Étape 1 : geler jeu d'instruments, données horodatées, calendrier, devises, courbes, conventions de taux/dividendes, paramètres et seeds. Conserver instantané, version du code et configuration. Étape 2 : tests unitaires des fonctions pures (payoff, business-day adjustment, interpolation, discount, Greeks). Étape 3 : comparer objets intermédiaires sur cas déterministes simples, puis portefeuilles et dates réelles. Étape 4 : réconcilier positions, événements, flux et marks quotidiens. Étape 5 : tester scénarios de stress, jours fériés, splits, dividendes, expirations et entrées manquantes. Étape 6 : double run sur historique et période indépendante ; classer exceptions, expliquer écarts et conserver trace des validations. Une décision de passage en production dépend des seuils approuvés par le métier et le contrôle indépendant, non de l'existence d'un test réussi.
+
+Exemple d'attribution P\&L : NAV signifie net asset value, valeur nette du portefeuille. Pour quantités $h_{i,t-1}$, prix $S_{i,t}$ et dividendes cash par titre $d_{i,t}$, sous convention simple d'exécution fin de journée, gain de marché avant coûts sur $[t-1,t]$ est $\sum_i h_{i,t-1}(S_{i,t}-S_{i,t-1}+d_{i,t})$. Ajouter intérêts du cash, flux dérivés non déjà inclus dans les variations de marks, coûts et financements selon la méthodologie. Vérifier l'absence de double comptage. Un changement de position décidé à $t$ ne peut pas capter rétroactivement le rendement entre $t-1$ et $t$. Si moteurs ont même NAV final mais positions différentes, ils peuvent masquer des erreurs compensées. Comparer par date et instrument et identifier la première divergence, puis attribuer l'écart à données, règle de stratégie, execution, valorisation ou coût.
+
+\sub{Tests statistiques pour deux pricers Monte-Carlo}
+
+Pour deux estimations sur les mêmes innovations, former différences de payoffs actualisés $D_i=Y_i^B-Y_i^A$. Moyenne $\bar D$, SE $s_D/\sqrt N$. Cela mesure précisément la différence en réduisant bruit commun ; ne pas additionner SE comme si estimations indépendantes. Si indépendante, variance différence vaut somme des variances. Un intervalle contenant zéro ne prouve pas l'équivalence : pour tolérance métier $\delta$, demander que l'intervalle de confiance de la différence soit entièrement inclus dans $[-\delta,\delta]$, si le protocole statistique le permet. Contrôler simultanément biais de discrétisation et différences de convention. Les tests répétés sur milliers de trades nécessitent des règles de gestion des faux positifs et des seuils de matérialité ; ne pas rejeter automatiquement chaque écart de deux SE.
+
+\sub{Critère opérationnel de migration} Pour les différences appariées, calculer $[\bar D-1.96s_D/\sqrt N,\bar D+1.96s_D/\sqrt N]$. Déclarer le test conforme si cet intervalle est entièrement inclus dans la bande de matérialité fixée avant le test. Pour une quantité déterministe, utiliser la tolérance absolue et relative définie au chapitre 1.
+
+Tests d'invariants : prix call/put non négatifs et dans leurs bornes, parité call-put, call décroissant et convexe en strike, monotonie vol dans Black-Scholes, limite $T\to0$ vers payoff (hors conventions de discontinuité), américaine $\ge$ européenne, reproductibilité seeds et stabilité des Greeks. Tests de propriété : sélectionner des entrées admissibles aléatoires puis vérifier les relations, non seulement des exemples fixes. Tests de non-régression : comparer à résultats de référence approuvés et versionnés. Un golden file construit par l'ancien moteur peut contenir des erreurs ; il faut aussi références analytiques et tests indépendants. Profilage : chronométrer après warm-up, séparer construction données, calibration et pricing, rapporter répétitions, CPU/threads et mémoire. Le script fourni est pédagogique, pas un framework de production ni une certification de modèle.
+
+\topic{19 / RÉVISION}{Questions d'entretien et références}
+\sub{Méthode de réponse en entretien}
+Commencer par l'objectif de la méthode, préciser les hypothèses, donner la formule et expliquer comment elle est calculée. Terminer par le principal risque numérique et un test de validation. Par exemple, pour une option américaine mono-actif, expliquer l'obstacle et le calcul rétrograde avant de citer PSOR. Pour un autocall multi-actifs, expliquer les événements et la corrélation avant de citer Monte-Carlo.
+
+
+\textbf{Pourquoi Monte-Carlo pour autocall ?} Il simule naturellement facteurs corrélés et événements contractuels dépendants du chemin, mais nécessite trajectoires suffisantes, dates correctes, actualisation et contrôle biais.
+
+\textbf{Pourquoi EDP pour puts américains ?} Faible dimension, traitement déterministe des bords et obstacle donnent continuation et Greeks précis. Arbres aussi pratiques ; MC ordinaire nécessite estimation arrêt optimal.
+
+\textbf{Augmenter trajectoires MC corrige biais Euler ?} Non. Variance statistique décroît en $1/N$ mais biais temporel reste.
+
+\textbf{Pourquoi ne pas inverser covariance ?} Résoudre système évite inverse explicite et favorise stabilité ; régulariser si conditionnement élevé.
+
+\textbf{Pourquoi Newton IV instable dans ailes ?} Vega minuscule implique mauvais conditionnement ; bruit prix amplifié. Encadrer et utiliser bornes pertinentes.
+
+\textbf{Quel estimateur Greek pour digitale ?} Pathwise naïf échoue ; likelihood ratio, lissage conditionnel ou différences finies soigneusement couplées sont alternatives.
+
+\textbf{Validation de deux pricers ?} Standardiser entrées et comparer d'abord tests analytiques, puis convergence, flux intermédiaires, chocs/Greeks et portefeuilles réalistes.
+
+\textbf{Références.} Chan et al. (2024), chapitres 21--23 et 25--26 ; Alòs et Merino (2023), chapitres 5--7 ; Privault (2023), chapitres 3--8 et arrêt optimal. Méthodes classiques supplémentaires : Longstaff et Schwartz (2001), Carr et Madan (1999), Andersen (2008). Illustrations générées indépendamment.
+
+
+\phantomsection\pdfbookmark[2]{Questions de cours, démonstrations et pièges d’entretien}{sec-0}\sub{Questions de cours, démonstrations et pièges d’entretien}
+
+\begin{enumerate}[leftmargin=*,itemsep=4pt]
+
+\item \textbf{Quelle est la différence entre risque de modèle, biais numérique et erreur statistique ?} Le modèle peut être une mauvaise description du marché même résolu exactement. Le biais numérique est l'écart de la cible discrétisée à la cible exacte. L'erreur statistique est la fluctuation autour de la cible de simulation. Raffiner une grille ne valide pas les hypothèses du modèle.
+
+\item \textbf{Que signifie $O(h^2)$ ?} Il existe une constante $C$ et un voisinage de zéro tels que l'erreur est majorée en module par $Ch^2$. Cela ne donne pas une égalité et ne garantit pas que le régime asymptotique soit atteint sur une grille grossière.
+
+\item \textbf{Comment démontrer Richardson ?} Écrire $V_h=V+ch^p+o(h^p)$, multiplier $V_{h/2}$ par $2^p$ et soustraire $V_h$. Le terme $ch^p$ s'annule. Diviser par $2^p-1$ ; le reste est $o(h^p)$, pas nécessairement d'ordre $p+1$ sans développement supplémentaire.
+
+\item \textbf{Pourquoi un bump trop petit dégrade-t-il un Greek ?} Les erreurs d'évaluation du prix sont divisées par $h$ pour delta ou $h^2$ pour gamma. L'annulation de chiffres significatifs et le bruit MC finissent par dominer la troncature.
+
+\item \textbf{Conditionnement et stabilité, même chose ?} Non : le conditionnement concerne la sensibilité intrinsèque de la solution aux données. La stabilité concerne la propagation des perturbations par l'algorithme. Un algorithme stable ne rend pas un problème mal conditionné bien conditionné.
+
+\item \textbf{Pourquoi la dichotomie converge-t-elle ?} Continuité et changement de signe garantissent une racine dans chaque intervalle retenu ; largeur divisée par deux. Les intervalles emboîtés convergent vers un point qui annule la fonction.
+
+\item \textbf{Quand Newton converge-t-il quadratiquement ?} Près d'une racine simple avec dérivées régulières et dérivée première non nulle. Le développement donne $e_{n+1}=f''(x^*)e_n^2/(2f'(x^*))+o(e_n^2)$. Une mauvaise initialisation peut provoquer divergence.
+
+\item \textbf{Quel avantage possède Brent ?} Il combine des pas d'interpolation rapides et un encadrement robuste par changement de signe ; il revient à la dichotomie lorsque les conditions d'acceptation échouent.
+
+\item \textbf{Pourquoi IV est-elle difficile à inverser pour des options très OTM ?} Vega est faible : une petite variation de prix provoque $\delta\sigma\simeq\delta C/\nu$ potentiellement grande. Vérifier bornes de prix et spread ; une racine mathématique n'est pas forcément économiquement identifiable.
+
+\item \textbf{Pourquoi ne pas interpoler directement une volatilité par spline cubique ?} La spline peut dépasser les nœuds, produire des dérivées induisant densité négative ou arbitrage calendar. Il faut vérifier prix, convexité et maturité dans des coordonnées adaptées.
+
+\item \textbf{Quelle différence entre spline naturelle et PCHIP ?} La spline naturelle est $C^2$ et impose dérivées secondes nulles aux extrémités. PCHIP est généralement $C^1$ et choisit les pentes pour préserver la forme monotone, sans garantie de convexité.
+
+\item \textbf{Pourquoi interpoler le logarithme du discount factor ?} La positivité est automatique et le taux forward instantané $-\partial_T\ln P$ est constant par morceau. Cela ne rend pas la courbe lisse aux piliers.
+
+\item \textbf{D'où vient le facteur $1/3$ de Simpson ?} Sur $[-h,h]$, exactitude de $1$ et $x^2$ donne $2A+B=2h$ et $2Ah^2=2h^3/3$. Donc $A=h/3,B=4h/3$ ; les moments impairs s'annulent par symétrie.
+
+\item \textbf{Pourquoi scinder une intégrale au strike ?} Le payoff positif présente une cassure. Une quadrature d'ordre élevé suppose régularité ; scinder au point de cassure évite d'appliquer une approximation polynomiale à travers cette singularité.
+
+\item \textbf{Pourquoi résoudre $Ax=b$ plutôt que calculer $A^{-1}$ ?} Une factorisation puis deux substitutions calculent directement la solution, réduisent opérations et mémoire pour un seul second membre et facilitent diagnostics de stabilité. La difficulté intrinsèque due à $\kappa(A)$ demeure.
+
+\item \textbf{Pourquoi Cholesky échoue-t-il parfois sur une matrice empirique ?} Il requiert définition positive pour la version standard. Une covariance singulière ou matrice de corrélation construite avec dates non alignées peut échouer. Vérifier valeurs propres et cohérence des données avant réparation.
+
+\item \textbf{Pourquoi QR plutôt que les équations normales pour LSM ?} Former $A^\top A$ met au carré le conditionnement en norme 2 à rang plein. QR ou SVD évitent cette amplification supplémentaire et gèrent mieux la colinéarité des fonctions de base.
+
+\item \textbf{Pourquoi Cholesky simule-t-il une covariance cible ?} Si $Z$ a covariance $I$, alors $\Cov(LZ)=LIL^\top=LL^\top$. Une racine spectrale fonctionne aussi, y compris au rang déficient.
+
+\item \textbf{Quelle loi faut-il utiliser pour pricer en Monte-Carlo ?} La mesure de pricing compatible avec le numéraire et les actifs négociables, non la loi historique sans ajustement. Actualiser les flux selon le modèle ; pour taux aléatoires actualiser scénario par scénario.
+
+\item \textbf{Quelle différence entre nombre de trajectoires et nombre de pas ?} Les trajectoires contrôlent la variance statistique. Les pas contrôlent le biais de discrétisation et parfois l'erreur de monitoring. Pour GBM terminal exact, un seul tirage normal par chemin suffit.
+
+\item \textbf{Comment déterminer le nombre de simulations pour une précision cible ?} Pour demi-largeur asymptotique $\varepsilon$ à 95\%, choisir $N\simeq(1.96s/\varepsilon)^2$ avec variance estimée sur pilote ; vérifier biais séparément et utiliser marge conservatrice si nécessaire.
+
+\item \textbf{Un estimateur Monte-Carlo sans biais est-il toujours convergent ?} L'absence de biais seule ne suffit pas. Pour une moyenne iid avec espérance absolue finie, la loi des grands nombres donne convergence ; variance finie est nécessaire pour le TCL classique.
+
+\item \textbf{Pourquoi le carré de l'erreur se décompose-t-il en biais carré et variance ?} Décomposer $\widehat V-V=(\widehat V-\E\widehat V)+(\E\widehat V-V)$. Le terme croisé a moyenne nulle car la première parenthèse est centrée.
+
+\item \textbf{Pourquoi Euler utilise-t-il $\sqrt h Z$ ?} L'incrément brownien suit $\mathcal N(0,h)$. Multiplier une normale standard par $\sqrt h$ donne exactement la variance $h$ ; $hZ$ donnerait variance $h^2$.
+
+\item \textbf{Quelle est la correction Milstein pour GBM ?} Pour $b(S)=\sigma S$, $bb'=\sigma^2S$. Ajouter $\tfrac12\sigma^2 S[(\Delta W)^2-h]$ à Euler, obtenu par intégration du développement d'Itô de $b$.
+
+\item \textbf{Comment mesurer l'ordre fort ?} Simuler référence et approximation avec les mêmes innovations browniennes, agréger incréments fins pour grille grossière, calculer RMSE terminale sur chemins, estimer pente log-log en fonction de $h$.
+
+\item \textbf{Ordre faible élevé signifie-t-il hedge précis ?} Non. L'ordre faible contrôle des espérances de fonctions tests, pas l'écart sur chaque chemin. Une stratégie de couverture peut dépendre de l'erreur forte, du monitoring et de la discrétisation de rebalancement.
+
+\item \textbf{Pourquoi ne pas simplement remplacer une variance CIR négative par zéro ?} Le vrai CIR est non négatif ; Euler brut peut passer sous zéro. Modifier un schéma change sa loi et son biais. Full truncation utilise la partie positive pour coefficients tout en conservant état brut ; la transition marginale exacte ou QE sont alternatives.
+
+\item \textbf{La condition de Feller est-elle une contrainte de non-négativité ?} Pour CIR, non-négativité subsiste même si $2\kappa\theta<\xi^2$ sous paramètres positifs. Feller garantit que zéro n'est pas atteint depuis une valeur positive. Sa violation demande une simulation adaptée.
+
+\item \textbf{Pourquoi la simulation marginale exacte du CIR ne suffit-elle pas pour Heston ?} Le log-spot dépend de l'intégrale de variance et d'incréments corrélés à la variance. Connaître seulement la variance terminale ne détermine pas leur loi jointe.
+
+\item \textbf{Les variables antithétiques divisent-elles toujours la variance par deux ?} Non. À coût égal, le facteur est $1+\rho_A$ comparé à des tirages indépendants. Pour payoff monotone la covariance est souvent négative ; sinon elle peut être positive.
+
+\item \textbf{Quel contrôle choisir pour une asiatique arithmétique ?} Asiatique géométrique de mêmes dates et strike, dont le prix GBM est analytique. Elle est fortement corrélée ; utiliser les mêmes trajectoires et vérifier son espérance de référence.
+
+\item \textbf{Pourquoi estimer bêta sur un pilote indépendant ?} Conditionnellement au pilote, bêta est fixé et $\E[X-m_X]=0$ sur production. Cela garantit absence de biais si l'espérance du contrôle est correcte.
+
+\item \textbf{Importance sampling est-il un changement de modèle ?} Non si le poids $p/q$ est appliqué correctement et le support couvert. La loi de simulation change, la mesure cible et le prix restent identiques.
+
+\item \textbf{Comment calculer une incertitude sur Sobol ?} Une suite déterministe n'est pas iid. Utiliser scrambles indépendants et variance entre estimations complètes, puis SE de leur moyenne.
+
+\item \textbf{Pourquoi le pont brownien peut-il aider QMC ?} Il place des caractéristiques grossières du chemin dans les premières coordonnées, ce qui peut réduire dimension effective. Le gain dépend du payoff et des directions de risque dominantes.
+
+\item \textbf{Quel est le principe du MLMC ?} Télescopage des espérances entre niveaux. Simuler beaucoup de chemins bon marché sur niveaux grossiers, et moins de différences couplées coûteuses aux niveaux fins ; conserver une borne sur le biais terminal.
+
+\item \textbf{Pourquoi un up-and-out discret vaut-il plus que le continu ?} Pour payoff terminal non négatif sans rebate, les chemins qui survivent à la barrière continue survivent aussi à toutes les observations discrètes. L'ensemble survivant discret contient l'autre.
+
+\item \textbf{Pourquoi un pont brownien n'est-il pas toujours une correction exacte ?} La formule exponentielle exacte suppose log-processus brownien à diffusion et drift constants sur l'intervalle. Volatilité locale/stochastique ou sauts changent la loi conditionnelle ; il faut contrôler le biais.
+
+\item \textbf{Comment simuler un autocall efficacement ?} Simuler fixings et états nécessaires, maintenir masque vivant, traiter flux dans ordre contractuel, arrêter rappelés et actualiser dates de paiement. Vérifier branches par scénarios déterministes ; le monitoring doit suivre le contrat.
+
+\item \textbf{Pourquoi MC forward ne suffit-il pas pour une américaine ?} L'exercice optimal nécessite l'espérance conditionnelle de continuation. Observer tous flux futurs puis choisir le meilleur est anticipatif ; utiliser régression LSM, arbre, EDP ou méthode d'arrêt adaptée.
+
+\item \textbf{Pourquoi LSM régresse-t-il les flux futurs réels et non le max des valeurs ajustées ?} Les valeurs ajustées décident de l'exercice. Les cibles sont les cash flows réalisés de la politique estimée, actualisés à la date courante. Régresser des valeurs déjà ajustées change l'algorithme.
+
+\item \textbf{Pourquoi évaluer la politique LSM hors échantillon ?} Une politique entraînée puis testée sur chemins indépendants est admissible et son espérance est une borne basse de l'optimum. In-sample peut utiliser implicitement le futur via surajustement.
+
+\item \textbf{Comment obtient-on une borne haute d'arrêt optimal ?} Soustraire une martingale $M$ de valeur initiale nulle aux payoffs actualisés et prendre l'espérance du maximum. Arrêt optionnel donne $\E M_\tau=0$ ; la borne vaut pour toute politique admissible.
+
+\item \textbf{Pourquoi $p=(e^{(r-q)h}-d)/(u-d)$ dans CRR ?} Imposer espérance risque-neutre du facteur spot égale au carry $e^{(r-q)h}$ : $pu+(1-p)d=e^{(r-q)h}$. En binomial complet, cette condition équivaut à réplication.
+
+\item \textbf{Pourquoi les arbres convergent-ils parfois en oscillant ?} Le strike et les barrières sont alignés différemment avec les nœuds lorsque $n$ change. Les erreurs peuvent alterner ; tester grilles paires/impaires et ne pas extrapoler aveuglément.
+
+\item \textbf{Quelle différence entre une transition trinomiale et une vraie réplication ?} Avec trois états et deux actifs, la réplication arbitraire n'est généralement pas unique ou possible. Les probabilités trinomiales de discrétisation sont choisies par cohérence des moments et modèle limite.
+
+\item \textbf{Pourquoi résoudre l'EDP en temps restant ?} La condition de payoff est à $t=T$. Poser $\tau=T-t$ transforme le problème rétrograde en problème d'évolution initiale $U(0)=H$, avec signe du temps inversé.
+
+\item \textbf{Quel est le stencil central de gamma ?} Additionner Taylor en $S+h$ et $S-h$ puis soustraire $2V(S)$ : $h^2V_{SS}+O(h^4)$. Diviser par $h^2$ donne approximation d'ordre deux.
+
+\item \textbf{Pourquoi explicite est-il conditionnellement stable ?} Pour chaleur, facteur $G=1-4\lambda\sin^2(\omega/2)$. Il faut $|G|\le1$ pour toute fréquence, donc $\lambda=\alpha h/(\Delta x)^2\le1/2$. Cela impose un pas temporel quadratique en espace.
+
+\item \textbf{Pourquoi CN oscille-t-il parfois alors qu'il est stable ?} Son facteur $G=(1-z/2)/(1+z/2)$ tend vers $-1$ pour $z$ grand. Les modes hautes fréquences changent de signe avec faible amortissement ; un payoff non lisse les excite.
+
+\item \textbf{Quel est le rôle de Rannacher ?} Remplacer les premiers pas CN par des demi-pas implicites pour amortir hautes fréquences du payoff avant propagation d'ordre deux. Il faut tout de même contrôler convergence.
+
+\item \textbf{Pourquoi Thomas est-il $O(n)$ ?} Chaque ligne tridiagonale ne demande qu'une élimination puis une substitution impliquant au plus un voisin. Le nombre d'opérations et la mémoire croissent linéairement.
+
+\item \textbf{Pourquoi ajouter un obstacle pour une américaine ?} La valeur doit dominer le payoff immédiat. Dans la continuation l'EDP est satisfaite, sinon exercice ; complémentarité impose l'une des deux égalités à chaque état.
+
+\item \textbf{Pourquoi un max après le solveur implicite n'est-il pas toujours suffisant ?} L'opérateur couple les nœuds. Projeter composante par composante après résolution peut violer $Ax-b\ge0$ ou complémentarité. Utiliser solveur projeté, pénalité ou splitting contrôlé.
+
+\item \textbf{Que vérifier au-delà de la convergence du prix EDP ?} Convergence delta/gamma, sensibilité au domaine, conditions aux limites, conservation des événements, monotonie, convexité et résidu pour obstacles. Le prix interpolé peut converger alors que les Greeks restent bruités.
+
+\item \textbf{Pourquoi amortir le call dans Carr--Madan ?} En log-strike vers moins l'infini, le call tend vers le prix prépayé de l'action et n'est pas intégrable. $e^{\alpha k}$ amortit cette queue ; le moment d'ordre $\alpha+1$ doit rester fini.
+
+\item \textbf{FFT et Fourier sont-ils synonymes ?} Non. Fourier est la représentation intégrale ; FFT est un algorithme rapide de transformée discrète. On peut pricer par inversion Fourier avec quadrature directe sans FFT.
+
+\item \textbf{Quel compromis entre pas fréquence et pas strike FFT ?} Ils satisfont $\eta\lambda=2\pi/N$. À $N$ fixé, diminuer $\eta$ augmente $\lambda$ et réduit le cutoff. Augmenter $N$ permet de contrôler les deux à coût supérieur.
+
+\item \textbf{Pourquoi COS utilise-t-il un demi-poids au terme zéro ?} L'intégrale du carré de la fonction constante vaut $b-a$, contre $(b-a)/2$ pour les cosinus non constants. Le facteur $2/(b-a)$ nécessite donc demi-poids pour $n=0$.
+
+\item \textbf{Pourquoi vérifier la largeur de l'intervalle COS séparément de $N$ ?} Augmenter $N$ réduit l'erreur de série sur l'intervalle mais ne récupère pas les queues omises. Le payoff call peut amplifier une faible probabilité de queue par une grande valeur.
+
+\item \textbf{Pourquoi calibrer sur prix pondérés par vega ?} Une petite erreur vol produit $\delta C\simeq\nu\delta\sigma$. Pondérer le carré d'erreur prix par $1/\nu^2$ approxime une erreur IV quadratique. Protéger contre vega très faible et prix illiquides.
+
+\item \textbf{Quelle différence entre Newton et Gauss--Newton ?} Newton utilise la Hessienne exacte de l'objectif. Pour moindres carrés Gauss--Newton garde $J^\top J$ et néglige $\sum e_i\nabla^2e_i$, pertinent près de faibles résidus.
+
+\item \textbf{Pourquoi Levenberg--Marquardt est-il plus robuste ?} L'amortissement $\lambda I$ limite les pas dans directions mal identifiées et rend le système inversible si $\lambda>0$. Il ne garantit pas le minimum global.
+
+\item \textbf{Qu'est-ce que l'identifiabilité des paramètres ?} Des paramètres distincts produisant des observables presque identiques sont mal identifiables. Une petite valeur singulière de la Jacobienne indique une direction peu contrainte. Les exotiques peuvent diverger malgré fit similaire.
+
+\item \textbf{Pourquoi le mode inverse AD est-il efficace pour les Greeks ?} Une sortie scalaire et de nombreuses entrées : une passe inverse propage tous les adjoints, plutôt qu'une évaluation bumpée par facteur. Coût mémoire des intermédiaires et discontinuités restent à traiter.
+
+\item \textbf{Pourquoi pathwise échoue-t-il pour delta d'une digitale ?} L'indicatrice est constante localement pour presque chaque chemin ; sa dérivée naïve est zéro. La dérivée d'espérance vient des chemins franchissant le strike. LRM ou lissage conditionnel capturent cette contribution.
+
+\item \textbf{Pourquoi utiliser des nombres aléatoires communs pour bump ?} La covariance positive entre prix bumpés réduit variance de leur différence. Cela ne supprime pas le biais de bump ou la discontinuité de certains payoffs.
+
+\item \textbf{Comment distinguer Greek gelé et Greek recalibré ?} Le premier dérive le prix à paramètres de modèle constants. Le second tient compte de la dépendance $\theta^*(m)$ des paramètres aux cotations de marché et de la règle de recalibration.
+
+\item \textbf{Une somme de prix identique valide-t-elle deux portefeuilles ?} Non : différences de positions, marks ou flux peuvent se compenser. Comparer trade par trade, date par date, sensis et événements, puis agréger avec attribution.
+
+\item \textbf{Comment tester deux moteurs MC sur mêmes chemins ?} Former différence appariée de payoffs, estimer sa moyenne et son erreur standard. Vérifier intervalle dans tolérance métier ; distinguer non-rejet d'une différence et équivalence statistique.
+
+\item \textbf{Pourquoi ne pas comparer seulement le temps CPU de pricers ?} Une méthode plus rapide mais moins précise n'est pas nécessairement meilleure. Comparer même contrat, précision cible, matériel, mémoire, coût de setup et répétitions.
+
+\item \textbf{Quelles données conserver pour la reproductibilité ?} Versions code/bibliothèques, inputs horodatés, conventions, grille, seeds et politique de flux aléatoires, tolérances, outputs, environnement et exceptions. Un seed seul ne garantit pas reproductibilité entre plateformes.
+
+\item \textbf{Quelle méthode pour un panier worst-of à 20 actifs ?} MC est généralement plus praticable qu'une EDP à 20 dimensions. Traiter dépendance, corrélation et monitoring, contrôle variance et données. Ce choix n'établit pas à lui seul que le modèle est correct.
+
+\item \textbf{Pourquoi les schémas numériques doivent-ils respecter les dates contractuelles ?} Un fixing, dividende, coupon, rappel ou exercice a une date et un ordre d'événements précis. L'alignement ou le traitement du saut affecte le payoff ; une grille fine ne corrige pas un calendrier erroné.
+
+\item \textbf{Quelle différence entre tests unitaires et tests de non-régression ?} Un test unitaire vérifie un composant isolé et un résultat attendu indépendant. La non-régression compare le comportement à une référence approuvée ; elle peut reproduire une ancienne erreur, donc compléter par invariants et benchmarks.
+
+\end{enumerate}
+
+\phantomsection\pdfbookmark[2]{Problèmes corrigés : calculs et décisions de desk}{sec-1}\sub{Problèmes corrigés : calculs et décisions de desk}
+
+\sub{01. Extrapolation avec référence inconnue}
+
+\textbf{Énoncé.} Un pricer donne $V_{.1}=12.08$, $V_{.05}=12.02$, $V_{.025}=12.005$. Estimer l'ordre et le prix limite.
+
+\textbf{Solution.} Les différences valent $0.06$ et $0.015$. Leur ratio 4 donne $\widehat p=\log_2(4)=2$. Richardson sur les deux plus fines donne $(4\times12.005-12.02)/3=12$. Ce résultat suppose le terme dominant d'ordre deux ; un quatrième niveau vérifierait l'hypothèse.
+
+\sub{02. Précision IV et spread}
+
+\textbf{Énoncé.} Le vega vaut 0.4 par unité de volatilité, et le spread de prix est 0.02. Peut-on considérer une IV à six décimales comme fiable ?
+
+\textbf{Solution.} Par linéarisation, le spread IV est $0.02/0.4=0.05$, soit 5 points de vol. Même un solveur avec tolérance $10^{-12}$ ne supprime pas cette incertitude. Utiliser les bornes prix bid/ask et inverser les deux, si elles sont admissibles ; la linéarisation peut être imprécise à faible vega.
+
+\sub{03. Budget Monte-Carlo}
+
+\textbf{Énoncé.} Un pilote de 10 000 scénarios donne $s_Y=15$. Combien de scénarios pour demi-largeur 95\% de 0.05 ?
+
+\textbf{Solution.} L'erreur standard doit être $0.05/1.96\simeq0.02551$. Comme $s_Y/\sqrt N$ est la SE, $N\ge(1.96\times15/0.05)^2=345744$. Prendre environ 346 000 scénarios ou davantage selon incertitude du pilote. Cela ne contrôle pas un éventuel biais Euler.
+
+\sub{04. Contrôle et coût effectif}
+
+\textbf{Énoncé.} Un payoff a écart-type 12, un contrôle corrélation 0.95. Quel gain théorique à coefficient optimal ?
+
+\textbf{Solution.} Variance initiale $144$, résiduelle $144(1-0.95^2)=14.04$. Écart-type $\sqrt{14.04}\simeq3.747$. À nombre identique de scénarios, SE divisée par $12/3.747\simeq3.20$. Le ratio des variances $1/0.0975\simeq10.26$ indique le gain idéal de nombre de chemins, hors coût du contrôle.
+
+\sub{05. Milstein sur un pas}
+
+\textbf{Énoncé.} GBM $S=100,r=.05,q=0,\sigma=.2$, $h=.25$, réalisation $Z=-1$. Calculer exact, Euler et Milstein.
+
+\textbf{Solution.} $\Delta W=\sqrt{.25}(-1)=-.5$. Exact $100e^{(.05-.02).25-.1}=100e^{-.0925}\simeq91.165$. Euler $100[1+.05(.25)+.2(-.5)]=91.25$. Correction Milstein $\tfrac12(.2)^2(100)(.25-.25)=0$, donc ici Euler et Milstein coïncident. Sur un autre choc la correction est non nulle : ordre supérieur est une propriété statistique, pas garantie chemin par chemin.
+
+\sub{06. Pont brownien entre deux fixings}
+
+\textbf{Énoncé.} Log-spot aux extrémités $x=0,y=.1$, barrière log $b=.2$, $h=.25,\sigma=.2$. Probabilité conditionnelle de toucher ?
+
+\textbf{Solution.} $\sigma^2h=.04(.25)=.01$ ; $2(b-x)(b-y)=2(.2)(.1)=.04$. Donc $p_{hit}=e^{-4}\simeq1.8316\%$. La survie conditionnelle vaut 98.1684\%. Les deux observations sont sous la barrière mais cela ne garantit pas absence de franchissement continu.
+
+\sub{07. Arbre à deux pas}
+
+\textbf{Énoncé.} Sans dividendes, $S=100,K=100,u=1.2,d=.8$, facteur bancaire par pas 1.05. Calculer le call européen à deux pas.
+
+\textbf{Solution.} $p=(1.05-.8)/(.4)=.625$. Spots terminaux $144,96,64$, payoffs $44,0,0$. Seul le chemin deux hausses paie. Prix $44p^2/(1.05)^2=15.589569$ environ. À la première date, $V_u=44p/1.05$, $V_d=0$ ; une seconde induction donne le même prix. Si put américain, calculer le max au nœud avant remontée.
+
+\sub{08. Stabilité du schéma explicite}
+
+\textbf{Énoncé.} Équation de chaleur, $\alpha=.02,\Delta x=.05$, $h=.1$. Tester stabilité et déterminer $h$ maximal.
+
+\textbf{Solution.} $\lambda=.02(.1)/.05^2=.8>1/2$. Mode alterné a $G=1-4(.8)=-2.2$, instable. Pas maximal $\Delta x^2/(2\alpha)=.0025/.04=.0625$. Si on divise $\Delta x$ par 2, le pas maximal devient .015625. Pour Black-Scholes avec drift et discount, tester coefficients complets.
+
+\sub{09. Complémentarité américaine}
+
+\textbf{Énoncé.} Pour $A=\begin{pmatrix}2&-1\\-1&2\end{pmatrix}$, $b=(0,0)^\top$, $g=(1,0)^\top$, résoudre le LCP.
+
+\textbf{Solution.} Le solveur linéaire donne $x=0$ ; le max après solveur donne $(1,0)$, mais $Ax-b=(2,-1)$ viole positivité. Supposer premier nœud exercé $x_1=1$, second en continuation $-x_1+2x_2=0$, donc $x_2=.5$. Vérifier $Ax-b=(1.5,0)$, $x-g=(0,.5)$ ; tous termes non négatifs et produits nuls. C'est la solution, contrairement à la projection naïve.
+
+\sub{10. FFT : calcul des grilles}
+
+\textbf{Énoncé.} Prendre $N=4096,\eta=.1$. Calculer $\lambda$, demi-largeur $b$ et dernière fréquence.
+
+\textbf{Solution.} $\lambda=2\pi/(4096\times.1)\simeq.0153398$, $b=4096\lambda/2=\pi/.1\simeq31.416$, $u_{max}=4095(.1)=409.5$. Le strike 100 correspond à $k=\ln100\simeq4.60517$ ; généralement il tombe entre deux nœuds. Réduire l'erreur d'interpolation en ajustant la grille ou en pricer directement ce strike par quadrature.
+
+\sub{11. Calibration sous-identifiée}
+
+\textbf{Énoncé.} À une seule maturité $T=1$, modèle $\sigma(T)=a+bT$. Deux solutions $(a,b)=(.18,.02)$ et $(.15,.05)$ donnent les mêmes calls. Pourquoi ?
+
+\textbf{Solution.} Toutes les lignes de Jacobienne valent $(\nu_i,\nu_i)$. Son rang vaut au plus 1. Les deux paramètres donnent $\sigma=.20$ ; le vecteur $(1,-1)$ est dans le noyau. Ajouter maturités distinctes ou imposer un paramètre. Régulariser peut choisir une solution mais ne crée pas d'information de marché.
+
+\sub{12. Sensibilité implicite}
+
+\textbf{Énoncé.} On calibre une vol par $C(\sigma)=c$, et un exotique a vega 20 alors que call de calibration a vega 40. Effet local d'une hausse $dc=.01$ ?
+
+\textbf{Solution.} Dériver $40\,d\sigma=dc$. Donc $d\sigma=.01/40=.00025$ et $dV=20\times.00025=.005$, en supposant aucun autre canal direct de dépendance au prix $c$. Le Greek au prix de cotation est $dV/dc=20/40=.5$, distinct du vega de modèle.
+
+\sub{13. Validation appariée de migration}
+
+\textbf{Énoncé.} Deux pricers partagent 40 000 chemins. Les différences de payoff actualisé ont moyenne .008 et écart-type .5. La tolérance est .01. Peut-on valider équivalence avec l'intervalle usuel à 95\% ?
+
+\textbf{Solution.} SE $=.5/200=.0025$. Intervalle $.008\pm1.96(.0025)=[.0031,.0129]$. Il ne contient pas zéro et dépasse .01. Même si la différence ponctuelle est dans la bande, ce critère conservateur ne valide pas équivalence ; augmenter précision, vérifier biais et chercher la première divergence. Le choix du protocole d'équivalence doit être approuvé.
+
+\sub{14. Dividende, flux et P\&L de migration}
+
+\textbf{Énoncé.} Un portefeuille détient 10 actions à 100. Le lendemain spot ex-dividende vaut 97, dividende cash 4 par titre. Moteur A compte dividende, B l'omet. Expliquer l'écart.
+
+\textbf{Solution.} Variation spot $10(97-100)=-30$. Dividendes $10(4)=40$. Gain total hors coûts $+10$, alors que B donne $-30$ ; écart B-A de $-40$. Vérifier si l'autre moteur utilise une série total-return déjà ajustée : il ne faut pas ajouter le dividende deux fois. Ce test localise une convention de flux, pas un problème numérique du pricer.
+
+\clearpage\phantomsection\pdfbookmark[2]{Glossaire des notations et sigles}{sec-2}\sub{Glossaire des notations et sigles}
+
+\begin{tabularx}{\linewidth}{>{\bfseries}p{.28\linewidth}Y}\toprule
+$S_t,K,T,t,\tau$ & Spot, strike, échéance, date courante, temps restant $T-t$.\\
+$r,q,\sigma$ & Taux sans risque, rendement de dividende, volatilité annualisés.\\
+$D(t,T),P(t,T)$ & Facteur d’actualisation, prix du zéro-coupon sans risque de paiement 1.\\
+$H,G_i,V,U$ & Payoff, exercice immédiat, valeur, valeur en temps restant (ou enveloppe de Snell selon section).\\
+$\mathbb P,\mathbb Q,\mathcal F_t$ & Mesure historique, mesure de pricing, information disponible.\\
+$N,N',\varphi_X$ & Fonction de répartition normale standard, densité normale, fonction caractéristique de $X$.\\
+$\Delta,\Gamma,\Theta,\nu$ & Delta, gamma, theta, vega (dérivées du prix). $
+ho$ peut désigner corrélation ou rho de taux selon contexte.\\
+$h,\Delta S,\Delta x,N,M$ & Pas temporel ou bump, pas spot/log-spot, tailles de grilles ou échantillons définies localement.\\
+MC, QMC, MLMC & Monte-Carlo, quasi-Monte-Carlo, Monte-Carlo multiniveaux.\\
+SE, MSE, RMSE & Erreur standard, erreur quadratique moyenne, racine de MSE.\\
+EDS/SDE, EDP/PDE & Équation différentielle stochastique, équation aux dérivées partielles.\\
+CRR, CN, PSOR & Cox--Ross--Rubinstein, Crank--Nicolson, relaxation successive projetée.\\
+LSM, LCP & Least-squares Monte-Carlo, problème de complémentarité linéaire.\\
+GBM, CIR, QE & Brownien géométrique, Cox--Ingersoll--Ross, quadratic exponential.\\
+FFT, DFT, COS & Transformée de Fourier rapide/discrète, expansion en cosinus.\\
+LU, QR, SVD, PCA & Factorisations triangulaire, orthogonale-triangulaire, valeurs singulières, composantes principales.\\
+IV, AAD, LRM, CRN & Vol implicite, différentiation adjointe, likelihood ratio, nombres aléatoires communs.\\
+CF, NAV, QIS & Cash flow (flux de trésorerie), valeur nette, stratégie systématique d’investissement.\\
+\bottomrule\end{tabularx}
+\phantomsection\pdfbookmark[2]{Références complémentaires et périmètre}{sec-3}\sub{Références complémentaires et périmètre}
+
+Pour approfondir : P. Glasserman, \emph{Monte Carlo Methods in Financial Engineering} (2004) ; F. Longstaff et E. Schwartz, \emph{Valuing American Options by Simulation: A Simple Least-Squares Approach} (2001) ; P. Carr et D. Madan, \emph{Option Valuation Using the Fast Fourier Transform} (1999) ; F. Fang et C. W. Oosterlee, \emph{A Novel Pricing Method for European Options Based on Fourier-Cosine Series Expansions} (2008/2009) ; M. Giles, \emph{Multilevel Monte Carlo Path Simulation} (2008) ; L. Andersen, \emph{Simple and Efficient Simulation of the Heston Stochastic Volatility Model} (2008). Les développements sont une synthèse pédagogique originale, dans la continuité des volumes 1 à 5. Les références sont des pistes de lecture ; les preuves générales de convergence de Milstein et d'EDS non Lipschitz, les théorèmes complets de QMC et les schémas ADI/Heston QE-martingale complets dépassent le périmètre de cette édition. Le pack inclut les sources LaTeX autonomes, un module de pricers hérité du volume 4, le nouveau script et les résultats JSON. Toutes les expériences utilisent des données synthétiques ; aucune validation réglementaire ou certification de production n'est revendiquée.
+
+\end{document}

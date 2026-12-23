@@ -1,0 +1,1253 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=18mm,top=20mm,bottom=19mm,headheight=15pt]{geometry}
+\usepackage[T1]{fontenc}\usepackage[utf8]{inputenc}
+\usepackage{lmodern,amsmath,amssymb,mathtools,booktabs,tabularx,array,xcolor,enumitem,fancyhdr,microtype,hyperref,pgfplots,needspace}
+\pgfplotsset{compat=1.18}
+\pgfplotsset{revision/.style={width=.92\linewidth,height=5.1cm,axis lines=left,grid=major,grid style={gray!15},tick label style={font=\scriptsize},label style={font=\small},title style={font=\small\bfseries\color{navy}},legend style={font=\scriptsize,draw=none,fill=white},legend cell align=left,no markers}}
+\newcommand{\sub}[1]{\par\Needspace{4\baselineskip}\vspace{4pt}{\bfseries\color{navy}#1}\par}\allowdisplaybreaks[1]
+\definecolor{navy}{HTML}{18334D}\definecolor{teal}{HTML}{087F82}\definecolor{muted}{HTML}{536579}\definecolor{pale}{HTML}{EDF5F5}\definecolor{gold}{HTML}{B66A25}\definecolor{purple}{HTML}{74569A}
+\hypersetup{colorlinks=true,linkcolor=teal,urlcolor=teal,pdfauthor={Jean Philippe N'DRI, QIS Quant},pdftitle={Volume 10 - Asset Allocation and Portfolio Construction}}
+\pagestyle{fancy}\fancyhf{}\fancyhead[L]{\small\bfseries\color{navy}QUANT FINANCE / VOLUME 10}\fancyhead[R]{\small\color{muted}REVISION NOTES}\fancyfoot[L]{\footnotesize\color{muted}English edition}\fancyfoot[R]{\small\bfseries\thepage}\renewcommand{\headrulewidth}{0.4pt}
+\setlength{\parindent}{0pt}\setlength{\parskip}{6pt}\setlength{\abovedisplayskip}{7pt}\setlength{\belowdisplayskip}{7pt}
+\setlist[itemize]{leftmargin=*,nosep,topsep=3pt}\renewcommand{\arraystretch}{1.2}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcommand{\E}{\mathbb E}\newcommand{\Var}{\operatorname{Var}}\newcommand{\Cov}{\operatorname{Cov}}\newcommand{\R}{\mathbb R}\newcommand{\Q}{\mathbb Q}\newcommand{\Pp}{\mathbb P}\newcommand{\F}{\mathcal F}\newcommand{\ind}{\mathbf 1}\newcommand{\dd}{\mathrm d}\newcommand{\VaR}{\operatorname{VaR}}\newcommand{\ES}{\operatorname{ES}}\newcommand{\argmin}{\operatorname*{arg\,min}}\newcommand{\argmax}{\operatorname*{arg\,max}}
+\newcommand{\key}[1]{\par\smallskip\noindent\colorbox{pale}{\parbox{\dimexpr\linewidth-2\fboxsep\relax}{\textbf{\color{teal}Key point.} #1}}\par\smallskip}
+\newcommand{\qa}[2]{\par\Needspace{4\baselineskip}\textbf{#1}\par #2\par\smallskip}
+\emergencystretch=2em
+\setcounter{tocdepth}{1}
+\makeatletter\renewcommand*\l@section{\@dottedtocline{1}{0em}{2.2em}}\makeatother
+\usepackage{titlesec}\titleformat{\section}{\Large\bfseries\color{navy}}{\color{teal}\thesection}{.8em}{}[\vspace{2pt}\titlerule]\titleformat{\subsection}{\large\bfseries\color{navy}}{\thesubsection}{.7em}{}
+\providecommand{\N}{\mathcal N}\providecommand{\G}{\mathcal G}\providecommand{\HH}{\mathcal H}\providecommand{\step}[1]{\par\smallskip\textbf{\color{teal}#1}\par}\providecommand{\refnote}[1]{\par\smallskip{\footnotesize\color{muted}#1.}\par}
+\begin{document}
+{\color{teal}\small\bfseries QUANTITATIVE FINANCE INTERVIEW HANDBOOK / 10}\par
+{\raggedright\Huge\bfseries\color{navy}Asset Allocation and Portfolio Construction\par}
+{\large\color{muted}Quant interview preparation / Front Office and QIS}\par\vspace{4pt}{\normalsize\color{navy}\textbf{Author:} Jean Philippe N'DRI, QIS Quant}\par\vspace{4pt}\hrule height .7pt\vspace{6pt}
+Definitions, derivations, numerical examples, worked interview questions. Data are synthetic unless stated otherwise. Model limitations and conventions are specified throughout. This educational material is neither production validation nor a regulatory manual.
+\begingroup\small\setlength{\parskip}{0pt}\renewcommand{\baselinestretch}{0.94}\selectfont\renewcommand{\contentsname}{Contents}\tableofcontents\endgroup\clearpage
+\Needspace{6\baselineskip}\section{Returns, risk and portfolio construction}
+A portfolio is a set of positions. Let $P_{i,t}$ be security $i$'s price at time $t$ and $D_{i,t}$ dividends received over the period ending at $t$. Its simple total return is $R_{i,t}=(P_{i,t}+D_{i,t})/P_{i,t-1}-1$ (without interim reinvestment). Log return is $\log(1+R_{i,t})$ when $1+R_{i,t}>0$. Weights $w_i$ are fractions of wealth invested at the beginning of the period. For a fully invested portfolio $\mathbf 1^\top w=1$, where $\mathbf 1$ is the ones vector. Negative weight represents a short. Include cash or financing when risky weights do not sum to 1.
+\[R_p=w^\top R,\quad \mu=\E[R],\quad \Sigma=\E[(R-\mu)(R-\mu)^\top].\]
+$\mu$ is the expected return vector, $\Sigma$ the covariance matrix, with variances on its diagonal. By linearity of expectation and expanding the square:
+\begin{align*}\E[R_p]&=w^\top\mu,\\
+\Var(R_p)&=\E[(w^\top(R-\mu))^2]\\
+&=w^\top\E[(R-\mu)(R-\mu)^\top]w=w^\top\Sigma w.\end{align*}
+For two assets, $\sigma_p^2=w_1^2\sigma_1^2+w_2^2\sigma_2^2+2w_1w_2\rho\sigma_1\sigma_2$. With two 20\% vols and 50/50 weights, volatility is 14.14\% if $\rho=0$, 20\% if $\rho=1$, zero if $\rho=-1$ (ideal case). For $n$ equal-weight assets with common volatility $\sigma$ and common correlation $\rho\ge0$, expand $n$ diagonal and $n(n-1)$ off-diagonal entries: $\sigma_p^2=\sigma^2[1/n+(1-1/n)\rho]$. As $n$ grows, specific risk diversifies but the common term persists. Diversification depends on factors, not merely number of names.
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=.82\linewidth,height=6.2cm,grid=major,grid style={gray!15},tick label style={font=\small},label style={font=\small},legend style={font=\scriptsize,draw=none,fill=white},legend pos=north east,xlabel={Number of assets},ylabel={Volatility (\%)},]
+\addplot[teal,thick,no marks] coordinates {(1,20) (2,14.142136) (3,11.547005) (4,10) (5,8.9442719) (6,8.1649658) (7,7.5592895) (8,7.0710678) (9,6.6666667) (10,6.3245553) (11,6.0302269) (12,5.7735027) (13,5.547002) (14,5.3452248) (15,5.1639778) (16,5) (17,4.8507125) (18,4.7140452) (19,4.5883147) (20,4.472136) (21,4.3643578) (22,4.2640143) (23,4.1702883) (24,4.0824829) (25,4) (26,3.9223227) (27,3.8490018) (28,3.7796447) (29,3.7139068) (30,3.6514837) (31,3.592106) (32,3.5355339) (33,3.4815531) (34,3.4299717) (35,3.380617) (36,3.3333333) (37,3.2879797) (38,3.2444284) (39,3.2025631) (40,3.1622777) (41,3.1234752) (42,3.086067) (43,3.0499714) (44,3.0151134) (45,2.981424) (46,2.9488391) (47,2.9172998) (48,2.8867513) (49,2.8571429) (50,2.8284271) (51,2.8005602) (52,2.773501) (53,2.7472113) (54,2.7216553) (55,2.6967994) (56,2.6726124) (57,2.6490647) (58,2.6261287) (59,2.6037782) (60,2.5819889) (61,2.5607376) (62,2.5400025) (63,2.5197632) (64,2.5) (65,2.4806947) (66,2.4618298) (67,2.4433889) (68,2.4253563) (69,2.4077171) (70,2.3904572) (71,2.3735633) (72,2.3570226) (73,2.3408229) (74,2.3249528) (75,2.3094011) (76,2.2941573) (77,2.2792115) (78,2.2645541) (79,2.2501758) (80,2.236068) (81,2.2222222) (82,2.2086305) (83,2.1952852) (84,2.1821789) (85,2.1693046) (86,2.1566555) (87,2.1442251) (88,2.1320072) (89,2.1199958) (90,2.1081851) (91,2.0965697) (92,2.0851441) (93,2.0739034) (94,2.0628425) (95,2.0519567) (96,2.0412415) (97,2.0306923) (98,2.0203051) (99,2.0100756) (100,2)};
+\addlegendentry{$\rho=0$}
+\addplot[gold,thick,no marks] coordinates {(1,20) (2,15.165751) (3,13.165612) (4,12.041595) (5,11.313708) (6,10.801234) (7,10.419761) (8,10.124228) (9,9.8882646) (10,9.6953597) (11,9.5346259) (12,9.3985815) (13,9.2819096) (14,9.1807252) (15,9.0921211) (16,9.0138782) (17,8.9442719) (18,8.8819417) (19,8.8257995) (20,8.7749644) (21,8.7287156) (22,8.6864576) (23,8.6476938) (24,8.6120071) (25,8.5790442) (26,8.5485041) (27,8.5201287) (28,8.4936951) (29,8.4690104) (30,8.4459063) (31,8.4242354) (32,8.4038682) (33,8.3846902) (34,8.3666003) (35,8.3495081) (36,8.3333333) (37,8.3180039) (38,8.3034552) (39,8.289629) (40,8.2764727) (41,8.2639387) (42,8.2519839) (43,8.240569) (44,8.2296581) (45,8.2192187) (46,8.2092207) (47,8.1996367) (48,8.1904416) (49,8.181612) (50,8.1731267) (51,8.1649658) (52,8.1571111) (53,8.1495457) (54,8.1422538) (55,8.1352208) (56,8.1284333) (57,8.1218786) (58,8.1155449) (59,8.1094212) (60,8.1034972) (61,8.0977633) (62,8.0922105) (63,8.0868304) (64,8.0816149) (65,8.0765568) (66,8.0716488) (67,8.0668846) (68,8.0622577) (69,8.0577625) (70,8.0533933) (71,8.0491448) (72,8.0450123) (73,8.0409909) (74,8.0370762) (75,8.0332642) (76,8.0295507) (77,8.025932) (78,8.0224045) (79,8.0189649) (80,8.0156098) (81,8.0123362) (82,8.0091411) (83,8.0060218) (84,8.0029756) (85,8) (86,7.9970925) (87,7.9942508) (88,7.9914727) (89,7.9887561) (90,7.986099) (91,7.9834995) (92,7.9809556) (93,7.9784656) (94,7.9760279) (95,7.9736408) (96,7.9713027) (97,7.9690121) (98,7.9667677) (99,7.964568) (100,7.9624117)};
+\addlegendentry{$\rho=0.15$}
+\addplot[purple,thick,no marks] coordinates {(1,20) (2,17.320508) (3,16.329932) (4,15.811388) (5,15.491933) (6,15.275252) (7,15.118579) (8,15) (9,14.90712) (10,14.832397) (11,14.770979) (12,14.719601) (13,14.675988) (14,14.638501) (15,14.605935) (16,14.57738) (17,14.552138) (18,14.529663) (19,14.509525) (20,14.491377) (21,14.474937) (22,14.459976) (23,14.446302) (24,14.433757) (25,14.422205) (26,14.411534) (27,14.401646) (28,14.392458) (29,14.383899) (30,14.375906) (31,14.368424) (32,14.361407) (33,14.354811) (34,14.348601) (35,14.342743) (36,14.337209) (37,14.331971) (38,14.327008) (39,14.322297) (40,14.317821) (41,14.313562) (42,14.309504) (43,14.305634) (44,14.301939) (45,14.298407) (46,14.295028) (47,14.291792) (48,14.28869) (49,14.285714) (50,14.282857) (51,14.280111) (52,14.27747) (53,14.274929) (54,14.272481) (55,14.270121) (56,14.267846) (57,14.26565) (58,14.26353) (59,14.261481) (60,14.2595) (61,14.257584) (62,14.255729) (63,14.253933) (64,14.252193) (65,14.250506) (66,14.24887) (67,14.247283) (68,14.245742) (69,14.244246) (70,14.242793) (71,14.24138) (72,14.240006) (73,14.23867) (74,14.23737) (75,14.236104) (76,14.234872) (77,14.233671) (78,14.232502) (79,14.231361) (80,14.230249) (81,14.229165) (82,14.228107) (83,14.227074) (84,14.226066) (85,14.225081) (86,14.22412) (87,14.22318) (88,14.222262) (89,14.221364) (90,14.220486) (91,14.219627) (92,14.218787) (93,14.217965) (94,14.217161) (95,14.216373) (96,14.215602) (97,14.214846) (98,14.214106) (99,14.213381) (100,14.21267)};
+\addlegendentry{$\rho=0.5$}
+\addplot[navy,thick,no marks] coordinates {(1,20) (2,20) (3,20) (4,20) (5,20) (6,20) (7,20) (8,20) (9,20) (10,20) (11,20) (12,20) (13,20) (14,20) (15,20) (16,20) (17,20) (18,20) (19,20) (20,20) (21,20) (22,20) (23,20) (24,20) (25,20) (26,20) (27,20) (28,20) (29,20) (30,20) (31,20) (32,20) (33,20) (34,20) (35,20) (36,20) (37,20) (38,20) (39,20) (40,20) (41,20) (42,20) (43,20) (44,20) (45,20) (46,20) (47,20) (48,20) (49,20) (50,20) (51,20) (52,20) (53,20) (54,20) (55,20) (56,20) (57,20) (58,20) (59,20) (60,20) (61,20) (62,20) (63,20) (64,20) (65,20) (66,20) (67,20) (68,20) (69,20) (70,20) (71,20) (72,20) (73,20) (74,20) (75,20) (76,20) (77,20) (78,20) (79,20) (80,20) (81,20) (82,20) (83,20) (84,20) (85,20) (86,20) (87,20) (88,20) (89,20) (90,20) (91,20) (92,20) (93,20) (94,20) (95,20) (96,20) (97,20) (98,20) (99,20) (100,20)};
+\addlegendentry{$\rho=1$}
+\end{axis}
+\end{tikzpicture}
+\par\small Individual volatility 20\%, equal weights.
+\end{center}
+
+\subsection{From portfolio weights to wealth: calculation timeline}
+Allocation turns an investment universe into a portfolio satisfying a mandate (return, risk and liquidity). Weights do not remain constant between trades. Let $w_{i,t}$ be the target weight executed at time $t$, $R_{i,t+1}$ the next period's simple total return and $V_t$ wealth after trading. With no external flows or fees during the period, position value becomes $V_tw_{i,t}(1+R_{i,t+1})$. Summing and dividing by the new wealth gives the drifted pre-trade weights:
+\begin{align*}
+V_{t+1}^-&=V_t\left(1+\sum_i w_{i,t}R_{i,t+1}\right),\\
+w_{i,t+1}^-&=\frac{w_{i,t}(1+R_{i,t+1})}{1+w_t^\top R_{t+1}}.
+\end{align*}
+Example: two positions initially 50/50 return +10\% and 0\%. Wealth rises from 100 to 105 and weights become $55/105=52.38\%$ and $50/105=47.62\%$. Restoring 50/50 requires selling 2.5 euros of the first and buying 2.5 euros of the second, before costs. This explains why an equal-weight index requires rebalancing even though its weighting rule never changes.
+\Needspace{6\baselineskip}\section{Performance and relative risk}
+For simple returns $r_t$ without external flows, wealth $V_t=V_{t-1}(1+r_t)$. Cumulative return is $\prod_t(1+r_t)-1$. Over $T$ years, CAGR (compound annual growth rate) $=(V_T/V_0)^{1/T}-1$. It differs from annualized arithmetic return $A\bar r$ for $A$ annual observations. Annualized vol $\sqrt A s_r$ assumes uncorrelated increments; with dependence use long-run variance. Historical Sharpe is mean excess return divided by its standard deviation, annualized under the same convention. Sortino uses quadratic deviations below a target $m$ (include all days in the average). Drawdown is relative decline from the previous peak. Calmar compares CAGR to absolute maximum drawdown.
+\begin{align*}SR&=\sqrt A\frac{\overline{r-r_f}}{s_{r-r_f}},\quad DD_t=\frac{V_t}{\max_{u\le t} V_u}-1,\\
+MDD&=-\min_t DD_t,\quad \mathrm{Calmar}=\mathrm{CAGR}/MDD,\\
+\mathrm{Sortino}&=\sqrt A\frac{\bar r-m}{\sqrt{n^{-1}\sum_t\min(r_t-m,0)^2}}.\end{align*}
+$r_f$ is period risk-free return and $n$ is observation count. For benchmark $b_t$, active return $a_t=r_t-b_t$, tracking error $TE=\sqrt A s_a$, information ratio $IR=A\bar a/TE$. Asset beta to market $M$ is $\Cov(R_i,R_M)/\Var(R_M)$: minimizing $\E[(R_i-a-\beta R_M)^2]$ imposes $a=\mu_i-\beta\mu_M$ then $\E[(R_i-a-\beta R_M)(R_M-\mu_M)]=0$, giving the formula. Example: covariance .024 and market variance .04 gives beta .6. Zero beta does not imply zero idiosyncratic risk. Sharpe can mislead for short-vol strategies and smoothed marks; check skew, ES, liquidity and stress P\&L.
+
+\subsection{Compounded performance, benchmark and Brinson attribution}
+The simple return for one period is $r_t=V_t/V_{t-1}-1$ absent external flows. Return across $n$ periods is not their sum but the product of growth factors. Two days of +10 and -10 percent sum to zero but wealth falls from 100 to 99. With $A$ periods per year and $n$ observations, compound annual growth rate (CAGR) is:
+
+\[
+R_{1:n}=\prod_{t=1}^n(1+r_t)-1,\qquad CAGR=(1+R_{1:n})^{A/n}-1.
+\]
+To attribute one-period active return, let $w^p_i,w^b_i$ be portfolio and benchmark sector weights and $r^p_i,r^b_i$ their returns. Benchmark return is $R_b=\sum_iw^b_ir^b_i$. Add and subtract $w^p_i r^b_i$ and $w^b_i r^p_i$. Brinson-Fachler attribution gives:
+
+\[
+\begin{aligned}A_i&=(w_i^p-w_i^b)(r_i^b-R_b),\\S_i&=w_i^b(r_i^p-r_i^b),\\I_i&=(w_i^p-w_i^b)(r_i^p-r_i^b),\\R_p-R_b&=\sum_i(A_i+S_i+I_i).\end{aligned}
+\]
+The final equality uses $\sum_i(w_i^p-w_i^b)=0$. Example: technology 60 percent portfolio versus 50 percent benchmark, sector benchmark return 10 percent, portfolio 12 percent; other sector 40 versus 50 percent, return zero for both. Benchmark 5 percent, portfolio 7.2 percent. Total allocation 1 percent, selection 1 percent, interaction 0.2 percent. They sum to 2.2 percent. Multiple periods require an explicit linking method.
+
+
+\subsection{Choosing a performance criterion: purpose, calculation and pitfalls}
+Sharpe measures excess return per unit of total risk; IR measures active return per unit of relative risk; Sortino penalizes only adverse deviations below a threshold. None captures the entire loss profile. CAGR answers a different question: what constant annual growth rate would reproduce the final wealth?
+\[
+V_0=100,\quad V_1=120,\quad V_2=90,\quad V_3=108.
+\]
+The peak after the first period is 120; drawdown at the second date is $90/120-1=-25\%$ and at the third $108/120-1=-10\%$. MDD is 25\% despite a positive cumulative return of 8\%. A profitable backtest can therefore experience a material drawdown. For tracking error, expand the variance of active return:
+\[\mathrm{TE}^2=\sigma_p^2+\sigma_b^2-2\rho_{pb}\sigma_p\sigma_b.\]
+Here $\rho_{pb}$ is portfolio-benchmark correlation. With two annual volatilities of 15\% and correlation 0.9, TE is 6.71\%, not zero. With annualized active return 2\%, IR is about 0.298. All measures must use consistent frequency, currency and cost conventions. An annualized arithmetic mean is not CAGR.
+\Needspace{6\baselineskip}\section{Markowitz: minimum variance and efficient frontier}
+\step{What does Markowitz optimize?}
+Choose weights $w$, not realized returns. GMV minimizes total variance under the capital budget and requires no return forecast. The efficient frontier minimizes the same variance for each target expected return $m$. The constraint $\mu^\top w=m$ prevents the optimizer from always selecting the least-risky portfolio when it fails the return target. Unrestricted weights may be negative; the long-only version adds $w_i\ge0$. Both are convex quadratic programs when $\Sigma$ is PSD. Targets outside the range of expected returns are infeasible under long-only investment. The trade-off concerns ex ante risk, not guaranteed realized performance.
+
+Mean-variance analysis trades expected return against variance. Assume symmetric positive-definite $\Sigma$ (every nonzero combination has strictly positive variance), short sales allowed and known estimates. For the global minimum variance portfolio (GMV), minimize $\frac12w^\top\Sigma w$ subject to $\mathbf1^\top w=1$. Factor $1/2$ simplifies the derivative without changing the optimum. Introduce Lagrange multiplier $\lambda$ for the constraint.
+\begin{align*}\mathcal L(w,\lambda)&=\tfrac12w^\top\Sigma w-\lambda(\mathbf1^\top w-1),\\
+\nabla_w\mathcal L&=\Sigma w-\lambda\mathbf1=0,\\
+w&=\lambda\Sigma^{-1}\mathbf1,\\
+1&=\lambda\mathbf1^\top\Sigma^{-1}\mathbf1,\\
+\boxed{w_{GMV}}&\boxed{=\frac{\Sigma^{-1}\mathbf1}{\mathbf1^\top\Sigma^{-1}\mathbf1}}.
+\end{align*}
+Hessian $\Sigma$ is positive definite: the objective is strictly convex, so the feasible stationary point is the unique minimum. Define $A=\mathbf1^\top\Sigma^{-1}\mathbf1$, $B=\mathbf1^\top\Sigma^{-1}\mu$, $C=\mu^\top\Sigma^{-1}\mu$. GMV variance is $1/A$, mean $B/A$. For target return $m$, add constraint $\mu^\top w=m$. Stationarity becomes $\Sigma w=\lambda\mathbf1+\eta\mu$. Apply both constraints:
+\begin{align*}\begin{pmatrix}A&B\\B&C\end{pmatrix}\begin{pmatrix}\lambda\\\eta\end{pmatrix}&=\begin{pmatrix}1\\m\end{pmatrix},\\
+D&=AC-B^2,\\
+\lambda&=(C-Bm)/D,\qquad\eta=(Am-B)/D,\\
+w(m)&=\Sigma^{-1}(\lambda\mathbf1+\eta\mu),\\
+w^\top\Sigma w&=\lambda\mathbf1^\top w+\eta\mu^\top w=\lambda+\eta m,\\
+\boxed{\sigma_p^2(m)}&\boxed{=\frac{Am^2-2Bm+C}{D}}.
+\end{align*}
+$D>0$ when $\mu$ is not proportional to $\mathbf1$ (Cauchy--Schwarz in the $\Sigma^{-1}$ inner product). The efficient branch lies above the GMV in return. With long-only constraints the frontier is computed numerically and active assets change with the target. Two-asset example: vols 20\%, 10\%, correlation .25, covariance .005. For weight $w$ on the first, variance $.04w^2+.01(1-w)^2+.01w(1-w)$. Differentiate: $2(.04+.01-2\times.005)w-2(.01-.005)=0$, so $w=.125$, second weight .875. Inverse vol gives 1/3 and 2/3, different.
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=.82\linewidth,height=6.2cm,grid=major,grid style={gray!15},tick label style={font=\small},label style={font=\small},legend style={font=\scriptsize,draw=none,fill=white},legend pos=north east,xlabel={Volatility (\%)},ylabel={Expected return (\%)},]
+\addplot[teal,thick,no marks] coordinates {
+(11.624761,2.5) 
+(11.45975,2.5714286) 
+(11.298236,2.6428571) 
+(11.140372,2.7142857) 
+(10.986316,2.7857143) 
+(10.836228,2.8571429) 
+(10.690278,2.9285714) 
+(10.548636,3) 
+(10.411478,3.0714286) 
+(10.278984,3.1428571) 
+(10.151336,3.2142857) 
+(10.028719,3.2857143) 
+(9.9113211,3.3571429) 
+(9.7993286,3.4285714) 
+(9.6929291,3.5) 
+(9.5923088,3.5714286) 
+(9.4976513,3.6428571) 
+(9.4091367,3.7142857) 
+(9.3269399,3.7857143) 
+(9.2512291,3.8571429) 
+(9.182165,3.9285714) 
+(9.1198984,4) 
+(9.0645694,4.0714286) 
+(9.0163058,4.1428571) 
+(8.9752216,4.2142857) 
+(8.9414158,4.2857143) 
+(8.914971,4.3571429) 
+(8.895953,4.4285714) 
+(8.8844095,4.5) 
+(8.8803695,4.5714286) 
+(8.8838435,4.6428571) 
+(8.8948224,4.7142857) 
+(8.9132787,4.7857143) 
+(8.939166,4.8571429) 
+(8.9724199,4.9285714) 
+(9.012959,5) 
+(9.0606855,5.0714286) 
+(9.1154864,5.1428571) 
+(9.177235,5.2142857) 
+(9.2457922,5.2857143) 
+(9.3210076,5.3571429) 
+(9.4027216,5.4285714) 
+(9.4907662,5.5) 
+(9.584967,5.5714286) 
+(9.6851444,5.6428571) 
+(9.791115,5.7142857) 
+(9.9026926,5.7857143) 
+(10.01969,5.8571429) 
+(10.14192,5.9285714) 
+(10.269195,6) 
+(10.401331,6.0714286) 
+(10.538143,6.1428571) 
+(10.679454,6.2142857) 
+(10.825086,6.2857143) 
+(10.974867,6.3571429) 
+(11.128631,6.4285714) 
+(11.286213,6.5) 
+(11.447457,6.5714286) 
+(11.61221,6.6428571) 
+(11.780325,6.7142857) 
+(11.951659,6.7857143) 
+(12.126077,6.8571429) 
+(12.303447,6.9285714) 
+(12.483644,7) 
+(12.666546,7.0714286) 
+(12.852039,7.1428571) 
+(13.040011,7.2142857) 
+(13.230357,7.2857143) 
+(13.422976,7.3571429) 
+(13.617772,7.4285714) 
+(13.814653,7.5) 
+(14.01353,7.5714286) 
+(14.21432,7.6428571) 
+(14.416942,7.7142857) 
+(14.621322,7.7857143) 
+(14.827385,7.8571429) 
+(15.035064,7.9285714) 
+(15.244291,8) 
+(15.455004,8.0714286) 
+(15.667143,8.1428571) 
+(15.880651,8.2142857) 
+(16.095474,8.2857143) 
+(16.311558,8.3571429) 
+(16.528856,8.4285714) 
+(16.747319,8.5) 
+(16.966903,8.5714286) 
+(17.187565,8.6428571) 
+(17.409263,8.7142857) 
+(17.63196,8.7857143) 
+(17.855616,8.8571429) 
+(18.080197,8.9285714) 
+(18.305669,9) 
+(18.531999,9.0714286) 
+(18.759156,9.1428571) 
+(18.98711,9.2142857) 
+(19.215833,9.2857143) 
+(19.445298,9.3571429) 
+(19.675479,9.4285714) 
+(19.906351,9.5) 
+(20.137891,9.5714286) 
+(20.370075,9.6428571) 
+(20.602882,9.7142857) 
+(20.83629,9.7857143) 
+(21.070281,9.8571429) 
+(21.304834,9.9285714) 
+(21.539932,10) 
+(21.775556,10.071429) 
+(22.01169,10.142857) 
+(22.248318,10.214286) 
+(22.485423,10.285714) 
+(22.722992,10.357143) 
+(22.961009,10.428571) 
+(23.199461,10.5) 
+(23.438335,10.571429) 
+(23.677618,10.642857) 
+(23.917297,10.714286) 
+(24.15736,10.785714) 
+(24.397797,10.857143) 
+(24.638597,10.928571) 
+(24.879748,11)
+};
+\addlegendentry{Frontier}
+\end{axis}
+\end{tikzpicture}
+\par\small Unconstrained frontier for the lab synthetic covariance.
+\end{center}
+
+\subsection{Efficient frontier: solve the two-constraint system}
+Consider $n$ assets, positive definite invertible covariance $\Sigma$, means $\mu$, full investment and target return $m$. Short sales are allowed. Minimise $\tfrac12w^\top\Sigma w$ subject to $\mathbf1^\top w=1$ and $\mu^\top w=m$. The Lagrangian is $\tfrac12w^\top\Sigma w-\lambda(\mathbf1^\top w-1)-\gamma(\mu^\top w-m)$. Setting its gradient to zero gives:
+
+\[
+\Sigma w=\lambda\mathbf1+\gamma\mu,\qquad w=\Sigma^{-1}(\lambda\mathbf1+\gamma\mu).
+\]
+Define $A=\mathbf1^\top\Sigma^{-1}\mathbf1$, $B=\mathbf1^\top\Sigma^{-1}\mu$, $C=\mu^\top\Sigma^{-1}\mu$ and $D=AC-B^2$. If $\mu$ is not collinear with $\mathbf1$, Cauchy-Schwarz in the $\Sigma^{-1}$ metric gives $D>0$. Substitute into both constraints:
+
+\[
+\begin{pmatrix}A&B\\B&C\end{pmatrix}\begin{pmatrix}\lambda\\\gamma\end{pmatrix}=\begin{pmatrix}1\\m\end{pmatrix},\qquad \lambda=\frac{C-Bm}{D},\quad\gamma=\frac{Am-B}{D}.
+\]
+To compute minimum variance, multiply $\Sigma w=\lambda\mathbf1+\gamma\mu$ by $w^\top$. Variance equals $\lambda+\gamma m$. The global minimum is attained at $m=B/A$, and the efficient branch without a risk-free asset has return at least that minimum.
+
+\[
+\boxed{\sigma^2(m)=\frac{Am^2-2Bm+C}{D}},\qquad w_{\rm GMV}=\frac{\Sigma^{-1}\mathbf1}{A}.
+\]
+Example: two uncorrelated assets with volatilities 10 and 20 percent and means 5 and 10 percent. GMV weights are 80/20, return 6 percent, variance 0.008, volatility 8.94 percent. For target 8 percent solve $0.05w+0.10(1-w)=0.08$: weights 40/60, variance $0.4^2(0.01)+0.6^2(0.04)=0.016$. Long-only constraints change the problem if target return is outside the range of means.
+
+
+\subsection{Markowitz: geometry, objective functions and computation without explicit inversion}
+Three related problems must not be confused: GMV ignores expected returns; the efficient frontier minimizes variance for each target return; mean-variance utility fixes risk aversion. In each case $\Sigma$ is covariance at the chosen horizon, $\mu$ expected returns and $w$ weights. Their objectives are:
+\begin{align*}
+\mathrm{GMV}:&\quad \min_{\mathbf1^\top w=1}\tfrac12w^\top\Sigma w,\\
+\mathrm{Target}:&\quad \min_{\mathbf1^\top w=1,\ \mu^\top w=m}\tfrac12w^\top\Sigma w,\\
+\mathrm{Utility}:&\quad \max_{\mathbf1^\top w=1}\left(\mu^\top w-\tfrac\gamma2w^\top\Sigma w\right).
+\end{align*}
+To show that GMV is a global minimum rather than merely a stationary point, let $w_*$ be the stationary solution and $h=w-w_*$ a feasible deviation. The budget gives $\mathbf1^\top h=0$, and stationarity gives $\Sigma w_*=\lambda\mathbf1$. Expand the objective:
+\begin{align*}
+\tfrac12(w_*+h)^\top\Sigma(w_*+h)-\tfrac12 w_*^\top\Sigma w_*
+&=h^\top\Sigma w_*+\tfrac12h^\top\Sigma h\\
+&=\tfrac12h^\top\Sigma h\ge0.
+\end{align*}
+If $\Sigma$ is positive definite, equality requires $h=0$. Compute weights by solving $\Sigma u=\mathbf1$ using Cholesky and normalizing $u$; for the frontier also solve $\Sigma v=\mu$. Then $A=\mathbf1^\top u$, $B=\mu^\top u$ and $C=\mu^\top v$. One factorization serves both systems. Completing the square in the frontier formula identifies GMV immediately:
+\[\boxed{\sigma^2(m)=\frac1A+\frac{A}{D}\left(m-\frac BA\right)^2},\qquad D=AC-B^2.\]
+The lower branch is dominated: at equal variance, the upper branch offers higher return. If all expected returns coincide, $D=0$ and only that common target is feasible. Markowitz accounts for all covariances and has an explicit objective. Its weaknesses include noisy means and covariances, leverage, concentration and turnover. The theory does not guarantee out-of-sample performance.
+\Needspace{6\baselineskip}\section{Utility, KKT constraints and tangency portfolio}
+\step{Three distinct problems: utility, target return and Sharpe}
+Mean-variance utility seeks to maximize expected return net of a risk penalty: $w^\top\mu-\gamma w^\top\Sigma w/2$. The coefficient $\gamma>0$ represents risk aversion: higher values make extra variance more costly. Impose $\mathbf1^\top w=1$ when all capital must be invested; add bounds if shorting or leverage is limited. With unrestricted cash, use excess returns and account for $1-\mathbf1^\top w$ in cash. The tangency portfolio instead maximizes excess return per unit of volatility. It selects a risky direction; the cash allocation then determines the risk scale. KKT is not a strategy: it is a set of conditions for solving and verifying constrained problems.
+
+Risk aversion $\gamma>0$ leads to maximizing $w^\top\mu-\frac\gamma2w^\top\Sigma w$. Without budget constraint (cash at $r_f$ available), replace $\mu$ by excess return $a=\mu-r_f\mathbf1$. Stationarity gives $w^*=\Sigma^{-1}a/\gamma$. With budget and long-only, solve a convex quadratic program: minimize $\frac\gamma2w^\top\Sigma w-\mu^\top w$ subject to $w_i\ge0$ and $\sum w_i=1$. Karush--Kuhn--Tucker (KKT) conditions are stationarity, primal feasibility, nonnegative inequality multipliers and complementarity.
+\begin{align*}\gamma\Sigma w-\mu+\lambda\mathbf1-\nu&=0,\\
+\mathbf1^\top w=1,\quad w\ge0,\quad\nu&\ge0,\quad \nu_iw_i=0.\end{align*}
+If $w_i>0$, $\nu_i=0$; if $w_i=0$, its multiplier may be positive, representing an active constraint. Sector, single-name and factor exposure constraints can be linear. Turnover $\sum_i|w_i-w_i^-|$ uses pre-trade weights $w^-$ (after drift). Penalty $\lambda_c\|w-w^-\|_1$ is convex; auxiliaries $u_i\ge\pm(w_i-w_i^-)$ linearize absolute values. Gross leverage $\|w\|_1\le L$ is treated similarly. Verify feasibility, optimum and stability of any solution.
+
+\textbf{Tangency.} The theoretical Sharpe $w^\top a/\sqrt{w^\top\Sigma w}$ is invariant to positive scaling. Cauchy--Schwarz between $\Sigma^{1/2}w$ and $\Sigma^{-1/2}a$ gives $(w^\top a)^2\le(w^\top\Sigma w)(a^\top\Sigma^{-1}a)$. Equality holds for $w$ proportional to $\Sigma^{-1}a$. If its component sum is positive, normalize to budget 1 for the tangency portfolio. With constraints there is generally no analytic solution.
+\[w_T=\frac{\Sigma^{-1}(\mu-r_f\mathbf1)}{\mathbf1^\top\Sigma^{-1}(\mu-r_f\mathbf1)},\quad SR_{\max}=\sqrt{a^\top\Sigma^{-1}a}.\]
+
+\subsection{Long-only constraints: KKT example and tangency portfolio}
+For two assets, variance as a function of first-asset weight $w$ is $f(w)=w^2a+(1-w)^2b+2w(1-w)c$, with variances $a,b$ and covariance $c$. Differentiate and set to zero: $w^*=(b-c)/(a+b-2c)$. If $a=0.01$, $b=0.04$, $c=0.018$, then $w^*=1.5714$, shorting the second asset. Under $0\le w\le1$, convexity places the minimum at $w=1$.
+
+For the general problem, Karush-Kuhn-Tucker (KKT) multipliers for $w_i\ge0$ are $\eta_i\ge0$. With only the budget constraint:
+
+\[
+\Sigma w-\lambda\mathbf1-\eta=0,\qquad w_i\eta_i=0,\quad\mathbf1^\top w=1.
+\]
+If an asset has positive weight, its marginal objective contribution equals $\lambda$. If weight is zero, a higher marginal contribution may justify excluding it. This explains why clipping negative unconstrained weights and renormalising is not a general KKT solution.
+
+With risk-free rate $r_f$, let $e=\mu-r_f\mathbf1$. Cauchy-Schwarz for $\Sigma^{1/2}w$ and $\Sigma^{-1/2}e$ gives $(w^\top e)^2\le(w^\top\Sigma w)(e^\top\Sigma^{-1}e)$. Equality requires $w$ proportional to $\Sigma^{-1}e$. When that vector has positive sum, unit-budget normalisation yields the maximum-Sharpe tangency portfolio. Cash then sets its risk scale.
+
+
+\subsection{Risk aversion, budgeted solution and active constraints}
+In the utility problem with unit budget and unrestricted shorts, stationarity gives $\gamma\Sigma w-\mu+\lambda\mathbf1=0$. For $A,B$ defined in the Markowitz chapter:
+\begin{align*}
+w&=\gamma^{-1}\Sigma^{-1}(\mu-\lambda\mathbf1),\\
+1&=\gamma^{-1}(B-\lambda A),\quad \lambda=(B-\gamma)/A,\\
+\boxed{w_\gamma=w_{GMV}+\gamma^{-1}\Sigma^{-1}(\mu-(B/A)\mathbf1)}.
+\end{align*}
+The second term has zero budget and adds an active direction. As $\gamma$ tends to infinity, the portfolio converges to GMV. When $\gamma$ decreases, leverage can explode. With limits, KKT conditions provide a precise test. For covariance $\left(\begin{smallmatrix}.01&.018\\.018&.04\end{smallmatrix}\right)$, unrestricted GMV weights are $(1.5714,-.5714)$. Under long-only, $w=(1,0)$; $\Sigma w=(.01,.018)$, the budget multiplier under the convention $\Sigma w-\lambda\mathbf1-\eta=0$ is $.01$, and $\eta=(0,.008)$. Multipliers are nonnegative and complementary: the solution is optimal. A multiplier describes the marginal cost of a constraint under the specified sign convention.
+\step{Tangency portfolio: why the direction is optimal}
+\[\frac{w^\top a}{\sqrt{w^\top\Sigma w}}\le\|\Sigma^{-1/2}a\|,\qquad a=\mu-r_f\mathbf1.\]
+Equality requires a positive scaling $w=c\Sigma^{-1}a$, $c>0$. If $\mathbf1^\top\Sigma^{-1}a\le0$, the usual normalization does not give a positive-budget tangency portfolio. The problem with cash remains well-defined for nonzero $a$. For volatility target $s$, set $c=s/\sqrt{a^\top\Sigma^{-1}a}$. This assumes financing at the risk-free rate and no limits. In practice leverage constraints and stability of return estimates are critical.
+\Needspace{6\baselineskip}\section{CAPM and factor models}
+The Capital Asset Pricing Model (CAPM) assumes, among other things, mean-variance investors with common beliefs, frictionless markets, risk-free asset and efficient market portfolio. Tangency implies $\mu-r_f\mathbf1=c\Sigma w_M$. For asset $i$, $(\Sigma w_M)_i=\Cov(R_i,R_M)$. Multiply by $w_M^\top$: $\mu_M-r_f=c\Var(R_M)$; substitute $c$ to obtain the systematic risk pricing relation.
+\[\boxed{\E R_i-r_f=\beta_i(\E R_M-r_f)},\qquad \beta_i=\frac{\Cov(R_i,R_M)}{\Var(R_M)}.\]
+Security Market Line (SML) relates expected return to beta; Capital Market Line (CML) relates return to volatility for efficient cash-market mixtures. Jensen alpha is excess return beyond CAPM, estimated with noise, not proof of inefficiency. In factor model $R=a+Bf+\epsilon$, $B$ is exposure matrix, $f$ factor vector and $\epsilon$ residuals uncorrelated with factors. Expanding covariance gives $\Sigma=B\Sigma_f B^\top+\Sigma_\epsilon$. Diagonal residual covariance reduces parameter count but may miss sector risk. Fama-French factors (market, size, value, profitability, investment) are empirical research portfolios. APT links no-arbitrage and factor premiums under diversification assumptions; it does not guarantee future returns.
+
+\subsection{CAPM: portfolio-equilibrium derivation}
+CAPM (Capital Asset Pricing Model) assumes mean-variance investors, homogeneous expectations, frictionless market, common risk-free borrowing and lending rate $r_f$, and tradable risky assets. All hold combinations of the same tangency portfolio and cash. In equilibrium tangency portfolio is market portfolio $w_M$, since aggregate holdings equal asset supplies.
+
+Tangency condition is $\mu-r_f\mathbf1=c\Sigma w_M$ for positive scalar $c$. Multiply by $w_M^\top$ to get $\mu_M-r_f=c\sigma_M^2$, where $\mu_M=w_M^\top\mu$, $\sigma_M^2=w_M^\top\Sigma w_M$. For asset $i$, $(\Sigma w_M)_i=\Cov(R_i,R_M)$. Isolate $c$:
+
+\[
+\boxed{\mu_i-r_f=\beta_i(\mu_M-r_f)},\qquad \beta_i=\frac{\Cov(R_i,R_M)}{\Var(R_M)}.
+\]
+Risk premium compensates systematic exposure, not diversifiable idiosyncratic risk. Example risk-free rate 2 percent, market premium 6 percent, beta 1.3: equilibrium return 9.8 percent. Not a certain forecast. Empirical alpha is mean-return residual relative to model; misspecified CAPM may create spurious alphas. Multifactor models extend decomposition to several risk sources.
+
+\subsection{Factor model: covariance, exposures and specific risk}
+A return model $R=\alpha+Bf+\epsilon$ separates $k$ factors $f$ and specific risk $\epsilon$. The $n\times k$ matrix $B$ contains exposures, $\Omega=\Cov(f)$ factor covariance, $D=\Cov(\epsilon)$ specific covariance. If $\Cov(f,\epsilon)=0$, expand covariance:
+
+\[
+\Sigma=B\Omega B^\top+D,\quad \sigma_p^2=(B^\top w)^\top\Omega(B^\top w)+w^\top Dw.
+\]
+Example: two assets, market betas 1.2 and 0.6, market vol 15 percent, specific vols 10 and 12 percent, independent residuals. Asset covariance $1.2\times0.6\times0.15^2=0.0162$. Variances $0.0424$ and $0.0225$. At 50/50, portfolio beta 0.9, factor variance $0.9^2\times0.0225=0.018225$, specific variance $0.25(0.01+0.0144)=0.0061$. Total vol $\sqrt{0.024325}=15.60\%$. The method identifies risk sources, not just amount.
+
+Factors can be macroeconomic, fundamental, statistical (PCA) or style portfolios. Choice depends on mandate. Neutralising exposure via $B^\top w=0$ requires compatible constraints; beta neutrality does not remove sector or liquidity factors. With positive diagonal $D$, model remains invertible even with few factors, assisting high-dimensional optimisation.
+
+
+\subsection{The three families of factor models: what is known and what is estimated}
+A factor risk model seeks to explain asset co-movements using a small number of common sources. Its purpose is to build a usable covariance matrix, attribute risk and, when required by the mandate, control exposures. This is distinct from searching for factors that predict future returns.
+
+Let $n$ be the number of assets, $k$ the number of factors and $T$ the number of dates. The vector $r_t\in\R^n$ contains returns (excess returns when using a risk-free rate), $f_t\in\R^k$ contains factor returns or innovations, and $B_{t-1}\in\R^{n\times k}$ contains exposures known or estimated before period $t$. The general model is
+\[r_t=a+B_{t-1}f_t+\epsilon_t.\]
+The vector $a$ is an optional intercept and $\epsilon_t$ is specific risk. The distinction between the three families is how $B$ and $f$ are determined.
+\begin{center}\small\begin{tabularx}{\linewidth}{@{}p{3.1cm}YYY@{}}\toprule
+Family & Given data & Estimated quantities & Regression axis \\\midrule
+Time-series & Observed factor series & Asset betas & Dates, one asset at a time\\
+Cross-sectional & Asset exposures or characteristics & Factor returns & Assets, one date at a time\\
+Statistical & Asset return matrix & Latent factors and exposures & Entire matrix\\\bottomrule
+\end{tabularx}\end{center}
+These families are a practical classification of risk models; they can be combined. Macroeconomic factors and Fama--French portfolios are often inputs to time-series models. A Barra-style fundamental model uses style and industry exposures. PCA is one example of a statistical model, not the only possible method.
+
+\subsection{Time-series factor model: estimate exposures from observed factors}
+\step{Financial purpose and data}
+Historical factor series are already available, such as market excess return, SMB (small minus big), HML (high minus low), or interest-rate changes. We seek each asset's sensitivity to those factors. Assume exposures are constant within a given window:
+\[r_{i,t}=a_i+\beta_i^\top f_t+\epsilon_{i,t},\qquad t=1,\ldots,T.\]
+$\beta_i\in\R^k$ contains the betas of asset $i$. If the factor is a decimal return, a beta of 1.2 means that a one-percentage-point factor move is associated with a 1.2-percentage-point asset return, all else equal. This does not establish causality.
+\step{Objective function: minimize historical replication errors}
+We want the intercept and betas that make modelled returns as close as possible to observed returns. Ordinary least squares (OLS) minimizes the sum of squared residuals, with no sign constraint on the betas:
+\[\boxed{\min_{a_i,\beta_i}\frac12\sum_{t=1}^T(r_{i,t}-a_i-\beta_i^\top f_t)^2.}\]
+Squaring penalizes larger errors more heavily. Differentiate with respect to the intercept:
+\[\sum_t(r_{i,t}-a_i-\beta_i^\top f_t)=0\quad\Rightarrow\quad a_i=\bar r_i-\beta_i^\top\bar f.\]
+Substitute this result. Let $X$ be the $T\times k$ matrix of centered factors (row $t$: $(f_t-\bar f)^\top$), and $y$ the vector of centered asset returns. The remaining objective is $J(\beta)=\frac12\|y-X\beta\|_2^2$. Expanding gives
+\begin{align*}
+J(\beta)&=\tfrac12(y^\top y-2\beta^\top X^\top y+\beta^\top X^\top X\beta),\\
+\nabla J&=X^\top X\beta-X^\top y,\qquad \nabla^2J=X^\top X.
+\end{align*}
+If $X$ has full column rank, the Hessian is positive definite, so the unique minimum satisfies
+\[\boxed{\widehat\beta_i=(X^\top X)^{-1}X^\top y.}\]
+In production, use QR or SVD without forming the inverse. For one factor, the ratio of centered sums is exactly $\widehat\beta=\widehat{\Cov}(r_i,f)/\widehat{\Var}(f)$. With multiple factors, regression separates their conditional effects; individual betas are not simply covariance divided by variance when factors are correlated.
+\step{Worked example: one market factor}
+The following data are percentages, for four synthetic dates.
+\begin{center}\begin{tabular}{crrrr}\toprule
+Date & 1 & 2 & 3 & 4\\\midrule
+Market $f_t$ & -2 & -1 & 1 & 2\\
+Asset $r_t$ & -2.2 & -1.2 & 1.2 & 2.6\\\bottomrule\end{tabular}\end{center}
+The market mean is zero and the asset mean is $0.1\%$. The slope numerator, in squared percentage units, is $(-2)(-2.2)+(-1)(-1.2)+1(1.2)+2(2.6)=12$; the denominator is $10$. Thus $\widehat\beta=1.2$ and $\widehat a=0.1\%$. Fitted values are $(-2.3,-1.1,1.3,2.5)\%$ and residuals $(0.1,-0.1,-0.1,0.1)\%$. Their sum and inner product with the factor are zero, as required by OLS. A factor-return forecast is unnecessary to estimate betas, but would be needed to forecast expected returns.
+\step{Workflow and controls}
+Align calendars and units; construct factors without future information; estimate betas on a rolling window; retain residuals; estimate $\Omega=\Cov(f_t)$ and $D=\Cov(\epsilon_t)$; compute $\widehat\Sigma=\widehat B\widehat\Omega\widehat B^\top+\widehat D$. Monitor beta stability, $R^2=1-\mathrm{SSE}/\mathrm{SST}$ (one minus the ratio of residual to centered total sums of squares), residuals and out-of-sample quality.
+
+\textbf{Advantages:} economically interpretable factors, directly estimated exposures, practical for an existing index or portfolio. \textbf{Limitations:} need for sufficient history, time-varying betas, collinearity, omitted factors, sensitivity to proxies. Ridge regression adds $\lambda\|\beta\|_2^2/2$ to the objective (without penalizing the intercept): it stabilizes coefficients at the cost of bias.
+
+\subsection{Cross-sectional factor model: estimate factor returns from exposures}
+\step{Financial purpose and timing}
+At each date, security characteristics are known: size, value, momentum, quality, volatility and industry membership. Transform these into exposures $B_{t-1}$, for instance standardized scores calculated from data published before the period begins. Factor returns are not given: infer them from returns actually observed at the end of the period.
+\[r_t=B_{t-1}f_t+\epsilon_t.\]
+A column of ones can represent a common market factor (cross-sectional intercept). Other columns describe styles and industries. A standardized score is an exposure, not a factor return. At date $t$, regression uses $n$ assets simultaneously; repeat it each date to create a factor-return time series.
+\step{Objective function: best fit of the cross-section}
+Find the vector $f$ minimizing discrepancies between observed returns and $Bf$, conditional on exposures. For positive statistical weights $\omega_i$, let $W=\operatorname{diag}(\omega_i)$. Weighted least squares (WLS) solves
+\[\boxed{\min_{f\in\R^k}\frac12(r_t-B_{t-1}f)^\top W(r_t-B_{t-1}f).}\]
+Weights may be inverse forecast specific variances (GLS if specific covariance is diagonal), or reflect a capitalization convention. They are not final portfolio weights. Writing $B=B_{t-1}$, the derivative and Hessian are
+\[\nabla_f J=-B^\top W(r_t-Bf),\qquad \nabla_f^2J=B^\top WB.\]
+If $B$ has full column rank, $B^\top WB$ is positive definite. The unique minimum satisfies $B^\top W\widehat\epsilon=0$ and
+\[\boxed{\widehat f_t=(B^\top WB)^{-1}B^\top Wr_t.}\]
+An intercept and all industry dummies are collinear because each asset belongs to one industry. Remove a dummy or impose an identification constraint, for example $Af=0$ (weighted industry returns sum to zero). The KKT system then becomes
+\[\begin{pmatrix}B^\top WB&A^\top\\A&0\end{pmatrix}\begin{pmatrix}\widehat f\\\lambda\end{pmatrix}=\begin{pmatrix}B^\top Wr_t\\0\end{pmatrix}.\]
+\step{Worked example: isolate the value factor}
+Three assets A, B and C have value scores $(-1,0,1)$, fixed before the period. Their returns are $(1,2,6)\%$, respectively. With an intercept and equal statistical weights, $B=\begin{pmatrix}1&-1\\1&0\\1&1\end{pmatrix}$ and $r=(.01,.02,.06)^\top$. We obtain
+\[B^\top B=\begin{pmatrix}3&0\\0&2\end{pmatrix},\qquad B^\top r=\begin{pmatrix}.09\\.05\end{pmatrix}.\]
+The common factor return is $3\%$, and the value factor return is $2.5\%$ per unit of score. Explained returns are $(.5,3,5.5)\%$; residuals are $(.5,-1,.5)\%$. Residuals are orthogonal to both columns of $B$.
+
+\begin{center}\begin{tikzpicture}\begin{axis}[revision,width=.76\linewidth,height=5cm,xlabel={Value score},ylabel={Return (\%)},xmin=-1.2,xmax=1.2,ymin=0,ymax=7,legend pos=north west]
+\addplot[teal,thick,domain=-1:1]{3+2.5*x};\addlegendentry{Fitted return}
+\addplot[navy,only marks,mark=*] coordinates{(-1,1)(0,2)(1,6)};\addlegendentry{Observations}
+\addplot[muted,dashed,forget plot] coordinates{(-1,.5)(-1,1)};
+\addplot[muted,dashed,forget plot] coordinates{(0,2)(0,3)};
+\addplot[muted,dashed,forget plot] coordinates{(1,5.5)(1,6)};
+\end{axis}\end{tikzpicture}\end{center}
+\step{Connection to factor-mimicking portfolios}
+Let $M=(B^\top WB)^{-1}B^\top W$. Then $\widehat f_t=Mr_t$ and $MB=I_k$. Row $j$ of $M$ represents a theoretical portfolio with unit exposure to factor $j$ and zero exposure to other factors. In the example, the value row is $(-1/2,0,1/2)$: it earns $.5(6\%-1\%)=2.5\%$ with zero net capital exposure. This statistical portfolio is not necessarily investable (shorting, costs, liquidity).
+\step{Workflow, advantages and limitations}
+Build point-in-time characteristics, handle missing values and outliers, standardize/neutralize as specified, solve daily regressions, store $\widehat f_t$ and $\widehat\epsilon_t$, then forecast $\Omega$ and $D$ from their history. Use the latest available exposures for the future covariance. The model enables style and industry attribution, even for new assets with available characteristics. However, scores, regression weights, identification constraints, data biases and universe changes affect the results. A positive realized value factor return alone does not establish a predictable value premium.
+
+\sub{Do not confuse this with Fama--MacBeth}
+The two-pass procedure first estimates betas by time-series regressions, then uses a cross-sectional regression at each date to estimate prices of risk $\lambda_t$ from estimated betas. The average $T^{-1}\sum_t\lambda_t$ is used to test risk premia. This addresses an asset-pricing question distinct from the daily construction of a fundamental covariance model. First-pass beta errors and time dependence of the estimates must be accounted for in inference.
+
+\subsection{Statistical factor model: extract latent factors using PCA}
+\step{Purpose: explain covariance without imposing economic factors}
+Neither observed factors nor predetermined exposures are available a priori. Let $X\in\R^{T\times n}$ be the centered return matrix and $S=X^\top X/(T-1)$ the sample covariance. Principal component analysis (PCA) seeks orthogonal return combinations that explain maximum variance. It is not Sharpe-ratio optimization.
+\step{Objective function: maximize explained variance}
+For the first component, seek a unit-norm vector $u$. Without that constraint, multiplying $u$ by a scalar could make variance arbitrarily large:
+\[\boxed{\max_{u\in\R^n}u^\top Su\quad\text{s.t.}\quad u^\top u=1.}\]
+The Lagrangian $u^\top Su-\lambda(u^\top u-1)$ yields $2Su-2\lambda u=0$, so $Su=\lambda u$. Multiplication by $u^\top$ shows that the achieved variance is $\lambda$. Choose the largest eigenvalue. Subsequent components maximize remaining variance subject to orthogonality to earlier ones. For $k$ factors, $U_k$ contains the $k$ leading eigenvectors:
+\[\boxed{\max_{U^\top U=I_k}\operatorname{tr}(U^\top S U).}\]
+In the eigenbasis of $S$, the trace is a weighted sum of eigenvalues, with weights between zero and one summing to $k$; the maximum retains the $k$ largest values.
+\step{Equivalent objective: minimize reconstruction error}
+The projection $XUU^\top$ reconstructs returns from $k$ components. By orthogonality of the projection,
+\begin{align*}
+\|X-XUU^\top\|_F^2&=\|X\|_F^2-\|XU\|_F^2\\
+&=(T-1)[\operatorname{tr}(S)-\operatorname{tr}(U^\top SU)].
+\end{align*}
+Minimizing this error is therefore equivalent to maximizing explained variance. The factor $f_t=U_k^\top(r_t-\bar r)$ has diagonal covariance $\Lambda_k$; exposures are $B=U_k$. Alternatively, standardize factors to unit variance and use $B=U_k\Lambda_k^{1/2}$ for strictly positive eigenvalues.
+\step{Worked example: common factor and spread factor}
+Two assets have volatility $20\%$ and correlation $0.8$. Then
+\[S=.04\begin{pmatrix}1&.8\\.8&1\end{pmatrix}.\]
+The eigenvectors are $u_1=(1,1)^\top/\sqrt2$ and $u_2=(1,-1)^\top/\sqrt2$, with $\lambda_1=.072$, $\lambda_2=.008$. The first factor explains $.072/.08=90\%$ of total variance. The rank-one covariance is
+\[U_1\lambda_1U_1^\top=\begin{pmatrix}.036&.036\\.036&.036\end{pmatrix}.\]
+The exact residual is $\begin{pmatrix}.004&-.004\\-.004&.004\end{pmatrix}$. Replacing that residual by its diagonal $D=.004I$ restores individual variances but changes estimated correlation to $.036/.04=.9$ instead of $.8$. A covariance approximation must therefore be tested on spreads and hedged portfolios, not just overall explained variance.
+\begin{center}\begin{tikzpicture}\begin{axis}[revision,ybar,bar width=24pt,width=.68\linewidth,height=4.5cm,xtick={1,2},xticklabels={Common,Spread},ylabel={Explained variance (\%)},ymin=0,ymax=100]
+\addplot[fill=teal!65,draw=teal] coordinates{(1,90)(2,10)};
+\end{axis}\end{tikzpicture}\end{center}
+\step{Choosing the number of factors and limitations}
+Choose $k$ using the eigenvalue spectrum, an explained-variance threshold and, above all, out-of-sample quality. Correlation PCA requires standardizing returns and then mapping exposures back to original units. Component signs are arbitrary; close eigenvalues make individual directions unstable. An orthogonal rotation can change interpretation without changing the subspace. PCA maximizes explained variance, not return predictability or economic factor stability. Factor analysis (with explicit specific covariance) and dynamic latent-factor models are other choices. \textbf{Advantage:} dimensionality reduction and discovery of common structures. \textbf{Limitations:} interpretation and stability, risk of removing a low-variance factor important for hedging.
+
+\subsection{From regression to covariance and factor-based allocation}
+For all three families, conditional on current exposures $B$, assume $\Cov(f,\epsilon)=0$. Expanding the covariance of $Bf+\epsilon$ gives
+\[\Sigma=B\Omega B^\top+D,\qquad\Omega=\Cov(f),\quad D=\Cov(\epsilon).\]
+For weights $w$, factor exposure $b_p=B^\top w$ yields
+\[\sigma_p^2=b_p^\top\Omega b_p+w^\top Dw.\]
+Factor $j$ contributes $b_{p,j}(\Omega b_p)_j$ to variance; their sum gives common risk. Divide by $\sigma_p>0$ to obtain volatility contributions. Specific risk completes the decomposition. Contributions can be negative when a factor hedges others.
+
+\textbf{Example allocation objective.} We want to maximize the forecast alpha score $s^\top w$ while limiting volatility to $\sigma_*$ and neutralizing active exposures relative to benchmark $w_b$ for the selected columns of $B_0$:
+\[\begin{aligned}\max_w\quad&s^\top w\\\text{s.t.}\quad&\mathbf1^\top w=1,\quad w\ge0,\\&w^\top\Sigma w\le\sigma_*^2,\quad B_0^\top(w-w_b)=0.\end{aligned}\]
+Here $s$ is a signal or forecast return, not a realized factor return. Constraints enforce the budget, long-only investment, risk cap and relative neutrality. Absolute neutrality replaces $w-w_b$ with $w$; this may be infeasible for a market factor with all-positive betas. The three families supply risk inputs; none determines optimal portfolio weights on its own.
+\key{Time-series: known factors, estimated betas. Cross-sectional: known exposures, estimated factor returns. Statistical: both factors and exposures extracted from data. Always separate estimation, forecasting, optimization and validation.}
+\refnote{References: CFA Institute, Using Multifactor Models; MOSEK Portfolio Optimization Cookbook, Factor models chapter (\url{https://docs.mosek.com/portfolio-cookbook/factormodels.html}).}
+
+\Needspace{6\baselineskip}\section{Covariance estimation and the inversion problem}
+\step{Statistical objective before the allocation objective}
+Covariance is an input to Markowitz, ERC and risk methods. Estimation does not directly seek the best weights. It seeks a matrix close to the unknown covariance that is positive semidefinite, stable and predictive. Shrinkage, for example, chooses $\delta\in[0,1]$ to minimize $\E\| (1-\delta)S+\delta F-\Sigma\|_F^2$, where $F$ is a structured target. Ridge adds a positive diagonal term to lift small eigenvalues; its magnitude can be selected by validation rather than maximizing Sharpe on the test sample. A weight penalty $\lambda\|w\|_2^2/2$ in GMV is exactly equivalent to replacing $\Sigma$ by $\Sigma+\lambda I$. This follows from $w^\top Iw=\|w\|_2^2$. Weight constraints and covariance shrinkage are not generally identical operations, however.
+
+With $T$ observations of $n$ assets, centered sample covariance $S=X^\top X/(T-1)$ where rows of $X$ are returns minus their means. Rank of $X$ is at most $T-1$ (rows sum to zero), as is rank of $S$. If $n\ge T$, $S$ is singular and $S^{-1}$ does not exist. Even if $n<T$, nearly collinear assets create a tiny eigenvalue. Write $S=U\Lambda U^\top$ with orthogonal $U$ and $\Lambda=\mathrm{diag}(\lambda_i)$; inversion amplifies each direction by $1/\lambda_i$. Spectral condition number $\kappa(S)=\lambda_{\max}/\lambda_{\min}$ measures relative amplification.
+\begin{align*}(S+E)(S+E)^{-1}&=I,\\
+(S+E)^{-1}-S^{-1}&=-S^{-1}E(S+E)^{-1}\\
+&\approx-S^{-1}ES^{-1}.\end{align*}
+The last approximation holds for sufficiently small perturbation $E$. It explains why modest estimation error may produce extreme weights. Example: correlation matrix $\begin{pmatrix}1&.999\\.999&1\end{pmatrix}$, eigenvalues 1.999 and .001, condition number 1999. The long-short direction appears nearly riskless; a correlation error becomes decisive.
+
+\textbf{Solutions.} Ridge $S+\varepsilon I$ shifts every eigenvalue by $\varepsilon>0$. Shrinkage $\widehat\Sigma=(1-\delta)S+\delta F$, structured target $F$ (e.g., multiple of identity), $0\le\delta\le1$. If $F$ is positive definite and $\delta>0$, then $x^\top\widehat\Sigma x>0$ for all $x\ne0$. Ledoit--Wolf estimates shrinkage intensity under a matrix squared-error criterion; it is not an arbitrarily fixed hyperparameter. To understand the optimum, expand $\E\|S-\Sigma+\delta(F-S)\|_F^2$, where $\|A\|_F^2=\sum_{ij}A_{ij}^2$, then differentiate in $\delta$:
+\[\delta^*=\frac{\E\langle S-\Sigma,S-F\rangle_F}{\E\|S-F\|_F^2}\quad\text{(clipped to }[0,1]\text{)}.\]
+This oracle expression motivates practical estimators, whose formulas depend on target. Other approaches include factor model, pseudoinverse with singular-value threshold, weight/turnover constraints and robust covariance. A pseudoinverse discards null directions but creates no information; check objective. In code use directly solving $Sx=b$ rather than the product $S^{-1}b$, without assuming that solves intrinsic ill-conditioning. Expected returns are often even noisier: Markowitz can exploit an overestimated mean. Evaluate out of sample with rolling windows, costs and perturbation sensitivities.
+
+\subsection{Singular covariance and shrinkage: proof and example}
+Let $X$ be a matrix of $T$ centred observations and $n$ assets. Sample covariance $S=X^\top X/(T-1)$ has rank at most $\min(n,T-1)$ because centred columns are orthogonal to the constant vector in $\R^T$. As soon as $n\ge T$, $S$ is singular. Even if $n<T$, highly correlated assets may produce a small eigenvalue.
+
+\[
+\Sigma_\varepsilon=\begin{pmatrix}1&1-\varepsilon\\1-\varepsilon&1\end{pmatrix},\quad\lambda_+=2-\varepsilon,\quad\lambda_-=\varepsilon.
+\]
+For $\varepsilon=0.001$, condition number is 1999. Along $(1,-1)$ the inverse amplifies by 1000. Small noise in means may create extreme long-short positions. Use $\widehat\Sigma=(1-\delta)S+\delta F$, where $F$ is a positive definite target and $\delta\in[0,1]$, e.g. $F=I$. For any unit vector $u$:
+
+\[
+u^\top\widehat\Sigma u\ge \delta\lambda_{\min}(F)>0\quad(\delta>0).
+\]
+Regularisation improves invertibility but introduces bias. To understand Ledoit-Wolf, express squared Frobenius error in $\delta$, with $A=S-\Sigma$ and $B=F-S$. The oracle minimum solves:
+
+\[
+\E\|A+\delta B\|_F^2=\E\|A\|_F^2+2\delta\E\langle A,B\rangle_F+\delta^2\E\|B\|_F^2,\quad \delta^*=-\frac{\E\langle A,B\rangle_F}{\E\|B\|_F^2}.
+\]
+Clip the coefficient to its admissible interval. Oracle quantities depend on unknown true covariance; Ledoit-Wolf constructs suitable estimators, and its concrete formula depends on the target. Do not equate identity shrinkage with an arbitrary epsilon. In production solve linear systems rather than explicitly computing an inverse.
+
+
+\subsection{Covariance, Cholesky and PCA: allocation foundations}
+
+Applied review from volume 2, included to make this chapter self-contained. 
+
+\subsubsection{Multivariate Gaussian and correlated simulation}
+
+A vector $X\sim\N_d(\mu,\Sigma)$ is jointly Gaussian if every linear combination $a^\top X$ is Gaussian (allowing degenerate combinations). Its mean vector is $\mu$, covariance matrix $\Sigma$, and
+\[a^\top X\sim\N(a^\top\mu,a^\top\Sigma a).\]
+For positive definite $\Sigma$ its density is
+\[f(x)=\frac{\exp[-\tfrac12(x-\mu)^\top\Sigma^{-1}(x-\mu)]}{(2\pi)^{d/2}\sqrt{\det\Sigma}}.\]
+\sub{Construct two correlated Gaussian shocks}
+Let $Z_1,Z_2$ be independent standard normals and $\rho\in[-1,1]$. Define
+\[X=Z_1,\qquad Y=\rho Z_1+\sqrt{1-\rho^2}\,Z_2.\]
+Then $\Var(Y)=\rho^2+1-\rho^2=1$ and $\Cov(X,Y)=\rho$. Thus their correlation is exactly $\rho$ in the model, not necessarily in a finite sample.
+\sub{Conditional Gaussian law: derive it rather than memorise it}
+From the construction above, given $X=x$, the remaining uncertainty is the independent $Z_2$. Therefore
+\[\boxed{Y\mid X=x\sim\N(\rho x,1-\rho^2)}.\]
+For general means and standard deviations, conditional mean is $\mu_Y+\rho\sigma_Y(x-\mu_X)/\sigma_X$ and conditional variance is $\sigma_Y^2(1-\rho^2)$. In the general jointly Gaussian block case with invertible $\Sigma_{XX}$,
+\[\E[Y\mid X]=\mu_Y+\Sigma_{YX}\Sigma_{XX}^{-1}(X-\mu_X),\]
+\[\Var(Y\mid X)=\Sigma_{YY}-\Sigma_{YX}\Sigma_{XX}^{-1}\Sigma_{XY}.\]
+This is the Schur complement; the residual is uncorrelated with $X$ and jointly Gaussian, hence independent of $X$.
+\sub{Cholesky simulation for multiple assets}
+For positive definite $\Sigma=LL^\top$, simulate $Z\sim\N_d(0,I)$ and set $X=\mu+LZ$. Indeed, $\Cov(LZ)=LIL^\top=\Sigma$. For singular positive semidefinite matrices, use an eigenvalue square root; repair invalid estimated correlations before simulation.
+
+\key{Why multiply row-oriented observations by $L^\top$? Each observation is a row, whereas the mathematical formula $LZ$ treats a shock as a column. Gaussian dependence may underestimate joint crashes; correlation alone is insufficient for non-Gaussian baskets.}
+
+
+\sub{Worked example: two assets and Cholesky}
+Two assets have volatilities $20\%$ and $30\%$, and correlation $0.5$. Their centred annual shocks can be written as $X=0.2Z_1$ and $Y=0.3(0.5Z_1+\sqrt{0.75}Z_2)$, with independent standard normals $Z_1,Z_2$. The covariance matrix and its factorisation are
+\[\Sigma=\begin{pmatrix}.04&.03\\.03&.09\end{pmatrix},\qquad L=\begin{pmatrix}.2&0\\.15&.3\sqrt{.75}\end{pmatrix}.\]
+Check that $LL^\top=\Sigma$. Conditional on $X=0.1$, $Z_1=0.5$, so $\E[Y\mid X=0.1]=0.075$ and $\Var(Y\mid X=0.1)=0.0675$. Knowing the first shock reduces uncertainty about the second without eliminating it.
+
+
+\sub{Covariance matrix: validity, decomposition and conditioning}
+A matrix $\Sigma$ is positive semidefinite if $a^\top\Sigma a\ge0$ for every vector $a$. Financial reason: this quantity represents the variance of a portfolio with weights $a$. For three standardised variables a correlation matrix is
+\[R=\begin{pmatrix}1&\rho_{12}&\rho_{13}\\\rho_{12}&1&\rho_{23}\\\rho_{13}&\rho_{23}&1\end{pmatrix}.\]
+Besides bounds $|\rho_{ij}|\le1$, require $\det R=1+2\rho_{12}\rho_{13}\rho_{23}-\rho_{12}^2-\rho_{13}^2-\rho_{23}^2\ge0$. With $(.9,.9,-.9)$, each correlation is individually admissible, but the determinant equals $-2.888$: the matrix is impossible. If A is strongly positively correlated with B and C, B and C cannot be strongly opposed. Estimation on misaligned dates is a typical source of this problem.
+For positive definite $\Sigma$, Cholesky constructs a lower triangular matrix $L$ with $\Sigma=LL^\top$. Match each matrix entry:
+\[L_{jj}=\sqrt{\Sigma_{jj}-\sum_{k<j}L_{jk}^2},\qquad L_{ij}=\frac{\Sigma_{ij}-\sum_{k<j}L_{ik}L_{jk}}{L_{jj}},\quad i>j.\]
+Strictly positive radicands ensure nonzero pivots. If $\Sigma$ is singular but valid, use $\Sigma=U\Lambda U^\top$ (orthonormal eigenvectors $U$, nonnegative eigenvalues $\Lambda$), then $X=\mu+U\Lambda^{1/2}Z$ for a vector $Z$ of independent normals. This works even if some eigenvalues are zero. For an invalid matrix, spectral repair followed by renormalisation is a modelling choice to document, not a mathematical identity.
+\sub{Principal component analysis (PCA) and risk factors}
+PCA (Principal Component Analysis) diagonalises covariance to construct orthogonal factors. The variance of factor $Y_j=u_j^\top(X-\mu)$ is $\lambda_j$. The first component maximises $a^\top\Sigma a$ subject to $a^\top a=1$: writing $a=Ub$ gives $\sum_j\lambda_jb_j^2\le\lambda_1$ for sorted eigenvalues. The share of variance explained by $m$ factors is $\sum_{j=1}^m\lambda_j/\operatorname{tr}\Sigma$.
+Example: two assets with the same volatility $\sigma$ and correlation $\rho>0$. Vectors $(1,1)/\sqrt2$ and $(1,-1)/\sqrt2$ have eigenvalues $\sigma^2(1+\rho)$ and $\sigma^2(1-\rho)$. For $\rho=.8$, the common factor explains 90\% of total variance. PCA helps reduce simulation dimensionality and analyse index risk; discarding a small factor can nevertheless remove a key risk for a spread or nonlinear product.
+
+
+
+\subsection{Linear algebra and solver stability}
+
+Applied review from volume 8, included to make this chapter self-contained. 
+
+\subsubsection{Linear algebra for quant models}
+
+Solving $Ax=b$ is typically more stable and faster than explicitly computing $A^{-1}$. The 2-norm condition number $\kappa_2(A)=s_{max}/s_{min}$ measures worst-case relative amplification of perturbations for nonsingular $A$.
+
+\textbf{LU:} $PA=LU$ with pivoting, solve two triangular systems. Dense factorisation $O(n^3)$; repeated right-hand sides $O(n^2)$ each. \textbf{Cholesky:} $\Sigma=LL^\top$ for positive definite covariance, simulate $X=\mu+LZ$ with $Z\sim N(0,I)$. Then $\Cov(X)=LL^\top=\Sigma$. Semidefinite or indefinite estimates may require eigenvalue repair/shrinkage and revalidation.
+
+\sub{Least squares without normal equations}
+Minimise $\|Ax-b\|^2$. Differentiation yields $A^\top Ax=A^\top b$, but $\kappa_2(A^\top A)=\kappa_2(A)^2$ for full column rank. Instead use QR ($A=QR$) and solve $Rx=Q^\top b$, or SVD ($A=U\Sigma V^\top$) for rank deficiency.
+
+\[A^+=V\Sigma^+U^\top,\qquad x=A^+b.\]
+Singular values close to zero make fitted coefficients unstable. Truncated SVD or ridge stabilises at the cost of bias:
+
+\[\min_x\|Ax-b\|^2+\lambda\|x\|^2.\]
+Applications: Markowitz covariance inversion, factor regression, LSM continuation regression, calibration Jacobian and tridiagonal PDE systems. Use banded solvers for tridiagonal matrices ($O(n)$), not dense inverse.
+
+\key{Distinguish an ill-conditioned problem from an unstable algorithm. Even an exact solver cannot recover information missing from nearly collinear inputs.}
+
+\sub{Conditioning: proof and example}
+
+For an invertible square matrix $A$, $Ax=b$. Perturb $b$ to $b+\delta b$, so $A\delta x=\delta b$. For an induced matrix norm, $\|\delta x\|\le\|A^{-1}\|\|\delta b\|$ and $\|b\|\le\|A\|\|x\|$. Combining yields the relative bound
+
+\[
+\frac{\|\delta x\|}{\|x\|}\le\underbrace{\|A\|\|A^{-1}\|}_{\kappa(A)}\frac{\|\delta b\|}{\|b\|}.
+\]
+
+For two assets with equal volatility $\sigma$ and correlation $\rho$, covariance $\Sigma=\sigma^2\begin{pmatrix}1&\rho\\\rho&1\end{pmatrix}$ has eigenvectors $(1,1),(1,-1)$ and eigenvalues $\sigma^2(1+\rho),\sigma^2(1-\rho)$. At $\rho=0.999$ the condition number is 1999. The long-short direction has nearly zero variance; the inverse in Markowitz amplifies estimation errors. Ridge or shrinkage $\Sigma_\lambda=(1-\lambda)\Sigma+\lambda\tau I$ with $\tau>0$ lifts small eigenvalues; this changes the risk model and must be validated.
+
+\sub{Factorisations: elementary operations}
+
+LU eliminates entries below the diagonal. For $A=\begin{pmatrix}4&2\\2&3\end{pmatrix}$, subtract half the first row from the second to get $U=\begin{pmatrix}4&2\\0&2\end{pmatrix}$; the multiplier $1/2$ is stored in $L=\begin{pmatrix}1&0\\1/2&1\end{pmatrix}$. Verify $LU=A$. If a pivot is too small, permute rows: $PA=LU$. For $b=(6,5)^\top$, solve $Ly=b$ to obtain $y=(6,2)^\top$; solve $Ux=y$ to obtain $x=(1,1)^\top$. One factorisation can be reused for several payoffs or right-hand sides.
+
+Cholesky for symmetric positive definite $A$: $A=LL^\top$, with lower triangular $L$ and positive diagonal. Matching entries $A_{ij}=\sum_{k\le\min(i,j)}L_{ik}L_{jk}$ yields successively
+
+\[
+L_{jj}=\sqrt{A_{jj}-\sum_{k<j}L_{jk}^2},\qquad L_{ij}=\frac{A_{ij}-\sum_{k<j}L_{ik}L_{jk}}{L_{jj}}\quad(i>j).
+\]
+
+In the preceding example, $L=\begin{pmatrix}2&0\\1&\sqrt2\end{pmatrix}$. A singular positive semidefinite covariance matrix can be simulated via spectral root $U\Lambda^{1/2}$ without inversion. For least squares, decompose $A=QR$ with $Q^\top Q=I$; $\|Ax-b\|^2=\|Rx-Q^\top b\|^2+\|(I-QQ^\top)b\|^2$. The second term is independent of $x$, giving a triangular solve. SVD stands for singular value decomposition. If $A=U\operatorname{diag}(s_i)V^\top$, the minimum-norm solution uses $1/s_i$ only for nonzero values; ridge replaces these coefficients by $s_i/(s_i^2+\lambda)$. This follows by minimising $(s_i z_i-u_i^\top b)^2+\lambda z_i^2$ separately.
+
+
+
+
+
+\subsection{Covariance: estimators, regularization and operational choice}
+Sample covariance uses an equally weighted window. An EWMA alternative assumes negligible conditional mean and uses a coefficient $0<\lambda<1$. If $r_t$ is the return vector for period $t$, the next-period forecast is:
+\[\Sigma_{t+1}=\lambda\Sigma_t+(1-\lambda)r_tr_t^\top.\]
+The matrix remains PSD: for any $u$, $u^\top\Sigma_{t+1}u=\lambda u^\top\Sigma_tu+(1-\lambda)(u^\top r_t)^2\ge0$. A smaller $\lambda$ responds faster at the cost of noise; this does not necessarily cure low effective data dimension. With $\lambda=.94$, the weight half-life is 11.2 sessions. Annualize daily covariance by multiplying by 252 under the uncorrelated-increment convention.
+\step{Ledoit--Wolf: identity target and intensity estimation}
+To illustrate a common version, use centered observations $z_t\in\R^n$, $S=T^{-1}\sum_t z_tz_t^\top$, and $F=\bar s I$ with $\bar s=\operatorname{tr}(S)/n$. The oracle objective minimizes expected Frobenius error between shrunk and true covariance. A plug-in estimate (normalization $1/T$, finite-sample corrections depending on implementation) compares variability of individual outer products to the distance between $S$ and its target:
+\begin{align*}
+\hat b&=T^{-2}\sum_{t=1}^T\|z_tz_t^\top-S\|_F^2,\\
+\hat d&=\|S-F\|_F^2,\qquad
+\hat\delta=\min(1,\hat b/\hat d)\quad(\hat d>0),\\
+\widehat\Sigma&=(1-\hat\delta)S+\hat\delta F.
+\end{align*}
+If $\hat d=0$, both matrices coincide and the coefficient has no effect. This expression illustrates an identity target; a constant-correlation or factor target needs a target-specific estimator, and serial dependence changes error estimation. The aim is to reduce estimation error at the cost of bias. Example: $S=\left(\begin{smallmatrix}1&.999\\.999&1\end{smallmatrix}\right)$ and $\delta=.1$. Eigenvalues become 1.8991 and .1009, condition number 18.82 rather than 1999. The long-short direction remains the least volatile but is no longer artificially almost riskless.
+\step{Factor model and the Woodbury identity}
+For $\Sigma=D+B\Omega B^\top$, with strictly positive diagonal $D$, positive definite $\Omega$ and few factors, the system dimension can be reduced:
+\[\Sigma^{-1}=D^{-1}-D^{-1}B(\Omega^{-1}+B^\top D^{-1}B)^{-1}B^\top D^{-1}.\]
+To verify, set $M=\Omega^{-1}+B^\top D^{-1}B$, multiply the right-hand side by $D+B\Omega B^\top$ and use $I+\Omega B^\top D^{-1}B=\Omega M$; the two terms containing $B$ cancel. Operations use a system of dimension $k$ rather than $n$. Advantage: memory savings and interpretable structure; limitation: misspecified specific risk and factors. Check eigenvalues, condition number, weight stability, constraints, and predicted against realized risk.
+\Needspace{6\baselineskip}\section{Classical weights and maximum diversification}
+Equal weight EW: $w_i=1/n$, requires no estimates but may overweight small caps. Cap weighting: $w_i=M_i/\sum M_j$, $M_i$ eligible capitalization (float-adjusted if specified). Inverse vol IV: $w_i\propto1/\sigma_i$, reduces volatile assets but ignores correlations. Minimum variance (GMV) uses full covariance, not mean. Maximum diversification maximizes diversification ratio $DR=w^\top\sigma/\sqrt{w^\top\Sigma w}$, $\sigma$ vector of individual vols. Same Cauchy--Schwarz proof as tangency with $a=\sigma$: $w\propto\Sigma^{-1}\sigma$ if feasible. With long-only optimize under constraints. For diagonal covariance, GMV $\propto1/\sigma_i^2$, IV and maximum diversification $\propto1/\sigma_i$.
+
+\subsection{Maximum diversification and minimum variance: two objectives}
+The diversification ratio is $DR(w)=w^\top s/\sqrt{w^\top\Sigma w}$, where $s_i=\sqrt{\Sigma_{ii}}$ is asset volatility. The numerator is the weighted sum of stand-alone volatilities; the denominator is achieved volatility. For positive weights the ratio is at least one by the triangle inequality for standard deviations.
+
+\[
+(w^\top s)^2\le(w^\top\Sigma w)(s^\top\Sigma^{-1}s).
+\]
+Equality holds when $w$ is proportional to $\Sigma^{-1}s$. Normalisation yields the unconstrained solution if the sum is positive. Minimum variance is proportional to $\Sigma^{-1}\mathbf1$, so need not coincide. With diagonal covariance, maximum diversification gives $w_i\propto1/s_i$, while minimum variance gives $w_i\propto1/s_i^2$. With volatilities 10, 20, 40 percent, max diversification gives 57.14, 28.57, 14.29 percent, min variance 76.19, 19.05, 4.76 percent. The first equalises volatility exposures; the second concentrates more on the quiet asset.
+
+\subsection{Risk budgeting and naive diversification: numerical comparison}
+Three independent assets have volatilities 10,20,30 percent. Compute equal, inverse-volatility and inverse-variance weights. Equal weights yield variance $(0.01+0.04+0.09)/9=0.015556$ and vol 12.47 percent. Inverse vol gives weights proportional to $10,5,3.333$, or $(0.54545,0.27273,0.18182)$. All products $w_i\sigma_i$ equal 0.054545; total variance $3(0.054545)^2=0.008926$, vol 9.45 percent.
+
+Inverse variance gives weights proportional to $100,25,11.111$, or $(0.73469,0.18367,0.08163)$ and minimum variance $1/136.111=0.007347$, vol 8.57 percent. Relative risk contribution of each asset under this solution is proportional to its weight (as $w_i\sigma_i^2$ is constant). Portfolio is more concentrated in capital and risk contribution than ERC. None uses expected-return forecasts.
+
+If risk budgets are $b=(0.5,0.3,0.2)$, for diagonal covariance generalised ERC gives $w_i^2\sigma_i^2=b_i\sigma_p^2$, so $w_i\propto\sqrt{b_i}/\sigma_i$. This expression derives directly from variance contributions. In correlated portfolios use the risk-budget solver and verify final contributions.
+
+
+\subsection{Objective functions for simple weights and diversification}
+\step{Why these criteria?}
+Equal weighting aims not to favor any security in capital terms; minimizing $\sum_iw_i^2$ under a unit budget and long-only constraints achieves this, but ignores risk. Capitalization weighting seeks to replicate the economic representation of the universe: for $p_i=M_i/\sum_jM_j$, minimizing $\sum_i(w_i-p_i)^2$ on the same simplex achieves zero at $w=p$. This characterizes a weighting rule, not return or risk optimization. Inverse volatility aims to equalize stand-alone risk exposures $w_i\sigma_i$. It minimizes their deviations without considering cross terms. Inverse variance, used notably in HRP, minimizes variance under an assumed diagonal covariance and unit budget, giving $w_i\propto1/\sigma_i^2$. Finally, maximum diversification seeks low actual volatility relative to the weighted sum of individual volatilities. It therefore uses the full covariance. Budget and sign constraints ensure a meaningful comparison across portfolios rather than inconsistent notionals or leverage.
+
+A deterministic weighting rule is not always an economic optimization. It can nonetheless be characterized by a mathematical objective. For $n$ assets, $w\ge0$ and $\mathbf1^\top w=1$, equal weight uniquely minimizes quadratic concentration. Inverse volatility can be defined by equality of standalone exposures $w_i\sigma_i$; it ignores covariances. Capitalization weighting reproduces relative investable amounts $M_i$ and minimizes deviations from those target weights, without optimizing risk.
+\begin{align*}
+\mathrm{EW}:&\quad\min_w\sum_i w_i^2\ \Rightarrow\ w_i=1/n,\\
+\mathrm{IV}:&\quad\min_w\sum_{i<j}(w_i\sigma_i-w_j\sigma_j)^2\\
+&\hspace{12mm}\Rightarrow\quad w_i=\frac{\sigma_i^{-1}}{\sum_j\sigma_j^{-1}},\\
+\mathrm{MC}:&\quad w_i=\frac{M_i}{\sum_j M_j}.
+\end{align*}
+The first follows from Cauchy--Schwarz, $(\sum_iw_i)^2\le n\sum_iw_i^2$; the second reaches zero when all products $w_i\sigma_i$ coincide, for strictly positive volatilities. For maximum diversification (MD), homogeneity allows replacing the budget with $s^\top x=1$, then normalizing:
+\[\min_{x\ge0,\ s^\top x=1}\tfrac12x^\top\Sigma x,\qquad w=\frac{x}{\mathbf1^\top x}.\]
+Indeed $DR(x)=1/\sqrt{x^\top\Sigma x}$ under this constraint. This yields a convex long-only quadratic program rather than direct ratio optimization. EW is simple but may overweight risky assets; capitalization is liquid but follows market concentration; IV adapts to risk but ignores common exposures; MD exploits diversification but remains sensitive to covariance and constraints. For each, specify eligibility, caps and rebalancing frequency.
+\Needspace{6\baselineskip}\section{Risk parity: contributions and Euler decomposition}
+Risk-based allocation aims to distribute risk contributions, not equal amounts of capital. Let $\sigma_p(w)=\sqrt{w^\top\Sigma w}>0$. Differentiate with respect to $w_i$: symmetry of $\Sigma$ gives $\partial_{w_i}(w^\top\Sigma w)=2(\Sigma w)_i$; chain rule gives marginal risk contribution (MRC) $(\Sigma w)_i/\sigma_p$. Total risk contribution (RC) is weight times marginal contribution.
+\begin{align*}MRC_i&=\frac{(\Sigma w)_i}{\sigma_p},\qquad RC_i=w_i MRC_i,\\
+\sum_iRC_i&=\frac{\sum_iw_i(\Sigma w)_i}{\sigma_p}=\frac{w^\top\Sigma w}{\sigma_p}=\sigma_p,\\
+r_i&=RC_i/\sigma_p=\frac{w_i(\Sigma w)_i}{w^\top\Sigma w}.
+\end{align*}
+This is Euler's theorem for degree-one homogeneous functions: $f(aw)=af(w)$ for $a>0$, differentiate in $a$ at 1 to get $\sum w_i\partial_i f=f$. Variance contributions $w_i(\Sigma w)_i$ sum to variance, while marginal variance derivatives have a factor 2; do not confuse. Relative shares $r_i$ may be negative for hedges. For ERC (Equal Risk Contribution), impose $r_i=1/n$; for risk budgeting $r_i=b_i$, $b_i>0$, $\sum b_i=1$.
+
+Why is inverse vol insufficient? With diagonal covariance, $r_i=w_i^2\sigma_i^2/\sum_jw_j^2\sigma_j^2$, so $w_i\propto\sqrt{b_i}/\sigma_i$. For constant correlation and equal budgets, IV also equalizes contributions: each $w_i\sigma_i$ is constant and correlation row sums are equal. With heterogeneous correlations this fails. For only two assets and equal budgets, the cross covariance cancels in $w_1^2\sigma_1^2=w_2^2\sigma_2^2$: IV=ERC if risk is nonzero. Use at least three assets to illustrate the general difference.
+
+\subsection{Marginal contribution, total contribution and risk budget}
+MRC is the derivative of volatility in unconstrained weight space. A funded transfer from asset $j$ to $i$ has direction $e_i-e_j$, where $e_i$ is the unit vector for coordinate $i$. Its marginal effect is therefore $MRC_i-MRC_j$. RCs are allocated volatility amounts and their ratios are risk shares. Example: two assets with volatilities 20\% and 10\%, zero correlation, weights $(.5,.5)$. Covariance is diagonal $(.04,.01)$. We obtain:
+\begin{align*}
+\Sigma w&=(.02,.005)^\top,\quad \sigma_p=\sqrt{.0125}=.111803,\\
+MRC&=(.178885,.044721)^\top,\\
+RC&=(.089443,.022361)^\top,\qquad r=(.8,.2)^\top.
+\end{align*}
+Half the capital accounts for 80\% of risk. Equal budgets $(.5,.5)$ require moving to $(1/3,2/3)$. For different budgets, e.g. $(.8,.2)$, the 50/50 weights already satisfy risk budgeting. Distinguish risk budgeting (arbitrary risk budgets) from ERC (equal budgets). Positive budgets exclude negative contributions at the optimum, but hedging portfolios can have them. ES rather than volatility can be used as the risk measure, but optimization and differentiability change.
+\Needspace{6\baselineskip}\section{ERC: objective and convex reformulation}
+\step{What problem are we actually trying to solve?}
+We have a universe of $n$ assets, covariance $\Sigma$ and a capital budget of one. The decision variable is the weight vector $w$. ERC (Equal Risk Contribution) does not seek to maximize returns, minimize total volatility or assign equal capital to every asset. We want equal shares of \emph{total risk}. More generally, risk budgeting targets mandate-specific shares $b_i>0$, with $\sum_i b_i=1$.
+
+Recall that $\sigma_p=\sqrt{w^\top\Sigma w}>0$ and that asset $i$ contributes $RC_i=w_i(\Sigma w)_i/\sigma_p$ to portfolio volatility. Its relative risk share is therefore
+\[r_i(w)=\frac{RC_i}{\sigma_p}=\frac{w_i(\Sigma w)_i}{w^\top\Sigma w},\qquad \sum_i r_i(w)=1.\]
+The product $w_i(\Sigma w)_i$ is the asset's contribution to variance, accounting for its weight and its covariance with other positions. It cannot be replaced by $w_i^2\Sigma_{ii}$ when assets are correlated.
+
+\textbf{Economic objective.} Require $r_i(w)=b_i$ for each asset, subject to capital budget $\mathbf1^\top w=1$ and non-negative weights (here strictly positive budgets imply strictly positive solution weights). For ERC, $b_i=1/n$. If one asset contributes too much risk, adjust the weights so that its contribution and those of the others approach their targets. Changing one weight can affect every contribution through covariances.
+\step{Formulating a direct objective function}
+To turn the budget equalities into a minimization, measure each contribution's deviation from target and square it:
+\[\boxed{\begin{aligned}\min_{w\ge0,\ \mathbf1^\top w=1}\ &J(w),\\ J(w)&=\sum_{i=1}^n\left(\frac{w_i(\Sigma w)_i}{w^\top\Sigma w}-b_i\right)^2.\end{aligned}}\]
+Squaring prevents positive and negative errors from cancelling (their sum is always zero). The objective is non-negative and equals zero precisely when all budgets are satisfied. It minimizes \emph{deviations from the target risk allocation}, not the level of risk. With equal budgets, one can also minimize all pairwise squared differences in relative contributions: $\sum_{i<j}(r_i-r_j)^2=n\sum_i(r_i-1/n)^2$ because $\sum_i r_i=1$.
+
+\textbf{Example.} With two uncorrelated assets of volatility 20\% and 10\%, the equal-weight portfolio has $r=(.8,.2)$, so $J=(.8-.5)^2+(.2-.5)^2=.18$. With $w=(1/3,2/3)$, the variance contributions both equal $.04/9$, hence $r=(.5,.5)$ and $J=0$. The GMV portfolio is $(.2,.8)$: its risk shares are $(.2,.8)$, so it does not solve ERC. ERC does not require the resulting volatility to be minimal.
+
+The numerical difficulty is that $J$ contains ratios of quadratic forms and their squares. The direct problem is generally nonconvex. Additional constraints (caps, turnover, neutralities) may make $J=0$ infeasible. In that case, report a compromise and quantify deviations rather than claiming exact ERC.
+\step{Where does the convex reformulation come from?}
+Relative risk shares are scale-invariant: for $c>0$, $r_i(cx)=r_i(x)$. We can therefore temporarily drop the sum-to-one constraint. Seek a direction $x>0$ (not yet final weights) maximizing a weighted geometric mean of positions under a normalized variance budget of one:
+\[\max_{x>0}\prod_i x_i^{b_i}\quad\text{s.t.}\quad x^\top\Sigma x\le1.\]
+As the logarithm is increasing, this is equivalent to maximizing $\sum_i b_i\ln x_i$. This function is strictly concave: its derivative $b_i/x_i$ encodes the desired budget. The risk constraint is convex when $\Sigma$ is positive definite. It is active at the optimum: otherwise increasing all components by the same factor would improve the objective. Write the Lagrangian of the equivalent minimization:
+\[\mathcal L(x,\lambda)=-\sum_i b_i\ln x_i+\frac{\lambda}{2}(x^\top\Sigma x-1),\qquad\lambda\ge0.\]
+Stationarity gives $-b_i/x_i+\lambda(\Sigma x)_i=0$. Multiply by $x_i$ and sum:
+\[\lambda x_i(\Sigma x)_i=b_i,\qquad\lambda x^\top\Sigma x=\sum_i b_i=1.\]
+Since the constraint is active, $x^\top\Sigma x=1$, so $\lambda=1$. The conditions are exactly $x_i(\Sigma x)_i=b_i$. They are also the first-order conditions of the minimization without a sum-to-one constraint:
+\[\boxed{\min_{x_i>0} f(x),\qquad f(x)=\tfrac12x^\top\Sigma x-\sum_i b_i\ln x_i.}\]
+The first term penalizes risk, while the second prevents positions from vanishing and encodes the budgets. The logarithm is not an arbitrary choice: its derivative creates the relationship between weight and marginal contribution. Normalizing risk to one is a mathematical scaling choice, not a 100\% volatility target for the final portfolio. Assume henceforth that $\Sigma$ is symmetric positive definite and all budgets strictly positive.
+The logarithm penalizes $x_i$ near zero; the quadratic dominates at infinity. The Hessian is positive definite, so the optimum exists and is unique in the positive orthant. Differentiate and multiply by $x_i$.
+\begin{align*}\nabla f(x)&=\Sigma x-(b_i/x_i)_{i=1}^n,\\
+\nabla^2 f(x)&=\Sigma+\mathrm{diag}(b_i/x_i^2),\\
+(\Sigma x)_i&=b_i/x_i\quad\Rightarrow\quad x_i(\Sigma x)_i=b_i,\\
+x^\top\Sigma x&=\sum_i b_i=1.\end{align*}
+Let $c=\mathbf1^\top x$, $w=x/c$. Risk shares are scale-invariant:
+\[r_i(w)=\frac{x_i(\Sigma x)_i/c^2}{x^\top\Sigma x/c^2}=b_i.\]
+This proves the link between the convex problem and ERC objective. Solve by Newton with line search preserving $x_i>0$, or coordinate descent. Fix other coordinates and write $a=\Sigma_{ii}>0$, $c_i=\sum_{j\ne i}\Sigma_{ij}x_j$. Condition $ax_i+c_i-b_i/x_i=0$ becomes $ax_i^2+c_ix_i-b_i=0$. Discriminant is positive and product of roots negative, so exactly one positive root.
+\[x_i\leftarrow\frac{-c_i+\sqrt{c_i^2+4ab_i}}{2a}.\]
+When $c_i$ is large positive, use rationalized form $2b_i/(c_i+\sqrt{c_i^2+4ab_i})$ to reduce cancellation. Sweep coordinates until convergence, normalize and check $\max_i|r_i-b_i|$. Additional weight constraints change the solution: do not clip and renormalize while claiming exact ERC. The lab checks covariance and contributions. With 50/50 budgets and 20/10\% diagonal vols, $x=(\sqrt{.5}/.2,\sqrt{.5}/.1)$, normalized to $(1/3,2/3)$ with equal contributions. Reference: Spinu (2013), convex formulation; see also \url{https://dppalomar.r-universe.dev/riskParityPortfolio/doc/RiskParityPortfolio.html}.
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=.82\linewidth,height=6.2cm,grid=major,grid style={gray!15},tick label style={font=\small},label style={font=\small},legend style={font=\scriptsize,draw=none,fill=white},legend pos=north east,xlabel={Asset},ylabel={Share (\%)},xtick={1,2,3,4,5,6}]
+\addplot[teal,thick,mark=*] coordinates {(1,17.35731) (2,21.692294) (3,8.3659109) (4,6.8630006) (5,25.175919) (6,20.545565)};
+\addlegendentry{EW}
+\addplot[gold,thick,mark=*] coordinates {(1,16.666667) (2,16.666667) (3,16.666667) (4,16.666667) (5,16.666667) (6,16.666667)};
+\addlegendentry{IV}
+\addplot[purple,thick,mark=*] coordinates {(1,16.666667) (2,16.666667) (3,16.666667) (4,16.666667) (5,16.666667) (6,16.666667)};
+\addlegendentry{ERC}
+\addplot[navy,thick,mark=*] coordinates {(1,12.323049) (2,11.274569) (3,32.724072) (4,33.215741) (5,4.7190851) (6,5.7434837)};
+\addlegendentry{HRP}
+\end{axis}
+\end{tikzpicture}
+\par\small Ex ante comparison on six synthetic assets.
+\end{center}
+
+\subsection{ERC: derive the algorithm and two-asset case}
+ERC means Equal Risk Contribution. We seek $w_i(\Sigma w)_i=b_i w^\top\Sigma w$, where $b_i>0$ is relative risk budget and $\sum_i b_i=1$. Introduce auxiliary $x>0$ and objective $f(x)=\tfrac12x^\top\Sigma x-\sum_i b_i\ln x_i$. Its gradient and Hessian are:
+
+\[
+\nabla f(x)=\Sigma x-\left(\frac{b_i}{x_i}\right)_i,\qquad \nabla^2 f(x)=\Sigma+\operatorname{diag}(b_i/x_i^2).
+\]
+If $\Sigma$ is positive definite, the objective is strictly convex, tends to infinity at the positive-domain boundary and as the norm diverges. A unique minimiser exists. First-order conditions give $x_i(\Sigma x)_i=b_i$; summing gives $x^\top\Sigma x=1$. For $w=x/(\mathbf1^\top x)$, both sides of the budget condition divide by $(\mathbf1^\top x)^2$: normalisation preserves budgets.
+
+For coordinate descent, hold other variables fixed, set $c_i=\sum_{j\ne i}\Sigma_{ij}x_j$. The coordinate condition becomes $\Sigma_{ii}x_i^2+c_ix_i-b_i=0$. Its positive root is:
+
+\[
+x_i=\frac{-c_i+\sqrt{c_i^2+4\Sigma_{ii}b_i}}{2\Sigma_{ii}}.
+\]
+For two assets with positive weights and equal budgets, $w_1^2\sigma_1^2+w_1w_2c=w_2^2\sigma_2^2+w_1w_2c$: cross terms cancel. Thus $w_1\sigma_1=w_2\sigma_2$, regardless of correlation as long as risk is positive. With three assets cross terms generally do not cancel. Inverse volatility is not universally ERC.
+
+
+\subsection{ERC: why the convex trick works and how to solve it}
+Exact risk budgeting is not variance minimization. We require all $r_i(w)=b_i$, with $b_i>0$ summing to one. An intuitive approach minimizes squared deviations of relative contributions; this objective is generally nonconvex. An equivalent approach minimizes the variance of a positive vector under a logarithmic constraint:
+\[\min_{x>0}\tfrac12 x^\top\Sigma x\quad\text{s.t.}\quad\sum_i b_i\ln x_i\ge c.\]
+A superlevel set of the concave log function is convex. The multiplier $\lambda>0$ of the active constraint yields $\Sigma x=\lambda(b_i/x_i)_i$. Multiplying by $x_i$ and summing gives $x^\top\Sigma x=\lambda$. Rescaling $y=x/\sqrt\lambda$ yields $y_i(\Sigma y)_i=b_i$. This motivates the quadratic-log objective above. The barrier is not an arbitrary penalty: its derivatives encode budgets exactly. With positive definite covariance, the cost diverges as the norm goes to infinity or a coordinate approaches zero at bounded norm; a unique interior minimizer exists.
+\step{Damped Newton: linear system and line search}
+\begin{align*}
+g&=\Sigma x-(b_i/x_i)_i,\quad H=\Sigma+\operatorname{diag}(b_i/x_i^2),\\
+Hd&=-g,\qquad x^{\rm new}=x+\eta d.
+\end{align*}
+Direction $d$ is descending because $g^\top d=-g^\top H^{-1}g<0$ when $g\ne0$. Choose $0<\eta\le1$ preserving all positive components, then reduce the step until $f(x+\eta d)\le f(x)+c_A\eta g^\top d$, where $0<c_A<1$ is the Armijo parameter. Stop when both the gradient and normalized budget residuals are small. Newton converges rapidly near the optimum, but dense factorization costs $O(n^3)$ per iteration.
+\step{Coordinate descent: convergence example}
+Take the covariance from Chapter 16, $\Sigma=.04\left(\begin{smallmatrix}1&.8&0\\.8&1&0\\0&0&1\end{smallmatrix}\right)$, budgets $b_i=1/3$ and initial point $x=(1,1,1)$. The first coefficient satisfies $.04 x_1^2+.032x_1-1/3=0$. Its positive root is 2.514332. Using this new $x_1$, solve $.04x_2^2+.032(2.514332)x_2-1/3=0$, giving $x_2=2.051199$. Finally $x_3=\sqrt{(1/3)/.04}=2.886751$. Normalize to check risk contributions, but continue updates on unnormalized $x$.
+\begin{center}\begin{tabular}{rrrrr}\toprule
+Sweep & $w_1$ & $w_2$ & $w_3$ & $\max|r_i-b_i|$\\\midrule
+1&.337391&.275244&.387365&.0519883\\
+2&.302410&.297251&.400339&.0042620\\
+3&.299512&.299090&.401398&.0003480\\
+4&.299275&.299241&.401484&.0000284\\
+5&.299256&.299253&.401491&.0000023\\\bottomrule
+\end{tabular}\end{center}
+\begin{center}\begin{tikzpicture}
+\begin{semilogyaxis}[revision,width=.8\linewidth,height=4.8cm,xlabel={Iteration},ylabel={$\max_i|r_i-b_i|$},xtick={1,2,3,4,5}]
+\addplot[teal,thick,mark=*] coordinates{(1,.0519882847)(2,.0042620432)(3,.0003479989)(4,.0000284086)(5,.0000023191)};
+\end{semilogyaxis}\end{tikzpicture}\end{center}
+Each dense sweep costs $O(n^2)$ by maintaining $\Sigma x$; changing coordinate $i$ by $\delta x_i$ updates this product by $\delta x_i\Sigma_{:i}$. The method is robust and avoids covariance inversion, but depends on covariance estimates and can slow on ill-conditioned problems. With caps, solve a constrained budgeting problem and report deviations from targets; KKT conditions for a capped convex problem no longer guarantee exact contributions. Zero budgets require separate treatment from the strictly positive log problem.
+\Needspace{6\baselineskip}\section{Clustering: correlation, distance and trees}
+Correlation $\rho_{ij}=\Sigma_{ij}/(\sigma_i\sigma_j)$ measures linear dependence; correlation distance $d_{ij}=\sqrt{(1-\rho_{ij})/2}$ maps correlation +1 to 0, 0 to $1/\sqrt2$, and -1 to 1. Why square root? For centered data vectors normalized to unit norm, $u_i^\top u_j=\rho_{ij}$. Then $\|u_i-u_j\|^2=2-2\rho_{ij}$ and $d_{ij}=\|u_i-u_j\|/2$. Triangle inequality follows from Euclidean norm (pseudodistance for identical series). A matrix from pairwise deletion may be inconsistent because inner products use different samples.
+
+Agglomerative clustering: start with each asset as a cluster, merge the closest two clusters, update intercluster distances. Single linkage = minimum distance; complete = maximum; average = mean of all pairs; Ward minimizes increase in Euclidean inertia (do not use arbitrary distances). The dendrogram stores merges and heights; a cut defines groups. Single linkage is prone to chaining, complete to outliers. Cluster count should be tested out of sample, not chosen only for past Sharpe.
+
+\subsection{Clustering: Euclidean distance, linkage and stability}
+For two centred, normalised return series $u_i,u_j$ of unit norm, their dot product is correlation $\rho_{ij}$. Their distance satisfies $\|u_i-u_j\|^2=2-2\rho_{ij}$. Dividing by two gives the usual financial distance:
+
+\[
+d_{ij}=\sqrt{\frac{1-\rho_{ij}}{2}}.
+\]
+Correlation 1 gives distance zero, correlation -1 gives distance one. Anticorrelated assets may still be economically related; distance choice depends on objective. An inconsistent correlation matrix (e.g. pairwise estimates on different histories) need not admit Euclidean representation.
+
+Agglomerative hierarchical clustering starts with each asset as a cluster. Merge the closest pair, update distances and repeat. Single linkage uses minimum member distance; complete linkage maximum; average linkage mean. Ward minimises the increase in within-cluster inertia in Euclidean space. Example: distances A-B 0.1, B-C 0.2, A-C 0.8 (a linkage illustration, not a Euclidean metric). After merging A-B, distance to C is 0.2 for single, 0.8 for complete, 0.5 for average. Linkage changes groups and therefore HRP weights.
+
+
+\subsection{Clustering: comparing objectives and linkage criteria}
+\step{Decision variables and partition constraints}
+For k-means and k-medoids, assignments and centers are unknown. Require exactly $K$ nonempty disjoint groups covering the universe. Minimizing within-group dispersion favors similar behavior, not financial performance. In k-means the center may be any vector; in k-medoids it must be a security in the group. In hierarchical clustering, start from singletons and select the pair of groups minimizing the chosen merger criterion at each step. Single minimizes the smallest member distance, complete the largest, average their mean and Ward the increase in inertia. Only two existing groups may be merged at each step, with no global reassignment. Cutting the tree sets the final number of groups; it is not a global Sharpe optimum or necessarily a global inertia optimum.
+
+Clustering groups securities with similar behavior. It does not directly determine portfolio weights. For points $u_i$ (normalized return vectors), k-means minimizes within-cluster inertia for a fixed number $K$. K-medoids replaces each centroid with an actual observation. Denote groups by $C_k$ and representatives by $m_k$:
+\begin{align*}
+J_{\rm means}&=\sum_{k=1}^K\sum_{i\in C_k}\|u_i-m_k\|_2^2,\quad m_k\in\R^T,\\
+J_{\rm medoids}&=\sum_{k=1}^K\sum_{i\in C_k}d(i,m_k),\quad m_k\in C_k.
+\end{align*}
+With fixed assignments, differentiating $J_{\rm means}$ in $m_k$ gives $2(|C_k|m_k-\sum_{i\in C_k}u_i)=0$, yielding the mean centroid. With fixed centers, assigning to the nearest reduces the objective. Lloyd's alternating scheme converges to a local configuration, dependent on initialization. K-medoids chooses a member minimizing total distance, useful when the representative must be investable. Hierarchical clustering generally does not optimize a global partition objective; each merge follows a local criterion.
+\begin{align*}
+d_{\rm single}(A,B)&=\min_{i\in A,j\in B}d_{ij},\\
+d_{\rm complete}(A,B)&=\max_{i\in A,j\in B}d_{ij},\\
+d_{\rm average}(A,B)&=\frac{1}{|A||B|}\sum_{i\in A,j\in B}d_{ij},\\
+\Delta J_{\rm Ward}(A,B)&=\frac{|A||B|}{|A|+|B|}\|\bar u_A-\bar u_B\|^2.
+\end{align*}
+The last formula follows from decomposing squared distances about the merged centroid $\bar u_{A\cup B}=(|A|\bar u_A+|B|\bar u_B)/(|A|+|B|)$: centered cross terms vanish and the two centroid shifts give the displayed coefficient. Ward favors compact groups and requires Euclidean geometry. Single may produce chains, complete groups sensitive to outliers, and average is a compromise. To choose a cut, an asset's silhouette is $(b_i-a_i)/\max(a_i,b_i)$, where $a_i$ is average distance within its own group (excluding itself) and $b_i$ the smallest average distance to another group. A high silhouette indicates geometric separation, not financial performance. Specify singleton treatment (often zero), test windows and measure partition stability.
+\Needspace{6\baselineskip}\section{HRP and hierarchical risk allocation}
+\step{What does hierarchical allocation optimize?}
+HRP seeks more robust diversification by reducing reliance on inversion of a global covariance matrix. First fix a group structure, then recursively allocate capital. At a node, let $a$ be the fraction of parent capital allocated to the left group and $v_L,v_R$ the internal portfolio variances. The local rule corresponds to minimizing $a^2v_L+(1-a)^2v_R$ subject to $0\le a\le1$, ignoring between-branch covariance. Setting the derivative to zero gives $2av_L-2(1-a)v_R=0$, hence $a=v_R/(v_L+v_R)$ for positive variances. This allocates capital, not exact global risk contributions. HERC uses aggregated terminal-cluster risks according to the convention below; Cluster ERC explicitly targets risk budgets among cluster portfolios. NCO minimizes a chosen objective within each cluster and then across their aggregate portfolios. Do not invent a global objective for HRP or HERC: they are hierarchical rules.
+
+Hierarchical Risk Parity (HRP) avoids global covariance inversion. Step 1: cluster using correlation distance. Step 2: reorder assets by dendrogram leaves (quasi-diagonalization; not spectral diagonalization). Step 3: recursively split the ordered list into two sublists. For each cluster $C$, construct inverse-variance weights $a_i=(1/\Sigma_{ii})/\sum_{j\in C}1/\Sigma_{jj}$, then cluster variance $v_C=a^\top\Sigma_Ca$. For two clusters A and B, HRP assigns capital inversely to their variances.
+\[\alpha_A=\frac{v_B}{v_A+v_B},\qquad\alpha_B=\frac{v_A}{v_A+v_B}.\]
+Derivation: if cluster returns are uncorrelated, minimize $\alpha^2v_A+(1-\alpha)^2v_B$; derivative $2\alpha v_A-2(1-\alpha)v_B=0$. HRP applies this even with nonzero intercluster covariance; it is a structured heuristic, not exact global variance optimization. If $v_A=.04$, $v_B=.01$, budgets are .2 and .8. Multiply descendant weights by branch fractions; total budget remains 1 by induction. Unlike ERC, HRP does not impose identical RCs.
+
+HERC (Hierarchical Equal Risk Contribution) uses a hierarchy and cluster cut, then intra/intercluster risk-budget rules. Variants differ in risk measure and tree. For a transparent variant, build ERC within each cluster, form matrix $A$ whose columns are these portfolios (zero outside cluster), compute cluster covariance $A^\top\Sigma A$, then ERC across clusters. Final weights $w=A b$ where $b$ is cluster portfolio. This variant, implemented as \texttt{Cluster ERC}, equalizes aggregate cluster risk: $b_j(A^\top\Sigma A b)_j$ equals the sum of variance contributions of its assets. It does not claim to exactly reproduce all HERC implementations. Compare group stability, costs and exposures.
+
+\subsection{HRP: full recursive four-asset calculation}
+HRP (Hierarchical Risk Parity) builds a hierarchy, reorders assets and allocates capital by recursive bisection. A sub-cluster variance uses internal inverse-variance weights before recursion. Assume order A,B,C,D and diagonal variances $0.01,0.04,0.09,0.16$. The first two sub-clusters are AB and CD.
+
+\[
+\begin{aligned}v_{AB}&=(100+25)^{-1}=0.008,\\v_{CD}&=(11.1111+6.25)^{-1}=0.0576,\\a_{AB}&=\frac{v_{CD}}{v_{AB}+v_{CD}}=0.87805,\quad a_{CD}=0.12195.\end{aligned}
+\]
+Within AB split A and B using $0.04/(0.01+0.04)=0.8$ and 0.2; within CD, C receives $0.16/(0.09+0.16)=0.64$ and D 0.36. Final weights are 70.24, 17.56, 7.80, 4.39 percent. They sum to one up to rounding. In this diagonal case HRP recovers global minimum-variance weights. With between-cluster covariances the inverse-variance split explicitly ignores the cross term at the upper allocation level. It targets structural robustness, not the exact Markowitz optimum.
+
+HERC (Hierarchical Equal Risk Contribution) uses a hierarchy and terminal clusters, then a risk-contribution allocation rule between branches and within clusters. Specify the number of clusters, risk measure and intra-cluster allocation; variants exist. HRP is not automatically global ERC.
+
+
+\subsection{HRP, HERC and Cluster ERC: three distinct architectures}
+HRP is a recursive construction rule, not a global objective. It exploits the correlation tree without inverting the full covariance. At each node, estimate branch risks using internal inverse-variance portfolios, then allocate capital masses. Standard HRP splits halves of the quasi-diagonalized list; splitting directly along tree children is a variant. A different leaf order can affect results.
+\begin{center}\begin{tikzpicture}[>=stealth, every node/.style={align=center,font=\small}]
+\node[draw=navy,rounded corners,fill=navy!5] (r) at (0,0) {$1$};
+\node[draw=teal,rounded corners,fill=teal!8] (a) at (-3,-1.5) {$AB: .87805$};
+\node[draw=teal,rounded corners,fill=teal!8] (b) at (3,-1.5) {$CD: .12195$};
+\node[draw=muted,rounded corners] (aa) at (-4.5,-3) {$A: .70244$};
+\node[draw=muted,rounded corners] (ab) at (-1.5,-3) {$B: .17561$};
+\node[draw=muted,rounded corners] (ba) at (1.5,-3) {$C: .07805$};
+\node[draw=muted,rounded corners] (bb) at (4.5,-3) {$D: .04390$};
+\draw[->] (r)--(a);\draw[->] (r)--(b);\draw[->] (a)--(aa) node[midway,left] {.8};\draw[->] (a)--(ab) node[midway,right] {.2};\draw[->] (b)--(ba) node[midway,left] {.64};\draw[->] (b)--(bb) node[midway,right] {.36};
+\end{tikzpicture}\end{center}
+This diagram uses the four-asset diagonal example. Each child receives parent mass multiplied by local allocation; this preserves the weight sum by induction. For correlated branches, true variance is $a^2v_A+(1-a)^2v_B+2a(1-a)c$, with $c$ branch covariance. Differentiating gives the unconstrained minimum $a=(v_B-c)/(v_A+v_B-2c)$; HRP uses the formula with $c=0$. The advantage is less exploitation of noisy inter-cluster covariance, but the cost is foregoing global optimality.
+\step{Raffinot's HERC: a variance-based version}
+HERC differs from HRP by cutting the tree into terminal clusters and then following the actual branches of that hierarchy. One way to choose the number of groups is the \emph{gap statistic} of Tibshirani, Walther and Hastie (2001): compare within-cluster dispersion $W_K$ with dispersion on unstructured reference data. If $W_K^{*(b)}$ is reference simulation $b$'s dispersion and $B$ is the number of simulations, the criterion is
+\[
+\mathrm{Gap}(K)=\frac1B\sum_{b=1}^{B}\ln W_K^{*(b)}-\ln W_K.
+\]
+The classical rule chooses the smallest $K$ such that $\mathrm{Gap}(K)\ge\mathrm{Gap}(K+1)-s_{K+1}$, where $s_{K+1}$ is the reference log-dispersion standard deviation times $\sqrt{1+1/B}$. A mandate may instead specify a fixed cut. This criterion does not optimize Sharpe.
+
+In the variance-based version described by Raffinot, compute each terminal cluster $C$'s inverse-variance internal weights $a_C$, then $v_C=a_C^\top\Sigma_C a_C$. For any branch $A$ containing several terminal clusters, define $Q_A=\sum_{C\subset A}v_C$. At each two-branch node $A,B$, split parent mass using
+\[z_A=\frac{Q_B}{Q_A+Q_B},\qquad z_B=1-z_A.\]
+Continue to terminal clusters, then apply their internal weights. The $Q_A$ are sums of internal risks, not necessarily actual aggregate portfolio variances. Example: three terminal clusters with variances .01, .04 and .09; the first two lie in the left branch. The root assigns .09/(.05+.09)=.642857 to the left, .357143 to the right. Within the left branch, proportions are .8/.2. Terminal masses are $(.514286,.128571,.357143)$. These are neither global ERC nor global GMV weights.
+
+This description follows the variance version documented in Raffinot (2018), DOI: \href{https://doi.org/10.2139/ssrn.3237540}{10.2139/ssrn.3237540}, and the review \emph{Hierarchical risk clustering versus traditional risk-based portfolios} (2026), DOI: \href{https://doi.org/10.1007/s00181-026-02900-x}{10.1007/s00181-026-02900-x}. Variants use other risk measures and within-cluster conventions. The following strict two-branch parity rule is an alternative, not the variance HERC formula above.
+
+\step{Variant: strict risk contribution parity across branches}
+HERC combines a tree cut, an intra-cluster allocation rule and hierarchical risk distribution. Variants differ in risk measure (volatility, ES) and branch treatment. A two-branch volatility parity rule, when portfolio risk is nonzero, requires:
+\begin{align*}
+a^2 v_A+a(1-a)c&=(1-a)^2v_B+a(1-a)c,\\
+a\sqrt{v_A}&=(1-a)\sqrt{v_B},\\
+\boxed{a=\frac{\sqrt{v_B}}{\sqrt{v_A}+\sqrt{v_B}}}.
+\end{align*}
+The cross term cancels in equal contributions, unlike minimum variance. With $v_A=.04,v_B=.01$, HRP allocates .2/.8, while this parity rule allocates 1/3 and 2/3. This is a two-branch parity rule, not a universal definition of HERC. A precisely specified alternative is Cluster ERC: solve ERC inside each group then ERC across aggregate portfolios. For the intra-cluster allocation matrix $A$ and capital budgets $z$, aggregate contributions satisfy:
+\[\sum_{i\in C_j}w_i(\Sigma w)_i=z_j(A^\top\Sigma A z)_j,\qquad w=Az.\]
+Global group risk equals the sum of its individual contributions. However, internal ERC need not hold globally when cross-group covariances differ. These methods can reduce implicit sector concentrations but depend on tree quality, risk measure, number of groups and temporal stability. Check global RCs after allocation.
+\subsection{Nested Clustered Optimization (NCO): two-level optimization}
+NCO aims to limit estimation noise by optimizing sub-universes and then optimizing across those aggregated portfolios. In the minimum-variance version, each cluster $C_j$ builds an allocation $a_j$ by solving $\min_{\mathbf1^\top a=1,a\ge0}a^\top\Sigma_{C_j}a$. Construct matrix $A$ of those internal weights, padded with zeros outside each cluster, and cluster covariance $\Sigma_c=A^\top\Sigma A$.
+\[
+\min_{z\ge0,\ \mathbf1^\top z=1}\tfrac12 z^\top\Sigma_c z,\qquad w=Az.
+\]
+The solution is optimal over the portfolio subspace specified by $A$, since $z^\top\Sigma_cz=(Az)^\top\Sigma(Az)$. It need not be global GMV: fixed internal proportions may prevent offsets between assets in different clusters. Compared with HRP, NCO reintroduces cross-cluster covariance; compared with Cluster ERC, it minimizes variance rather than enforcing risk budgets. Mean-variance versions replace objectives and aggregate means $A^\top\mu$ as well. Advantage: smaller-dimensional problems; limitations: partition dependence and subproblem constraints. Test out of sample rather than infer guaranteed risk reduction.
+
+\Needspace{6\baselineskip}\section{Affinity Propagation: objective and messages}
+Affinity Propagation (AP) selects exemplars from observations rather than imposing $K$ centers as k-means does. Let $s(i,k)$ be similarity of asset $i$ to candidate exemplar $k$: use $-d_{ik}^2$ off diagonal, for example. Diagonal $s(k,k)$ is a preference, not ordinary similarity; high preference encourages selection. Objective is maximize $\sum_i s(i,c_i)$ subject to consistency: if an asset chooses $k$ as center, then $c_k=k$. The combinatorial problem is approximated by max-sum message passing.
+
+Responsibility $r(i,k)$: advantage of choosing $k$ over the best alternative, accounting for availabilities $a(i,k')$. Availability $a(i,k)$: support from other assets for candidate $k$. Updates are:
+\begin{align*}r(i,k)&=s(i,k)-\max_{k'\ne k}\{a(i,k')+s(i,k')\},\\
+a(i,k)&=\min\{0,r(k,k)+\sum_{i'\notin\{i,k\}}\max(0,r(i',k))\},\quad i\ne k,\\
+a(k,k)&=\sum_{i'\ne k}\max(0,r(i',k)).\end{align*}
+Explanation: for $i\ne k$, if $k$ has insufficient support, assignment is penalized by its own responsibility plus positive support from others; with adequate support, no extra penalty (cap zero). On diagonal, positive support from others is accumulated without a penalty. Initialize $a=r=0$, update responsibilities then availabilities. To avoid oscillations, damp each message $m\leftarrow\lambda m_{old}+(1-\lambda)m_{new}$, $\lambda\in[0,1)$. Candidate exemplars have $r(k,k)+a(k,k)>0$; assign other points by similarities to selected centers and check consistency. No guarantee of global combinatorial optimum or convergence. Using first/second row maxima and column positive sums costs $O(n^2)$ per iteration and $O(n^2)$ memory.
+
+Example: similarities $s(i,k)=-.1$ within group and $-.8$ across groups, preference $-.3$. One center per group is more attractive than assigning all to one; lower preferences encourage fewer centers, without universal monotonicity in practice. To favor a particular ETF as representative, raise its preference and check outcome; this does not formally force it. For mandatory centers, constrain assignments with $c_k=k$ for required centers, or use constrained k-medoids. Do not assign enormous preferences without checking convergence and coverage.
+
+\subsection{Affinity Propagation: preferences, fixed centres and convergence}
+Affinity Propagation (AP) selects exemplars from observations. Let $c_i$ be the centre assigned to asset $i$ and $s(i,k)$ similarity to candidate centre $k$. Maximise $\sum_i s(i,c_i)$ subject to consistency: a selected centre selects itself. A correlation matrix can be transformed into similarity $s(i,k)=-d_{ik}^2$ for $i\ne k$, while diagonal $s(k,k)=p_k$ is a preference, not autocorrelation.
+
+Example: three assets, symmetric similarities A-B -0.1, B-C -0.4, A-C -0.5, common preference $p=-0.3$. One centre B yields $-0.1-0.3-0.4=-0.8$. Two centres B and C yield $-0.1-0.3-0.3=-0.7$. Three centres yield $-0.9$. Two centres are optimal here (A and C also possible). Raising preference increases the attraction of becoming a centre; it does not mechanically fix cluster count.
+
+Responsibility messages compare centre attraction with alternatives; availabilities aggregate support from other points. Damping replaces a raw new message $m_{new}$ with $(1-\lambda)m_{new}+\lambda m_{old}$, $0\le\lambda<1$, to reduce oscillations. Check exemplar stability across windows and report non-convergence. If centres must be imposed, a high preference encourages selection but does not guarantee it universally. To guarantee a constraint explicitly impose $c_k=k$ for required centres and prohibit ineligible centres in a constrained clustering solver, or assign points to fixed centres. Distinguish a preference heuristic from a hard constraint.
+
+
+\subsection{Affinity Propagation: combinatorial formulation and message derivation}
+AP searches for actual centers (exemplars) and consistent assignments. Unlike k-means, the number of centers results from preference costs. To expose the objective, introduce binary variables $z_{ik}$ equal to 1 if $i$ selects $k$. Then $z_{kk}=1$ means center $k$ is open:
+\begin{align*}
+\max_z\quad &\sum_{i,k}s(i,k)z_{ik},\\
+\text{s.t.}\quad &\sum_k z_{ik}=1,\qquad z_{ik}\le z_{kk},\\
+&z_{ik}\in\{0,1\}.
+\end{align*}
+This is a facility-location formulation. If $p_k=s(k,k)$ is negative, opening a center costs $-p_k$; assigning to other centers has its own cost. Increasing $p_k$ favors opening it. The median off-diagonal similarity is a starting point, not an optimality rule. For valid correlation $\rho_{ik}$, distance $d=\sqrt{(1-\rho)/2}$ leads to $s=-d^2=(\rho-1)/2$ off diagonal. Replace the diagonal with $p_k$, not automatically zero.
+\step{Why responsibilities have this form}
+Max-sum compares two decisions for the same asset: selecting $k$ or selecting the best competitor. Other candidates have score $s(i,k')+a(i,k')$, where availability summarizes the center constraint. The score difference, without double-counting availability of $k$, gives:
+\[r(i,k)=s(i,k)-\max_{k'\ne k}\{s(i,k')+a(i,k')\}.\]
+To derive off-diagonal availability, compare two configurations of the constraint associated with center $k$, excluding asset $i$. If $i$ selects $k$, the center must open; the additional total benefit is $Q=r(k,k)+\sum_{j\notin\{i,k\}}\max(0,r(j,k))$. If $i$ does not select it, the center can open or close: the best score is $\max(0,Q)$. Their difference is $Q-\max(0,Q)=\min(0,Q)$. For $i=k$, opening permits other assets' positive responsibilities, whereas closing excludes them. This yields the positive sum on the diagonal. The local derivation explains updates, not global convergence on a graph with cycles.
+\step{Mandatory centers, cluster count and convergence failure}
+For a set $M$ of mandatory representatives, add $z_{kk}=1$ for $k\in M$ to the binary problem. To forbid a candidate, impose $z_{kk}=0$; consistency then prevents any assignment to it. To enforce exactly $K$ centers, add $\sum_k z_{kk}=K$. Standard AP updates do not guarantee these constraints: use an integer solver for small universes or constrained assignment/medoids. If centers are fully fixed, each non-center independently selects the highest-similarity candidate and each center assigns itself. A minimum group-size constraint would couple assignments again.
+Damping reduces responsibility and availability oscillations but does not make AP convex. Define a maximum iteration count, a center-stability window and a documented fallback (e.g. retain the previous partition if still eligible). Test preferences and robustness to covariance-window changes. Advantages: actual representatives and endogenous group count; limits: quadratic memory, sensitivity to preferences, ties and nonconvergence. A center is not necessarily the financially best security: apply eligibility filters first.
+
+\subsection{QIS application: AP + ERC, two distinct constructions}
+Consider assets A, B and C with equal 20\% volatility, $\rho_{AB}=.8$ and other correlations zero. Off-diagonal similarities are $s_{AB}=-.1$ and $s_{AC}=s_{BC}=-.5$. With common preference $-.25$, three centers yield score $-.75$. Two centers A and C, assigning B to A, yield $-.25-.25-.1=-.60$. A alone gives $-.25-.1-.5=-.85$. B and C form another two-center optimum by symmetry.
+
+\step{Architecture 1: exemplar selection followed by ERC}
+Only A and C remain in the portfolio. Their covariance is diagonal and volatilities equal, so ERC assigns 50/50 weights. B is excluded. This aims for a more parsimonious portfolio, but exemplar-specific risk remains.
+
+\step{Architecture 2: allocation across all securities}
+Groups are AB and C. Within AB, internal ERC gives 50/50 and group variance is .036. Group C has variance .04. ERC across these uncorrelated groups gives $z_{AB}=.2/(\sqrt{.036}+.2)=.513167$ and $z_C=.486833$. Final weights are $(.25658,.25658,.48683)$. Global risk shares are $(.25,.25,.50)$: each group receives half the risk, not each security. This architecture excludes no asset but requires specifying group budgets.
+
+\key{Specify whether AP is used for selection or group construction. The same partition can produce very different indices. Check weight sum, risk budgets, caps, liquidity and turnover after every rebuild.}
+
+\Needspace{6\baselineskip}\section{Black-Litterman, robustness and CVaR allocation}
+\step{Bayesian estimation, robustness and tail risk: three objectives}
+Black--Litterman seeks an expected-return estimate consistent with a prior and noisy views, not weights directly. For unknown mean $m$, prior $\pi$ with covariance $C_0$ and views $q=Pm+e$ with error covariance $\Omega$, minimize
+\[\tfrac12(m-\pi)^\top C_0^{-1}(m-\pi)+\tfrac12(Pm-q)^\top\Omega^{-1}(Pm-q).\]
+With positive-definite covariances, this is strictly convex. The first term penalizes deviations from the prior; the second penalizes deviations from views according to their confidence. Then feed the posterior mean into the allocation objective under capital and risk constraints. Robust optimization instead seeks the best portfolio for the worst expected return in an uncertainty set. CVaR seeks to minimize average tail losses subject to investment constraints. These three methods answer different questions.
+
+Markowitz is sensitive to means; Black-Litterman combines an equilibrium prior and uncertain views. Let $\pi$ be excess return prior, $\tau\Sigma$ its uncertainty covariance ($\tau>0$), $P$ view matrix (one row per view), $q$ expected view values and $\Omega$ covariance of view errors. Here $P$ is not a price and $q$ not dividend yield. Reverse-optimization prior $\pi=\gamma\Sigma w_M$ follows from market optimality in mean-variance with cash. Gaussian model: $\mu\sim N(\pi,\tau\Sigma)$, $q=P\mu+\epsilon$, $\epsilon\sim N(0,\Omega)$ independent. Log posterior, up to a constant, is minus half the sum of two quadratic distances. Minimize:
+\begin{align*}J(\mu)&=\tfrac12(\mu-\pi)^\top(\tau\Sigma)^{-1}(\mu-\pi)\\
+&\quad+\tfrac12(q-P\mu)^\top\Omega^{-1}(q-P\mu),\\
+0&=(\tau\Sigma)^{-1}(\mu-\pi)+P^\top\Omega^{-1}(P\mu-q),\\
+\mu_{BL}&=[(\tau\Sigma)^{-1}+P^\top\Omega^{-1}P]^{-1}\\
+&\quad\times[(\tau\Sigma)^{-1}\pi+P^\top\Omega^{-1}q].\end{align*}
+Posterior mean covariance is the inverse bracketed precision, distinct from predictive return covariance (add return noise under the model). Large $\Omega$ means unreliable views and result near prior. Relative view A over B by 2\%: row $(1,-1,0,\ldots)$ and $q=.02$. Solve systems rather than invert by hand. In robust optimization suppose mean error $\mu=\hat\mu+Au$, $\|u\|\le\varepsilon$. Worst expected return is $\hat\mu^\top w-\varepsilon\|A^\top w\|$ (Cauchy--Schwarz, equality in opposite direction). This gives a convex uncertainty penalty.
+
+\textbf{CVaR/ES.} For scenarios $R_s$ and loss $L_s=-w^\top R_s$, minimize ES under budget/return constraints. Introduce $z$ (threshold) and $u_s\ge0$ with $u_s\ge-w^\top R_s-z$; the objective is linear:
+\[\min_{w,z,u}\ z+\frac{1}{N(1-\alpha)}\sum_{s=1}^N u_s.\]
+The representation is proved in vol. 9; optimizing $u_s$ gives excess losses exactly. The model depends heavily on scenarios and may concentrate on sample artifacts. Test rare scenarios and liquidity constraints.
+
+\subsection{Black-Litterman: step-by-step Bayesian update}
+The model combines equilibrium return $\pi=\delta\Sigma w_m$ (risk aversion $\delta$ and market weights $w_m$) and views. Assume $\mu\sim N(\pi,\tau\Sigma)$, with $\tau>0$ scaling prior uncertainty. Views are $q=P\mu+\varepsilon$, with matrix $P$ and independent Gaussian noise of positive definite covariance $\Omega$. Posterior density is proportional to prior times likelihood.
+
+\[
+-2\log p(\mu\mid q)= (\mu-\pi)^\top(\tau\Sigma)^{-1}(\mu-\pi)+(q-P\mu)^\top\Omega^{-1}(q-P\mu)+c.
+\]
+Term $c$ does not depend on $\mu$. Expand both squares, collect quadratic and linear terms, and set the gradient to zero. Posterior covariance $M$ is the inverse of the summed precisions.
+
+\[
+\begin{aligned}M&=[(\tau\Sigma)^{-1}+P^\top\Omega^{-1}P]^{-1},\\\mu_{BL}&=M[(\tau\Sigma)^{-1}\pi+P^\top\Omega^{-1}q].\end{aligned}
+\]
+Scalar case: prior mean 5 percent and standard deviation 2 percent, view 9 percent and standard deviation 4 percent. Precisions are $2500$ and $625$. Posterior mean $(2500\times0.05+625\times0.09)/3125=5.8\%$. The more uncertain a view, the less it shifts the prior. Predictive return covariance is not simply $M$: it also includes conditional return risk.
+
+\subsection{Robustness: expected-return uncertainty}
+Means are much harder to estimate than volatilities over short windows. Consider ellipsoidal mean uncertainty: $\mu=\hat\mu+C^{1/2}u$ with $\|u\|\le\kappa$, where positive definite $C$ represents estimation uncertainty and $\kappa$ set size. Worst expected return for weights $w$ is minimum of $w^\top\mu$.
+
+\[
+\min_{\|u\|\le\kappa}w^\top(\hat\mu+C^{1/2}u)=w^\top\hat\mu-\kappa\sqrt{w^\top Cw}.
+\]
+Proof is Cauchy-Schwarz: perturbation $(C^{1/2}w)^\top u\ge-\kappa\|C^{1/2}w\|$, attained by $u$ opposite that vector with norm $\kappa$. Robust optimisation maximises this worst return minus variance penalty and costs. Extra penalty reduces appetite for directions with uncertain means. It does not guarantee future performance if true model lies outside chosen set.
+
+
+\subsection{Black--Litterman: updating views and deriving weights}
+The model does not directly output a portfolio; it produces a posterior mean for optimization. It aims to reduce instability of expectations by anchoring them to a prior. Let $C_0=\tau\Sigma$, the prior uncertainty covariance. Applying Woodbury to posterior precision gives a form requiring only a system of dimension equal to the number of views:
+\begin{align*}
+G&=C_0 P^\top(PC_0P^\top+\Omega)^{-1},\\
+\mu_{BL}&=\pi+G(q-P\pi),\\
+M&=C_0-GPC_0.
+\end{align*}
+To verify the mean, multiply by $C_0^{-1}+P^\top\Omega^{-1}P$: its product with $G$ equals $P^\top\Omega^{-1}$; this recovers the original stationarity equation. $G$ transforms disagreement between views and prior into expected-return updates. In the chapter's scalar example, gain is $0.0004/(0.0004+0.0016)=.2$; hence $5\%+.2(9\%-5\%)=5.8\%$. Posterior mean variance is $.00032$. If future returns conditional on the mean have covariance $\Sigma$, predictive covariance is $\Sigma+M$. Do not use $M$ alone as return covariance.
+Once excess returns are obtained, solve for example $\max_w\{w^\top\mu_{BL}-\gamma w^\top\Sigma_{\rm pred}w/2\}$ subject to mandate constraints. Unconstrained with cash, $w=\Sigma_{\rm pred}^{-1}\mu_{BL}/\gamma$. Using the original covariance and reverse-optimization prior, no views recovers market weights under those assumptions. Advantages: absolute and relative views, explicit confidence; drawbacks: subjective prior, uncertainty and views, and estimated covariance. Test no views, very uncertain views, contradictory views and weight limits.
+\step{Robust optimization: conic reformulation}
+With mean in an ellipsoid $\hat\mu+C^{1/2}u$, $\|u\|\le\kappa$, worst-case mean introduces a norm penalty. Introducing $t$ as an upper bound on that norm yields:
+\[\min_{w,t}\ \tfrac\gamma2w^\top\Sigma w-\hat\mu^\top w+\kappa t,\quad \|C^{1/2}w\|_2\le t,\quad \mathbf1^\top w=1.\]
+The problem is convex for PSD $\Sigma$, $\gamma,\kappa\ge0$, with possible additional convex constraints. This does not guarantee protection against every crisis: the result protects against the specified uncertainty set. Too large a radius may yield an excessively conservative allocation; too small leaves instability.
+\Needspace{6\baselineskip}\section{Factors, robust scores and neutralization}
+A factor is an observable characteristic or benchmark portfolio return. Momentum: past return (e.g., 12 months skipping most recent month); value: price relative to fundamentals; quality: profitability, debt, stability; size: capitalization; low vol: past volatility; carry: income/carry under explicit convention. Specify data available at decision time (actual financial-report publication) and score direction. For $x_i$, classical z-score $(x_i-\bar x)/s_x$. Robust version uses median $m$ and MAD (median absolute deviation) $\operatorname{median}|x_i-m|$; under normality $1.4826\,MAD$ estimates sd because median of $|Z|$ is $N^{-1}(.75)$, where $Z$ is standard normal and $N(x)=\Pp(Z\le x)$ is its cumulative distribution function. Winsorize score to $[-3,3]$ to reduce extremes; explicitly handle zero MAD and missing data.
+
+To neutralize sector, size or beta, regress score $s$ on exposure matrix $X$ (sector columns and controls) and take residual $s-X\hat\beta$. With OLS, $X^\top(s-X\hat\beta)=0$: sample orthogonality. For long-short weights, impose $X^\top w=0$ directly when target exposure is zero; neutral scores do not guarantee neutral weights after ranking and clipping. Combine standardized factors with fixed or out-of-sample-validated weights. Limit turnover with buffers and constraints, monitor factor correlation, concentration and liquidity. ESG constraints or exclusions require dated data, eligibility rules and missing-value treatment; do not presume universal regulation.
+
+\subsection{Factor investing: standardise, neutralise and construct weights}
+A raw score is not a portfolio exposure. For factor $x_i$ (e.g. value ratio), compute median $m$ and median absolute deviation $MAD=\operatorname{median}|x_i-m|$. Under normality $1.4826MAD$ estimates standard deviation. If MAD is positive, set $z_i=(x_i-m)/(1.4826MAD)$ and clip to $[-3,3]$. If MAD is zero, define an explicit zero-score or alternative estimator policy.
+
+Let $X$ be the full-rank matrix of unwanted exposures (sectors, countries, beta). Regression $z=X\beta+e$ minimises $\|z-X\beta\|^2$. Normal equations give $\hat\beta=(X^\top X)^{-1}X^\top z$. Residual score $e=z-X\hat\beta$ satisfies:
+
+\[
+X^\top e=X^\top z-X^\top X(X^\top X)^{-1}X^\top z=0.
+\]
+With four scores 2,1,-1,-2 in sectors A,A,B,B, subtract sector means to get 0.5,-0.5,0.5,-0.5. Scores no longer have average sector bias. But top-k selection or weight constraints may recreate sector exposure: check $X^\top w$ after allocation. Accounting data must use publication dates, not fiscal period ends.
+
+
+\subsection{From factor scores to implementable allocation}
+A factor index follows a precise workflow: define the point-in-time universe, calculate signals using available data, align score direction, neutralize when required, select and weight under constraints. For example, for four raw scores $1,2,3,100$, median is 2.5 and MAD is 1. The last security's robust score is $97.5/1.4826\simeq65.76$, capped at 3 by winsorization. It remains favored but no longer arbitrarily dominates the combination.
+\[s_i=\sum_{j=1}^k a_j z_{ij},\qquad \sum_j a_j=1,\quad a_j\ge0.\]
+$z_{ij}$ is security $i$'s standardized score for factor $j$, and $a_j$ the signal weight. One rule selects top scores and equal-weights; another maximizes total score under active risk budget, caps and turnover. If $s$ is a signal rather than a calibrated expectation, the objective must be expressed as a score rather than a return in euros:
+\[\max_w\ s^\top w-\tfrac\lambda2(w-w_b)^\top\Sigma(w-w_b),\quad \mathbf1^\top w=1,\quad 0\le w\le u.\]
+$w_b$ is the benchmark, $u$ the caps, and $\lambda$ a penalty coefficient calibrated in score units. Signals can be correlated: combining momentum and low-vol without checking correlations can create unexpected concentration. Entry/exit buffers reduce turnover around the cutoff. Factor advantages: transparency and reproducible rules; drawbacks: crowding, regime changes, data errors and trading costs.
+\Needspace{6\baselineskip}\section{Lab: compare allocations}
+The synthetic universe contains six assets, vols 18, 22, 12, 10, 24, 20\%, correlation .75 within three pairs and .15 across groups. Compare EW, IV, GMV, long-only mean-variance, ERC, HRP, cluster ERC and AP+ERC with identical covariance. Expected returns are hypothetical and the risk comparison is ex ante, not historical performance. The lab calculates risk shares and checks ERC budgets. To turn it into an out-of-sample study, estimate on past window, freeze weights, simulate next period with costs and repeat; also compare condition number before/after shrinkage. An AP+ERC thematic index must specify point-in-time universe, clustering frequency and failure-to-converge rules.
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=.82\linewidth,height=6.2cm,grid=major,grid style={gray!15},tick label style={font=\small},label style={font=\small},legend style={font=\scriptsize,draw=none,fill=white},legend pos=north east,xlabel={Asset},ylabel={Share (\%)},xtick={1,2,3,4,5,6}]
+\addplot[teal,thick,mark=*] coordinates {(1,16.666667) (2,16.666667) (3,16.666667) (4,16.666667) (5,16.666667) (6,16.666667)};
+\addlegendentry{EW}
+\addplot[gold,thick,mark=*] coordinates {(1,16.859105) (2,-0.68935858) (3,8.7620265) (4,63.088344) (5,-0.52890672) (6,12.50879)};
+\addlegendentry{GMV}
+\addplot[purple,thick,mark=*] coordinates {(1,14.775017) (2,12.08865) (3,22.162525) (4,26.59503) (5,11.081263) (6,13.297515)};
+\addlegendentry{ERC}
+\addplot[navy,thick,mark=*] coordinates {(1,11.635444) (2,8.7810137) (3,31.001875) (4,37.698839) (5,4.4601754) (6,6.4226526)};
+\addlegendentry{HRP}
+\addplot[muted,thick,mark=*] coordinates {(1,11.738065) (2,9.603871) (3,26.950117) (4,32.340141) (5,8.8035484) (6,10.564258)};
+\addlegendentry{AP ERC}
+\end{axis}
+\end{tikzpicture}
+\par\small Ex ante comparison on six synthetic assets.
+\end{center}
+
+
+\subsection{Common lab: weights, risk and expected return}
+To compare objectives rather than different universes, take three assets with 20\% volatility and correlations $(\rho_{12},\rho_{13},\rho_{23})=(.8,0,0)$. Synthetic annual expected returns are $(8,7,5)\%$, risk-free rate 2\%. Results below use the same covariance; no historical performance series is assumed. Weights and annual volatility are percentages and return is an arithmetic expectation.
+\begin{center}\begin{tabular}{lrrrrr}\toprule Method & $w_1$ & $w_2$ & $w_3$ & Vol. & Return\\\midrule
+EW / IV & 33.33 & 33.33 & 33.33 & 14.30 & 6.67\\
+GMV / MD & 26.32 & 26.32 & 47.37 & 13.76 & 6.32\\
+ERC & 29.93 & 29.93 & 40.15 & 13.91 & 6.50\\
+Tangency & 60.98 & 6.10 & 32.93 & 14.74 & 6.95\\
+\bottomrule\end{tabular}\end{center}
+Equal weighting and inverse vol coincide because volatilities are equal. MD and GMV coincide for the same reason: the diversification-ratio numerator is constant on the simplex. ERC increases the diversifying asset's weight, but less than GMV; tangency overweights the asset with the strongest expected return. The chart shows relative risk contributions:
+\begin{center}\begin{tikzpicture}\begin{axis}[revision,width=.86\linewidth,height=5.2cm,ybar,bar width=7pt,symbolic x coords={EW,GMV,ERC,TAN},xtick=data,ymin=0,ymax=85,ylabel={Risk share (\%)},legend pos=north west,enlarge x limits=.16]\addplot[fill=teal!75,draw=teal] coordinates {(EW,39.130435) (GMV,26.315789) (ERC,33.333333) (TAN,73.891626)};\addlegendentry{Asset 1}
+\addplot[fill=gold!75,draw=gold] coordinates {(EW,39.130435) (GMV,26.315789) (ERC,33.333333) (TAN,6.157635)};\addlegendentry{Asset 2}
+\addplot[fill=purple!75,draw=purple] coordinates {(EW,21.739130) (GMV,47.368421) (ERC,33.333333) (TAN,19.950739)};\addlegendentry{Asset 3}
+\end{axis}\end{tikzpicture}\end{center}
+It would be wrong to choose the method solely by expected return in the table: these means are assumed known, whereas in practice they are noisy. For validation, re-estimate covariance and weights using only data preceding each decision, execute at the prescribed fixing, measure drift-adjusted turnover, charge costs and financing, then compare out-of-sample Sharpe, drawdown, ES, tracking error and weight stability.
+\Needspace{6\baselineskip}\section{Worked example: ERC is not inverse volatility}
+To isolate correlation effects, consider three assets with identical 20\% volatility. Assets 1 and 2 have correlation .8; asset 3 is uncorrelated with both. Risk budgets are equal. Covariance $\Sigma=.04R$, where $R$ is the following correlation matrix.
+\[R=\begin{pmatrix}1&.8&0\\.8&1&0\\0&0&1\end{pmatrix}.\]
+Inverse volatility gives $w_1=w_2=w_3=1/3$. Compute $\Sigma w$: first two components $.04(1.8)/3=.024$, third $.04/3=.013333$. Variance contributions $w_i(\Sigma w)_i$ are $.008,.008,.004444$. Sum $.020444$, hence risk shares $39.13\%,39.13\%,21.74\%$. Capital is equal, risk is not. ERC is unique under positive-definite covariance and positive budgets; symmetry implies $w_1=w_2=a$, $w_3=b$, with $2a+b=1$. Equate contributions:
+\begin{align*}
+.04(1.8)a^2&=.04b^2,\\
+b&=\sqrt{1.8}\,a,\\
+a&=\frac{1}{2+\sqrt{1.8}}\simeq.29925,\\
+b&=\frac{\sqrt{1.8}}{2+\sqrt{1.8}}\simeq.40149.
+\end{align*}
+Check weights sum to 1 and contributions are equal. Asset 3 deserves a larger weight because it provides diversification. Compare GMV (global minimum variance): minimize $.04[3.6a^2+b^2]$ subject to $b=1-2a$. Differentiate: $7.2a-4(1-2a)=0$, so $a=4/15.2=0.26316$, $b=.47368$. GMV gives greater weight to the diversifier because its objective differs. Minimum risk does not mean most evenly distributed risk. In stress where all three correlations rise, optimal weights change. Allocation must incorporate estimation, costs and robustness.
+
+\subsection{Why inverse volatility and ERC sometimes coincide}
+Write $\Sigma=D_\sigma R D_\sigma$, where $D_\sigma$ is the diagonal of positive volatilities and $R$ correlation. Under inverse vol, $w_i\sigma_i=c$ for every asset. Compute contributions:
+\begin{align*}
+(\Sigma w)_i&=\sigma_i c\sum_j R_{ij},\\
+w_i(\Sigma w)_i&=c^2\sum_j R_{ij},\\
+r_i&=\frac{\sum_jR_{ij}}{\sum_{k,j}R_{kj}}.
+\end{align*}
+Thus if the IV portfolio has strictly positive variance, IV is ERC if and only if correlation row sums coincide. This includes constant correlation and the two-asset case. For the chapter's three assets, row sums are $(1.8,1.8,1)$, giving shares $(1.8,1.8,1)/4.6$. Equal standalone exposures do not suffice for equal global risk contributions. If covariance is PSD but singular and IV variance is zero, shares are undefined; handle this before any ERC calculation.
+\Needspace{6\baselineskip}\section{Worked HRP example and cluster selection}
+Reuse the three assets. Distance between 1 and 2 is $\sqrt{(1-.8)/2}=.3162$, between each and 3 it is $.7071$. The dendrogram merges 1 and 2 first, then that group with 3. To avoid the peculiarity of HRP midpoint splits with three leaves, explicitly illustrate allocation across the two tree branches. Internal group A=(1,2) weights are (.5,.5) by inverse variance; its variance is
+\[v_A=.5^2(.04)+.5^2(.04)+2(.5)(.5)(.032)=.036.\]
+\begin{center}\begin{tikzpicture}[x=2cm,y=4cm]
+\draw[gray!50,->] (-.45,0)--(-.45,.82);
+\node[anchor=east] at (-.45,.3162){\small .316};\node[anchor=east] at (-.45,.7071){\small .707};
+\draw[teal,thick] (0,0)--(0,.3162)--(1,.3162)--(1,0);
+\draw[teal,thick] (.5,.3162)--(.5,.7071)--(2,.7071)--(2,0);
+\foreach \x/\i in {0/1,1/2,2/3}{\node[anchor=north] at (\x,0){Asset \i};}
+\end{tikzpicture}\end{center}
+Group B=(3) has variance .04. A budget $.04/(.036+.04)=.52632$, B budget .47368. Final weights (.26316,.26316,.47368), coinciding here with GMV since cross-group covariance is zero and internal weights minimize variance. With correlated groups one must include $c=\Cov(R_A,R_B)$ and solve $a=(v_B-c)/(v_A+v_B-2c)$ for two-group minimum variance. Standard HRP ignores this term in recursive splitting: a robustness choice, not a universal equality. A risk-budget variant on the two groups uses $a\sqrt{v_A}=(1-a)\sqrt{v_B}$ and gives $a=\sqrt{.04}/(\sqrt{.036}+\sqrt{.04})\simeq.51317$. Within A, each receives half its capital budget. Global group risk contributions match but not every asset's. This shows why clustering objective and architecture must be explicit.
+
+\subsection{Choosing cluster structure: validation rather than opportunistic optimization}
+Hierarchical weights depend on correlations and leaf order. A small change in distance can alter a merge even if variances remain stable. To test robustness, re-estimate clusters on subsamples or date blocks (preserving temporal dependence). Define a co-membership matrix $P_{ij}=B^{-1}\sum_{b=1}^B\ind_{\{c_i^{(b)}=c_j^{(b)}\}}$, where $B$ is the number of resamples and $c_i^{(b)}$ security $i$'s cluster. Labels themselves do not matter; co-clustering frequency is interpretable.
+Example: two assets share a group in 85 out of 100 resamples, giving $P_{ij}=.85$. Co-membership near .5 suggests an unstable boundary. For a QIS strategy, specify rebuilding frequency, minimum observations, entry/exit handling and group caps. Compare partitions and weights, not just historical volatility. A stable partition can still be economically poor in stress: check exposures and tail dependence.
+\Needspace{6\baselineskip}\section{Affinity Propagation: manual message calculation}
+Take three assets whose similarities $s(i,k)$ are higher for closer series; diagonal entries are preferences for becoming exemplars. Let
+\[S=\begin{pmatrix}-.2&-.05&-.6\\-.05&-.2&-.55\\-.6&-.55&-.2\end{pmatrix}.\]
+Initialize all availabilities $a(i,k)=0$. Responsibility $r(i,k)$ compares assignment score to $k$ against the best other candidate. First undamped update:
+\begin{align*}
+r(1,1)&=-.2-\max(-.05,-.6)=-.15,\\
+r(1,2)&=-.05-\max(-.2,-.6)=.15,\\
+r(1,3)&=-.6-\max(-.2,-.05)=-.55,\\
+r(2,1)&=-.05-\max(-.2,-.55)=.15,\\
+r(2,2)&=-.2-\max(-.05,-.55)=-.15,\\
+r(2,3)&=-.55-\max(-.05,-.2)=-.50,\\
+r(3,3)&=-.2-\max(-.6,-.55)=.35.
+\end{align*}
+Positive responsibility from 1 to 2 means 2 seems a better candidate than alternatives for 1. Availabilities now incorporate willingness to be a center and support from other observations. For $k=2$, diagonal availability is $a(2,2)=\max(0,r(1,2))+\max(0,r(3,2))=.15$, since $r(3,2)=-.35$. For $i=1$, availability of 2:
+\[a(1,2)=\min(0,r(2,2)+\max(0,r(3,2)))=-.15.\]
+Indices 1 and 2 are symmetric and may oscillate; damping $\lambda\in[0,1)$ replaces each new message by $\lambda$ times old plus $(1-\lambda)$ times raw update. To favor 1 as a center, raise $s(1,1)$, but selection is not guaranteed. To verify the exact objective enumerate center sets for three points: centers choose themselves, each other point picks its best center. Centers (1,3): score $-.2-.05-.2=-.45$. Centers (2,3): same score. All centers: $-.6$. Only 3: $-.6-.55-.2=-1.35$. Only 1: $-.2-.05-.6=-.85$. Only 2: $-.05-.2-.55=-.8$. Centers (1,2): $-.2-.2-.55=-.95$. Thus the global optimum has two centers, 3 and either 1 or 2. AP is an approximate message-passing method on large universes; check convergence, stability and financial relevance. If centers must be imposed contractually, solve an explicit constrained problem rather than relying on very high preference.
+
+\subsection{Complete first pass and combinatorial benchmark}
+Use exactly this example's similarity matrix, initializing all availabilities and responsibilities to zero without damping. All nine responsibilities and availabilities after the first pass are:
+\[
+R^{(1)}=\begin{pmatrix}-.15&.15&-.55\\.15&-.15&-.50\\-.40&-.35&.35\end{pmatrix},\qquad
+A^{(1)}=\begin{pmatrix}.15&-.15&0\\-.15&.15&0\\0&0&0\end{pmatrix}.
+\]
+Center score $R_{kk}+A_{kk}$ is $(0,0,.35)$: the third security is a candidate, the first two are tied. Do not infer convergence from this single iteration. With three assets, enumerate center sets and obtain the best assignment for each set. Corresponding optimal scores (maximize) are:
+\begin{center}\begin{tabular}{lr}\toprule Open centers & Score\\\midrule
+$\{1\}$&-.85\\$\{2\}$&-.80\\$\{3\}$&-1.35\\$\{1,2\}$&-.95\\$\{1,3\}$&-.45\\$\{2,3\}$&-.45\\$\{1,2,3\}$&-.60\\\bottomrule\end{tabular}\end{center}
+Two optima coexist: centers 1 and 3, or 2 and 3. Score $-.45$ exceeds the three-center score $-.60$. An economic rule may break the tie between securities 1 and 2 (liquidity, costs, eligibility) using predefined criteria. If 2 is mandatory, the constrained optimum is $\{2,3\}$. This exact small-universe benchmark checks an AP implementation's objective score and consistency, without assuming message passing must always find the optimum.
+\Needspace{6\baselineskip}\section{Optimization with costs: turnover and CVaR}
+\step{Financial objective with costs and extreme risk}
+With turnover, maximize anticipated performance net of risk and transaction cost penalties. The term $\|w-w^-\|_1$ measures transactions required from actual pre-trade holdings; adding a cap may protect execution capacity. With CVaR, instead choose weights to reduce the average loss in the worst scenarios. The loss threshold $z$ becomes an auxiliary variable, and each $u_j\ge0$ represents the loss excess above that threshold. For $M$ equally probable return scenarios $R_j$, minimize
+\[z+\frac{1}{M(1-\alpha)}\sum_{j=1}^M u_j\]
+ subject to $u_j\ge -w^\top R_j-z$, $\mathbf1^\top w=1$, $w\ge0$, optionally $\mu^\top w\ge m$. This final floor prevents choosing a defensive portfolio inconsistent with the mandate. Determine $z$ jointly with the weights; do not fix a VaR and arbitrarily optimize a different tail. The affine formulation is a linear program; results depend on scenario representativeness.
+
+Classical Markowitz optimizes weights as though transactions were free. Let $w^0$ be prerebalance weights, $w$ target weights and $c_i$ proportional cost per unit weight traded. At normalized NAV approximate cost is $\sum_i c_i|w_i-w_i^0|$. A convex formulation with PSD covariance, risk aversion $\gamma>0$ and linear constraints is
+\[\min_w\frac\gamma2 w^\top\Sigma w-\mu^\top w+\sum_i c_i|w_i-w_i^0|,\quad \mathbf1^\top w=1,\ w\ge0.\]
+Introduce auxiliary $u_i\ge0$ such that $u_i\ge w_i-w_i^0$ and $u_i\ge -(w_i-w_i^0)$. If $c_i>0$, optimum sets $u_i=|w_i-w_i^0|$. This yields a quadratic problem with linear constraints. To cap turnover impose $\sum_i u_i\le\tau$ (or half, depending on convention). Example: prerebalance weights (.5,.5), costless target (.8,.2), buys .3 and sells .3, fee 10 bp per traded notional: $.001(.6)=.0006$, or 6 bp NAV, ignoring drift and financing. One-way turnover is .3. State the convention.
+
+For Expected Shortfall allocation, let $r_s$ be vector returns of equally likely scenarios $s=1,\ldots,m$. Loss $L_s=-w^\top r_s$. Introduce threshold $z$ and positive excesses $v_s$. Empirical ES objective is linear in these variables:
+\begin{align*}
+\min_{w,z,v}\quad &z+\frac{1}{m(1-\alpha)}\sum_{s=1}^m v_s,\\
+\text{s.t.}\quad &v_s\ge -w^\top r_s-z,\quad v_s\ge0,\\
+&\mathbf1^\top w=1,\quad w\ge0,\quad \mu^\top w\ge m_0.
+\end{align*}
+For fixed $w,z$, each optimal $v_s$ is exactly $(L_s-z)^+$; minimizing over $z$ recovers the variational ES representation from volume 9. Turnover auxiliaries can be added to the linear program. Beware: sparsely sampled empirical tails create unstable optima. Test resampling, stress, window changes and out-of-sample results.
+
+
+\subsection{Allocation constraints and turnover: full convex problem}
+For weights $w$, benchmark $w_b$, drifted previous weights $w^-$, means $\mu$ and covariance $\Sigma$, construct mean-variance objective with costs and active risk. Let $\lambda,\eta,c\ge0$ be penalty coefficients. Minimise:
+
+\[
+f(w)=-\mu^\top w+\tfrac{\lambda}{2}w^\top\Sigma w+\tfrac{\eta}{2}(w-w_b)^\top\Sigma(w-w_b)+c\sum_i|w_i-w_i^-|.
+\]
+Typical constraints are weights summing to one, asset bounds, sector/country caps, active-risk budget and turnover limit. With positive semidefinite covariance objective is convex; linear constraints and convex norm bounds preserve structure. To express turnover in a quadratic program introduce $u_i\ge0$ with $u_i\ge w_i-w_i^-$ and $u_i\ge-(w_i-w_i^-)$, then replace absolute values by $u_i$. With positive penalty, at optimum $u_i=|w_i-w_i^-|$.
+
+A solution may be infeasible if caps sum to less than one or neutrality constraints conflict. Test feasibility separately; do not silently relax constraints. In backtests record solver status, budget residual, violations and actually executed weights. Numerical solver convergence does not certify economic specification.
+
+
+\subsection{Expected Shortfall: objective proof and comparison with variance}
+VaR is a loss $L$ quantile; ES measures the tail average beyond this quantile, using a convention that handles probability atoms correctly. Let $\alpha\in(0,1)$ be the confidence level. For integrable loss, consider the convex function of $z$:
+\[F(z)=z+\frac{1}{1-\alpha}\E[(L-z)^+].\]
+Its left and right derivatives are respectively $1-\Pp(L\ge z)/(1-\alpha)$ and $1-\Pp(L>z)/(1-\alpha)$. Minimization requires $F'_-(z)\le0\le F'_+(z)$, equivalent to $\Pp(L<z)\le\alpha\le\Pp(L\le z)$. A VaR quantile is therefore a minimizer. For a continuous distribution, $\Pp(L>z)=1-\alpha$ at the quantile and $F(z)=\E[L\mid L>z]$. With atoms, the formula includes only the needed fraction of mass at the threshold. For affine losses in $w$, $(L_s(w)-z)^+$ is convex in $(w,z)$; the empirical objective becomes a linear program with auxiliaries. This is the benefit of Rockafellar--Uryasev for allocation.
+Example of five equally likely percentage losses: $(-2,0,1,3,8)$. At $\alpha=.7$, VaR is 3. The tail of mass .3 contains loss 8 (mass .2) and only .1 of loss 3. ES is $(.2\times8+.1\times3)/.3=6.333\%$. Variational calculation: $3+(8-3)/(5\times.3)=6.333\%$. This measure goes beyond exceedance frequency. Its weakness is tail sampling noise and dependence on scenario choice.
+\step{Turnover cost: a no-trade-region example}
+In a two-asset problem, suppose the quadratic objective component is $k(w-w_*)^2/2$, where $k>0$ is curvature and $w_*$ the cost-free optimum. If the pre-trade weight is $w^-$, two-leg cost is $2c|w-w^-|$. For $w>w^-$, the derivative gives $w=w_*-2c/k$; for $w<w^-$, it gives $w=w_*+2c/k$. At $w^-$, the subgradient includes zero if $|w_*-w^-|\le2c/k$. With no other constraints:
+\[w=w^-+\operatorname{sign}(w_*-w^-)\max(|w_*-w^-|-2c/k,0).\]
+With $w^-=.50,w_*=.60,k=.04,c=.001$, the no-trade band is .05 and the adjusted weight .55. Costs shrink trading size and may eliminate it entirely. This form is not general for a multi-asset portfolio; the convex objective with auxiliaries handles weight dependencies. Add market impact and participation limits for material trades.
+
+\subsection{Minimizing ES: two-asset optimization example}
+Observe four equally probable scenarios of simple losses (percent). Let $w\in[0,1]$ be the weight of A and $1-w$ that of B. At 75\%, empirical ES is the worst of four losses. We seek to minimize that worst loss, not variance.
+\begin{center}\begin{tabular}{lrrl}\toprule Scenario & A & B & Portfolio loss (\%)\\\midrule
+1&12&-2&$14w-2$\\
+2&-8&4&$4-12w$\\
+3&1&1&$1$\\
+4&-2&-1&$-1-w$\\\bottomrule\end{tabular}\end{center}
+The first line rises and the second falls. The minimum of their maximum occurs at their intersection, $14w-2=4-12w$, hence $w=6/26=3/13$. The other two losses there are smaller than the common loss $16/13\simeq1.23077\%$; this point therefore also minimizes the maximum of all four losses.
+\[\boxed{w_A=23.08\%,\quad w_B=76.92\%,\quad \ES_{.75}=1.23077\%.}\]
+GMV computed from centered sample covariance gives $w_A=22.16\%$ and worst loss 1.34116\%. Minimum ES need not be minimum variance. With only four scenarios, this optimum is an educational example rather than a robust tail-risk estimate.
+\begin{center}\begin{tikzpicture}
+\begin{axis}[revision,width=.86\linewidth,height=5.1cm,xmin=0,xmax=1,ymin=-3,ymax=12,xlabel={$w_A$},ylabel={ES (\%)},legend pos=north west,domain=0:1,samples=101]
+\addplot[muted,dashed] {14*x-2};\addplot[gold,dashed] {4-12*x};\addplot[teal,very thick] {max(max(14*x-2,4-12*x),1)};\addlegendentry{$14w-2$}\addlegendentry{$4-12w$}\addlegendentry{ES 75\%}
+\addplot[navy,only marks,mark=*,mark size=2.2pt] coordinates{(.230769,1.230769)};
+\end{axis}\end{tikzpicture}\end{center}
+\Needspace{6\baselineskip}\section{Active optimisation: tracking error, neutrality and hedge portfolios}
+\step{Two relative objectives and their constraints}
+To replicate a benchmark with eligible securities, minimize quadratic tracking error $\frac12(w-w_b)^\top\Sigma(w-w_b)$ under a unit budget, eligibility and caps. The objective measures relative risk, not absolute risk. For active management, instead maximize $\mu^\top a$ subject to $a^\top\Sigma a\le s^2$ and $B^\top a=0$, with $a=w-w_b$. The TE cap $s$ limits the variability of outperformance; neutrality removes prohibited exposures. If the active-return direction is nonzero, the cap binds in the version with no other limits. For a minimum-variance hedge, given position $Y$ and hedge instruments $X$, minimize $\Var(Y-h^\top X)$; differentiation gives $\Cov(X)h=\Cov(X,Y)$. This rule chooses hedge quantities, not capital weights, and does not guarantee tail hedging.
+
+The investor may seek to beat a benchmark without taking excessive absolute risk. Let $w_b$ be benchmark weights, $w$ portfolio weights and $a=w-w_b$ active weights. If both portfolios are fully invested, active weights sum to zero. For random return vector $R$, mean $\mu$ and covariance $\Sigma$, active return is $a^\top R$. Tracking error is its standard deviation, not the difference between absolute volatilities.
+
+\[
+\mathrm{TE}^2=\Var(a^\top R)=a^\top\Sigma a,\qquad \mathrm{IR}=\frac{a^\top\mu}{\sqrt{a^\top\Sigma a}}.
+\]
+To maximise the information ratio without box constraints, maximise active return subject to a tracking error budget $s^2$. Introduce matrix $B$ with columns representing exposures to neutralise: ones for budget, market beta, sector indicators. Assume positive definite $\Sigma$ and independent columns of $B$. The constraints are $B^\top a=0$. First find the optimal direction, then normalise.
+
+\[
+\begin{aligned}\mathcal L(a,\lambda,\eta)&=\mu^\top a-\tfrac{\lambda}{2}(a^\top\Sigma a-s^2)-\eta^\top B^\top a,\\ \mu-\lambda\Sigma a-B\eta&=0,\\ a&=\lambda^{-1}\Sigma^{-1}(\mu-B\eta),\\ 0&=B^\top\Sigma^{-1}\mu-B^\top\Sigma^{-1}B\eta.\end{aligned}
+\]
+\[
+\begin{aligned}\eta&=(B^\top\Sigma^{-1}B)^{-1}B^\top\Sigma^{-1}\mu,\\ z&=\Sigma^{-1}(\mu-B\eta),\\ a^*&=s\frac{z}{\sqrt{z^\top\Sigma z}}.\end{aligned}
+\]
+The final result assumes nonzero $z$. If $z=0$, there is no estimated active return available under the constraints, and using a positive risk budget has no value for this objective. Optimality can alternatively be proven by Cauchy--Schwarz on vectors transformed by the covariance square root. Maximum objective is $s\sqrt{z^\top\Sigma z}$. If weights must be positive, check $w_b+a\ge0$ and solve a constrained problem if necessary.
+
+Two-asset example: $\mu=(.08,.04)$, volatilities .20 and .10, correlation .30, equal-weight benchmark. Active weights $a=(x,-x)$ imply active return $.04x$. Active variance is $x^2(.04+.01-2\times.006)=.038x^2$. For 3\% tracking error, $x=.03/\sqrt{.038}=.1539$. Weights become .6539 and .3461. Expected active return is .00616, or 61.6 bp annually; ex-ante information ratio is about .205. This is a prediction conditional on assumed parameters, not guaranteed performance.
+
+
+\subsection{Relative optimization: minimizing tracking error and neutralizing exposures}
+If the benchmark is directly replicable, minimizing TE alone trivially gives $w=w_b$. A useful problem arises when some securities are unavailable, when holdings are limited, or when an active view must be implemented. Then fix active-return target $m$ and solve:
+\[\min_w\ \tfrac12(w-w_b)^\top\Sigma(w-w_b),\quad \mathbf1^\top w=1,\quad \mu^\top(w-w_b)\ge m.\]
+Eligibility and caps may be added linearly. A maximum number of holdings, however, is combinatorial. For the chapter's analytical active solution, $B$ represents neutralities and direction $d=\Sigma^{-1}(\mu-B\eta)$ is orthogonal to $B$ in the sense $B^\top d=0$. If $d\ne0$, normalize $a=s d/\sqrt{d^\top\Sigma d}$ to reach TE budget $s$. If $d=0$, expected returns contain no feasible active direction; do not divide by zero. Beta neutrality is defined on active or total weights according to mandate; a benchmark beta of one and portfolio beta of one have active neutrality, not absolute neutrality.
+\Needspace{6\baselineskip}\section{Dynamic allocation: CPPI, risk budgeting and gap risk}
+\step{Control objectives, not static optimization}
+Volatility targeting aims for forecast volatility $s$. A local characterization is to minimize $(w\hat\sigma-s)^2$ subject to $0\le w\le L$; if $\hat\sigma>0$, the solution is the projection of $s/\hat\sigma$ onto that interval. CPPI targets a wealth floor through exposure equal to a multiple of the cushion, capped by the mandate; it does not explicitly maximize utility. With positive cushion $C$ and multiplier $m$, the rule $E=mC$ limits risky-portfolio loss to $C$ for a decline of $1/m$ without costs or financing, but a larger gap breaches the floor. These objectives apply at each decision date and require strict timing. Costs, execution delay and leverage make the control objective imperfect.
+
+CPPI (Constant Proportion Portfolio Insurance) is a portfolio-insurance strategy that adjusts risky exposure to the distance between wealth and a floor. It differs from static ERC: the central economic constraint is preserving capital at a given date, not balancing volatility contributions. Let $G$ be target protected capital at $T$, $P(t,T)$ the time-$t$ price of a default-free zero-coupon paying one at $T$, $F_t=GP(t,T)$ the discounted floor, $V_t$ wealth, and $m>0$ the multiplier.
+
+\[
+C_t=V_t-F_t,\qquad E_t=m(C_t)^+,\qquad B_t=V_t-E_t.
+\]
+With $E_t$ risky notional and $B_t$ risk-free amount, assume constant risk-free rate $r$ and risky-asset instantaneous return $\mu\dd t+\sigma\dd W_t$, continuous costless rebalancing. While cushion $C_t$ is positive, $\dd F_t=rF_t\dd t$ and self-financing dynamics are as follows.
+
+\[
+\begin{aligned}\dd V_t&=E_t(\mu\dd t+\sigma\dd W_t)+(V_t-E_t)r\dd t,\\ \dd C_t&=\dd V_t-\dd F_t\\&=[r+m(\mu-r)]C_t\dd t+m\sigma C_t\dd W_t,\\ C_t&=C_0\exp\left((r+m(\mu-r)-\tfrac12m^2\sigma^2)t+m\sigma W_t\right).\end{aligned}
+\]
+If $C_0>0$, the exponential stays positive almost surely in this diffusion model. Theoretical protection is therefore not a universal guarantee. With discrete rebalancing exposure is fixed between dates; a price gap may destroy the cushion. With zero rates and simple risky return $R$, new cushion is $C'=C(1+mR)$. A return below $-1/m$ breaches the floor. Costs and illiquidity worsen the risk.
+
+Example: wealth 100, floor 90, multiplier 4. Risky notional is 40 and cash 60. An immediate 30\% drop in the risky asset loses 12, so wealth falls to 88. The strategy cannot retrospectively rebalance to avoid the loss. Contractual option protection and dynamic insurance are therefore not equivalent. Test multiplier, rebalancing frequency, maximum leverage, cash remuneration, rate dynamics and costs.
+
+
+\subsection{Dynamic allocation: volatility targeting, CPPI and constraints}
+CPPI aims to control a wealth floor; volatility targeting aims to stabilize forecast risk. Both are control rules, not necessarily solutions of a global utility problem. Let $s$ be annual volatility target, $\hat\sigma_{t+1}>0$ the annual forecast available at $t$ (EWMA or GARCH), and $L$ maximum leverage. If financing is deterministic, volatility of the scaled risky portfolio is $|w_t|\hat\sigma_{t+1}$. This gives:
+\[w_t=\min\left(L,\frac{s}{\hat\sigma_{t+1}}\right),\qquad w_{\rm cash}=1-w_t.\]
+For a 10\% target, 20\% forecast and 150\% cap, invest 50\% in risk. If forecast falls to 5\%, unconstrained weight is 200\%, but the cap enforces 150\%; forecast portfolio volatility is then 7.5\%, below target. In CPPI, protection depends on cushion and multiplier; with $m=4$, a -25\% gap exactly exhausts the cushion at zero rates. A leverage cap reduces some risks but does not protect against every gap. Using forecasts dated after execution is look-ahead. Include costs, cash, weight drift, market constraints and rebalancing conventions.
+
+\subsection{Operational summary: which objective for which method?}
+This grid does not rank methods by performance. It distinguishes optimization objectives, required data and method-specific risks. Clustering methods are not weighting rules by themselves; covariance models and Black--Litterman supply inputs to the allocation problem.
+\begin{center}\footnotesize\begin{tabularx}{\linewidth}{@{}p{2.6cm}YYYY@{}}\toprule
+Method & Objective & Inputs & Advantage & Limitation\\\midrule
+EW / Cap-weight & Mechanical rule & Universe / capitalization & Transparency & Concentration, drift\\
+Inverse Vol & Equalize $w_i\sigma_i$ & Standalone volatilities & Simple, adaptive & Ignores correlations\\
+GMV & Min. variance & Covariance & No expected returns & Concentration, instability\\
+Mean-Variance & Max. utility or target & Means, covariance & Explicit trade-off & Noisy means\\
+Tangency & Max. Sharpe & Means, covariance, $r_f$ & Best theoretical slope & Leverage and normalization\\
+Max. Diversification & Max. $DR$ & Covariance, vols & Common risk & Covariance error\\
+ERC / RB & Target risk shares & Covariance, budgets & Risk distributed & Incompatible caps\\
+HRP & Inverse-variance bisection & Tree, covariance & No global inverse & Unstable tree\\
+\bottomrule\end{tabularx}\end{center}
+\begin{center}\footnotesize\begin{tabularx}{\linewidth}{@{}p{2.6cm}YYYY@{}}\toprule
+Method & Objective & Inputs & Advantage & Limitation\\\midrule
+HERC / Cluster ERC & Hierarchical budgets & Clusters, risk & Group risk control & Cut dependent\\
+AP & Max. consistent similarity & Similarities, preferences & Actual exemplars & Nonconvergence\\
+Black--Litterman & Prior and views & Prior, views, confidence & Stabilized mean & Subjective views\\
+Robust & Penalized worst return & Uncertainty set & Reduced sensitivity & Conservatism\\
+CVaR / ES & Min. tail risk & Scenarios & Extreme losses & Sparse tail data\\
+TE / IR & Active risk, alpha & Benchmark, covariance & Relative mandate & Benchmark dependent\\
+CPPI / Vol Target & Floor / vol target & NAV, floor, forecast & Responsive & Gap, costs, lag\\
+\bottomrule\end{tabularx}\end{center}
+\key{In production, validate separately input estimation, the mathematical solution (KKT, residuals or constraints), conversion to executable orders and portfolio outcomes. An algorithm can be correct while producing an economically inappropriate allocation.}
+\Needspace{6\baselineskip}\section{Interview questions and worked exercises}
+\qa{1. Why is covariance positive semidefinite?}{$w^\top\Sigma w=\Var(w^\top R)\ge0$ for every $w$. A negative eigenvalue would imply negative variance.}
+\qa{2. Why can Markowitz be unstable?}{Small covariance eigenvalues amplified by inversion and noisy means. Constraints, shrinkage, factors and OOS mitigate estimation risk.}
+\qa{3. Derive GMV in two lines.}{Stationarity $\Sigma w=\lambda\mathbf1$, then budget $\lambda=(\mathbf1^\top\Sigma^{-1}\mathbf1)^{-1}$.}
+\qa{4. Does GMV use the mean?}{No, but it may concentrate in low-vol assets. Mean-variance adds $\mu$.}
+\qa{5. Why solve rather than inverse?}{Direct system solution avoids unnecessary computation and storage of inverse; it does not cure singularity.}
+\qa{6. When does IV=ERC?}{Diagonal covariance, constant correlation with equal budgets, or two assets with nonzero risk. Not generally.}
+\qa{7. Derive Euler for volatility.}{$f(aw)=af(w)$; differentiate at $a=1$ to get $\sum_iw_i\partial_i f=f$.}
+\qa{8. What is the ERC trick?}{Minimize $\tfrac12x^\top\Sigma x-\sum b_i\log x_i$ over $x>0$; FOC $x_i(\Sigma x)_i=b_i$, then normalize.}
+\qa{9. What does negative RC mean?}{Asset locally reduces total risk, often a hedge. Impossible in exact positive-budget ERC.}
+\qa{10. Can caps be imposed after ERC?}{As a heuristic, but exact budgets change. Reoptimize under constraints and measure residuals.}
+\qa{11. HRP versus GMV?}{HRP clusters and allocates recursively without global inverse; GMV minimizes global variance under assumptions.}
+\qa{12. Is HRP ERC?}{No, its bisection uses cluster variances rather than equal individual contributions.}
+\qa{13. Correlation to AP similarity?}{$d=\sqrt{(1-\rho)/2}$ then $s=-d^2$ off diagonal; separate diagonal preferences.}
+\qa{14. How favor an AP center?}{Raise its preference; to force it, use an explicit constraint or constrained algorithm.}
+\qa{15. Why damping?}{Reduce message oscillation; slows convergence and does not guarantee optimum.}
+\qa{16. What is a latent factor?}{An unobserved direction estimable by PCA or state-space model. Sign and economic interpretation are not unique.}
+\qa{17. CML versus SML?}{CML uses volatility for efficient portfolios; SML uses beta for assets/portfolios under CAPM.}
+\qa{18. Why doesn't diversification guarantee crisis protection?}{Correlations, liquidity and exposures may change; historical covariance is an imperfect conditional estimate.}
+\qa{19. Why Black-Litterman?}{Combine equilibrium prior and uncertain views by their precision. It does not eliminate model risk.}
+\qa{20. How neutralize beta?}{Impose $\beta^\top w=0$ or hedge $-\beta_p$ in appropriate market notional units. Monitor dynamic beta.}
+\qa{21. Exercise: 10\%, 30\% vols, zero covariance.}{IV/ERC $(.75,.25)$; GMV $(.9,.1)$ from inverse variance $100:11.111$.}
+\qa{22. Exercise: portfolio vol 10\%, RC 0.02,0.03,0.05.}{Relative shares 20,30,50\%. Sum 0.10. Not three equal budgets ERC.}
+\qa{23. Exercise: $T=60$, $n=100$.}{Maximum rank 59. At least 41 null directions: inverse impossible. SPD shrinkage or factor structure.}
+\qa{24. Exercise: cluster variances .01,.09.}{HRP allocation .9,.1. Calculation ignores intercluster covariance.}
+\qa{25. Exercise: +10\%, -10\% over two periods.}{Wealth $1.1\times.9=.99$, or -1\%, despite zero arithmetic mean.}
+\qa{26. Exercise: tracking error 4\%, active return 2\% annually.}{IR=.5. Verify horizon and same benchmark.}
+\qa{27. Why test liquidity constraints?}{Theoretical weight may not be executable at mid. Include ADV, impact and capacity before strategy evaluation.}
+\qa{28. How validate AP+ERC allocation?}{Check PSD, AP convergence, eligibility and cluster stability, risk budgets at each level, weight sums, dates, turnover and OOS.}
+
+\subsection{Additional reasoning questions}
+\qa{1. Why does sample covariance become singular?}{Centring reduces rank to at most $T-1$; if $n\ge T$ no inverse exists.}
+\qa{2. Does shrinkage necessarily improve returns?}{No. It stabilises covariance estimation at the cost of bias; out-of-sample performance depends on problem.}
+\qa{3. Why is inverse vol ERC for two assets?}{Cross-variance contributions cancel in the equality, giving $w_1\sigma_1=w_2\sigma_2$.}
+\qa{4. Why is HRP not global ERC?}{It recursively allocates branches by internal variance without imposing globally equal individual contributions.}
+\qa{5. Can high AP preference force a centre?}{It encourages selection but does not guarantee it; impose an explicit constraint if required.}
+\qa{6. What is the tangency portfolio?}{Under unconstrained assumptions and admissible normalisation, direction $\Sigma^{-1}(\mu-r_f\mathbf1)$ maximises Sharpe.}
+\qa{7. Why not clip Markowitz and renormalise?}{This need not solve KKT conditions of the long-only problem.}
+\qa{8. What does an uncertain Black-Litterman view mean?}{High noise variance gives low precision and barely shifts prior.}
+\qa{9. Does a neutralised score guarantee neutral weights?}{No; selection and constraints may reintroduce exposures; test $X^\top w$.}
+\qa{10. Difference between allocation and selection?}{Allocation decides sector weights; selection concerns within-sector security returns.}
+
+\subsection{Additional interview questions: formulation and validation}
+\qa{What is the difference between ERC and GMV?}{ERC enforces relative risk budgets; GMV minimizes variance. With SPD covariance, positive ERC solves a quadratic-log problem; GMV solves a budgeted quadratic program.}
+\qa{Why avoid explicitly inverting covariance?}{A factorized solve avoids unnecessary computation of all inverse columns. If the matrix is ill-conditioned, inputs also require regularization.}
+\qa{How can an AP center be guaranteed?}{Enforce $z_{kk}=1$ in a consistent assignment problem; a high preference is not an algorithmic guarantee.}
+\qa{Why does HRP have no global minimum-variance objective?}{Bisection uses internal branch risks and omits cross-branch covariance. Its local optimum is not the general Markowitz optimum.}
+\qa{How do you validate an allocator migration?}{Freeze inputs and conventions, compare covariance, clusters, weights before/after constraints, contributions, optimality residuals and turnover cost, then end-to-end NAV and P\&L.}
+\qa{Why can CVaR be optimized by LP?}{The positive part of affine loss is represented by an auxiliary variable and two linear constraints. The objective is linear in threshold and auxiliaries.}
+\qa{What is unknown in a time-series factor model?}{Exposures and intercepts are estimated by regressing each asset on observed factors through time.}\qa{What is unknown in a fundamental cross-sectional model?}{The period's factor returns; exposures are determined before the period. WLS uses returns of different securities on the same date.}\qa{What is the PCA objective and why impose unit norm?}{Maximize explained variance or minimize reconstruction error. Without a norm constraint, variance could be increased arbitrarily by scaling.}\qa{Why does the direct ERC objective use squared deviations?}{Simple deviations always sum to zero. Squared deviations measure allocation error; zero means every budget is satisfied.}\qa{Why does the ERC reformulation use logarithms?}{The weighted logarithm has derivative $b_i/x_i$; stationarity gives exactly $x_i(\Sigma x)_i=b_i$. Weight normalization preserves these risk shares.}
+\Needspace{6\baselineskip}\section{Glossary and references}
+\begin{tabularx}{\linewidth}{lY}\toprule
+$w,\mu,\Sigma$ & Portfolio weights, expected returns, covariance / poids, espérance, covariance\\
+GMV, MV & Global minimum variance, mean variance\\
+ERC, RC, MRC & Equal risk contribution, total and marginal risk contributions\\
+HRP, HERC & Hierarchical risk parity, hierarchical equal risk contribution\\
+AP, PSD, SPD & Affinity propagation, positive semidefinite, positive definite\\
+CAPM, APT & Capital asset pricing model, arbitrage pricing theory\\
+TE, IR, SR & Tracking error, information ratio, Sharpe ratio\\
+MAD, PCA & Median absolute deviation, principal component analysis\\\bottomrule
+\end{tabularx}
+Markowitz (1952), Portfolio Selection; Ledoit and Wolf (2004), A well-conditioned estimator for large-dimensional covariance matrices; Spinu (2013), An algorithm for computing risk parity weights; López de Prado (2016), Building diversified portfolios that outperform out of sample; Frey and Dueck (2007), Clustering by passing messages between data points; Black and Litterman (1992), Global portfolio optimization; Roncalli, \emph{Introduction to Risk Parity and Budgeting}.
+
+
+\subsection{Additional references and conventions}
+Further reading: Choueifaty and Coignard (2008), Toward Maximum Diversification; Rockafellar and Uryasev (2000), Optimization of Conditional Value-at-Risk; Raffinot (2018), The Hierarchical Equal Risk Contribution Portfolio. Formulas above assume consistent return and risk units. New examples are synthetic and do not represent market data.
+\end{document}

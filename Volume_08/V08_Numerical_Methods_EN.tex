@@ -1,0 +1,1543 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=17mm,top=18mm,bottom=18mm,headheight=14pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{needspace}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern,amsmath,amssymb,mathtools,booktabs,tabularx,array,xcolor,enumitem,fancyhdr,microtype,hyperref,pgfplots,tocloft}
+\pgfplotsset{compat=1.18}\setlength{\cftbeforesecskip}{0pt}
+\definecolor{navy}{HTML}{18334D}\definecolor{teal}{HTML}{087F82}\definecolor{muted}{HTML}{536579}\definecolor{pale}{HTML}{EDF5F5}\definecolor{gold}{HTML}{B66A25}\definecolor{purple}{HTML}{74569A}
+\hypersetup{colorlinks=true,linkcolor=teal,urlcolor=teal,pdftitle={Numerical Methods and Computational Finance},pdfauthor={Jean Philippe N'DRI, QIS Quant}}
+\pagestyle{fancy}\fancyhf{}\fancyhead[L]{\small\bfseries\color{navy}QUANT FINANCE / VOLUME 08}\fancyhead[R]{\small\color{muted}INTERVIEW REVISION}\fancyfoot[L]{\footnotesize\color{muted}Numerical Methods and Computational Finance | English edition}\fancyfoot[R]{\small\bfseries\thepage}\renewcommand{\headrulewidth}{0.4pt}
+\setlength{\parindent}{0pt}\setlength{\parskip}{6pt}\setlength{\abovedisplayskip}{5pt}\setlength{\belowdisplayskip}{5pt}\setlength{\abovedisplayshortskip}{3pt}\setlength{\belowdisplayshortskip}{3pt}
+\setlist[itemize]{leftmargin=*,nosep,topsep=2pt}\renewcommand{\arraystretch}{1.15}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcommand{\topic}[2]{\par\Needspace{6\baselineskip}\bigskip\refstepcounter{section}\phantomsection\addcontentsline{toc}{section}{\protect\numberline{\thesection}#2}{\color{teal}\small\bfseries #1}\par\vspace{2pt}{\LARGE\bfseries\color{navy}{\color{teal}\thesection}\hspace{0.5em}#2}\par\vspace{5pt}\hrule height .7pt\vspace{7pt}}
+\newcommand{\sub}[1]{\par\Needspace{3\baselineskip}\vspace{4pt}{\large\bfseries\color{navy}#1}\par\vspace{1pt}}
+\newcommand{\key}[1]{\par\smallskip\noindent\colorbox{pale}{\parbox{\dimexpr\linewidth-2\fboxsep\relax}{\textbf{\color{teal}Interview key.} #1}}\par\smallskip}
+\newcommand{\Q}{\mathbb Q}\newcommand{\Pp}{\mathbb P}\newcommand{\E}{\mathbb E}\newcommand{\Var}{\operatorname{Var}}\newcommand{\Cov}{\operatorname{Cov}}\newcommand{\F}{\mathcal F}\newcommand{\dd}{\mathrm d}\newcommand{\R}{\mathbb R}\newcommand{\ind}{\mathbf 1}
+\emergencystretch=2.5em
+\begin{document}
+
+{\color{teal}\small\bfseries REVISION NOTES / FRONT OFFICE \& QIS}\par
+{\Huge\bfseries\color{navy} Numerical Methods\par and Computational Finance}\par
+{\large\color{muted} Quantitative finance interview revision notes}\par\vspace{4pt}{\normalsize\color{navy}\textbf{Author:} Jean Philippe N'DRI, QIS Quant}\par\vspace{5pt}\hrule height .7pt\vspace{6pt}
+
+\par
+\begingroup\small\setlength{\parskip}{0pt}\setlength{\cftbeforesecskip}{0pt}\renewcommand{\baselinestretch}{0.95}\selectfont\renewcommand{\contentsname}{Contents}\tableofcontents\endgroup\clearpage
+\topic{01 / CORE TOPIC}{Numerical accuracy and model validation}
+\sub{Why use numerical methods?}
+An analytical price is obtained from an explicit formula. A numerical price results from a controlled approximation: replace an integral with a sum, continuous dynamics with transitions, or a PDE with an algebraic system. The aim is not to choose the most sophisticated method, but one that respects the payoff and provides sufficient accuracy at an acceptable cost.
+\begin{center}\begin{tabularx}{\linewidth}{lYY}\toprule Method & Quantity approximated & Typical use\\\midrule Tree & Dynamics and conditional expectation & Early exercise\\ Monte Carlo & Expectation & Multiple factors, path dependence\\ PDE & Derivatives and boundary conditions & Low dimension\\ Fourier & Transformed integral & Vanillas with known characteristic function\\\bottomrule\end{tabularx}\end{center}
+\sub{How to distinguish errors}
+Bias is the difference between the estimator's mean and its target; variance measures its dispersion. Model error persists even with an exact solution. For example, two Black--Scholes pricers may converge to the same price while failing to reproduce a market smile. During a migration, first freeze the inputs, then isolate differences in models, algorithms and conventions.
+
+\sub{Pricing framework and common notation}
+
+The price $V(t,x)$ is the contract value at time $t$ in model state $x$. For an equity underlying, $S_t$ is spot, $K$ strike, $T$ maturity, $r$ the continuously compounded annual risk-free rate, $q$ continuous dividend yield, $\sigma$ annualised volatility and $W$ a standard Brownian motion. $H$ is the payoff, the amount paid by the contract. Under a pricing measure $\Q$, for a single payment and a replicable claim (or a chosen pricing model and measure),
+
+\[
+V_t=\E^{\Q}\left[D(t,T)H\mid\mathcal F_t\right],\qquad D(t,T)=\exp\left(-\int_t^T r_s\dd s\right).
+\]
+
+$\mathcal F_t$ is information available at $t$. $D(t,T)$ is the discount factor; it is random when rates are random. For constant deterministic rates, $D=e^{-r(T-t)}$. A default-free zero coupon $P(t,T)$ pays 1 at $T$, hence $P(t,T)=\E_t^\Q[D(t,T)]$. An algorithm may approximate the expectation, solve a partial differential equation (PDE), use a tree or integrate a density. Under identical assumptions the mathematical target is the same; the market price may still differ from the model value.
+
+
+A pricing engine approximates a mathematical model; it does not make the model correct. Separate model risk, market-data risk, implementation errors, numerical error and statistical error. Use identical payoff, measure, curves, volatility, dates, conventions and contract multiplier before comparing engines.
+
+\sub{Error, stability, convergence and conditioning}
+If $V_h=V+ch^p+o(h^p)$, $p$ is the asymptotic convergence order. Halving $h$ reduces the leading error by $2^p$. Richardson extrapolation eliminates the leading term:
+
+\[V_{ext}=\frac{2^pV_{h/2}-V_h}{2^p-1}.\]
+Conditioning describes sensitivity of the exact mathematical output to inputs; stability describes how an algorithm propagates errors. For a scalar root $f(x)=0$, a perturbation $\delta f$ shifts the root locally by $\delta x\approx-\delta f/f'(x)$: tiny derivatives mean poor conditioning.
+
+Floating-point roundoff (double precision machine epsilon about $2.22\times10^{-16}$) is not fixed decimal precision. Subtracting nearly equal numbers loses relative accuracy. Use log1p/expm1 for small changes and stable tail/CDF evaluations.
+
+\sub{Core comparison protocol}
+Choose an analytic benchmark where possible, refine spatial/time grids separately, estimate MC standard error, test boundaries and limiting cases, and compare Greeks with independent methods. Use absolute tolerance near zero and relative tolerance for large prices.
+
+\[|V_{new}-V_{ref}|\le \mathrm{atol}+\mathrm{rtol}|V_{ref}|.\]
+\key{A final NAV or price agreement alone is insufficient: compare intermediate states, positions, cash flows, marks and sensitivities.}
+
+\sub{Deriving Richardson extrapolation and measuring order}
+
+Let $V_h$ be the value computed at step $h$, $V$ the exact value, $c$ a constant and $p>0$. The symbol $O(h^p)$ means that the ratio to $h^p$ stays bounded near zero; $o(h^p)$ means that the ratio tends to zero. If $V_h=V+ch^p+O(h^{p+1})$, halving the step gives
+
+\[
+\begin{aligned}V_{h/2}&=V+c2^{-p}h^p+O(h^{p+1}),\\2^pV_{h/2}-V_h&=(2^p-1)V+O(h^{p+1}),\\V_{\mathrm{ext}}&=V+O(h^{p+1}).\end{aligned}
+\]
+
+When $V$ is unknown, compare three grids: $V_h-V_{h/2}\simeq ch^p(1-2^{-p})$, and $V_{h/2}-V_{h/4}\simeq c2^{-p}h^p(1-2^{-p})$. Their ratio tends to $2^p$, hence
+
+\[
+\widehat p=\log_2\left|\frac{V_h-V_{h/2}}{V_{h/2}-V_{h/4}}\right|.
+\]
+
+Example: $10.40,10.4375,10.446875$ give a ratio of 4, hence $p=2$. Extrapolation yields $(4\times10.446875-10.4375)/3=10.45$. Do not apply this blindly to mixed odd/even trees, dominating statistical error or sign-changing differences without a clear asymptotic regime.
+
+\sub{Taylor expansion, truncation and rounding}
+
+Let $f$ have four continuous derivatives near $x$. Expand at $x+h$ and $x-h$:
+
+\[
+\begin{aligned}f(x+h)&=f(x)+hf'(x)+\tfrac12h^2f''(x)+\tfrac16h^3f^{(3)}(x)+O(h^4),\\f(x-h)&=f(x)-hf'(x)+\tfrac12h^2f''(x)-\tfrac16h^3f^{(3)}(x)+O(h^4).\end{aligned}
+\]
+
+\[
+\begin{aligned}\frac{f(x+h)-f(x)}h&=f'(x)+\tfrac12hf''(x)+O(h^2),\\\frac{f(x+h)-f(x-h)}{2h}&=f'(x)+\tfrac16h^2f^{(3)}(x)+O(h^3),\\\frac{f(x+h)-2f(x)+f(x-h)}{h^2}&=f''(x)+O(h^2).\end{aligned}
+\]
+
+The first line subtracts $f(x)$, the second subtracts the two expansions (even powers cancel), the third adds them. Omitted terms are truncation error. If rounding perturbs each evaluation by roughly $\epsilon|f|$, the difference quotient amplifies it like $\epsilon/h$ for a first derivative and $\epsilon/h^2$ for a second derivative. Model total error by $Ah^p+B\epsilon/h$; its derivative vanishes at $h_*=(B\epsilon/(pA))^{1/(p+1)}$. Minimum error occurs at finite step size. For gamma use $1/h^2$ instead of $1/h$; with second-order truncation the optimal step scales as $\epsilon^{1/4}$ under these approximations.
+
+\begin{center}\begin{tikzpicture}\begin{axis}[width=.82\linewidth,height=5.1cm,grid=major,grid style={gray!15},tick label style={font=\scriptsize},label style={font=\small},legend style={font=\scriptsize,draw=none,fill=white,at={(0.5,1.02)},anchor=south,legend columns=2},xlabel={Step $h$},ylabel={Absolute error},xmode=log,ymode=log]
+\addplot[thick,teal,mark=*,mark size=1pt] coordinates {(1e-12,4.324021692e-05) (3.16227766e-12,1.496494581e-05) (1e-11,1.168704061e-06) (3.16227766e-11,2.589221528e-06) (1e-10,5.848103646e-08) (3.16227766e-10,1.316381004e-07) (1e-09,5.2541266e-08) (3.16227766e-09,2.631309637e-08) (1e-08,2.969885227e-09) (3.16227766e-08,1.226976243e-08) (1e-07,4.182769109e-08) (3.16227766e-07,1.330424337e-07) (1e-06,4.207468094e-07) (3.16227766e-06,1.330482405e-06) (1e-05,4.207362275e-06) (3.16227766e-05,1.330491371e-05) (0.0001,4.207444952e-05) (0.000316227766,0.0001330572487) (0.001,0.0004208255078) (0.00316227766,0.001331381843) (0.01,0.004216324856) (0.0316227766,0.01339376167) (0.1,0.04293855333)};
+\addlegendentry{Forward}
+\addplot[thick,gold,mark=*,mark size=1pt] coordinates {(1e-12,1.227093431e-05) (3.16227766e-12,2.589221528e-06) (1e-11,1.168704061e-06) (3.16227766e-11,8.338047941e-07) (1e-10,5.848103646e-08) (3.16227766e-10,1.316381004e-07) (1e-09,2.969885227e-09) (3.16227766e-09,8.758929027e-09) (1e-08,2.581229896e-09) (3.16227766e-08,1.815469997e-11) (1e-07,1.943276651e-10) (3.16227766e-07,1.815469997e-11) (1e-06,2.771693985e-11) (3.16227766e-06,6.00519634e-13) (1e-05,1.114086601e-11) (3.16227766e-05,8.892575565e-11) (0.0001,9.004295087e-10) (0.000316227766,9.005038382e-09) (0.001,9.005045021e-08) (0.00316227766,9.005033976e-07) (0.01,9.004993406e-06) (0.0316227766,9.00458819e-05) (0.1,0.0009000536984)};
+\addlegendentry{Central}
+\end{axis}\end{tikzpicture}\end{center}
+Experiment: differentiate $\sin x$ at $x=1$ in double precision. The reference is $\cos(1)$; the graph reproduces the reference numerical results. A convergence plot must identify the measured quantity, reference and step, not merely display a theoretical slope.
+
+\topic{02 / CORE TOPIC}{Root finding and implied volatility}
+\sub{Objective and choice of solver}
+Root finding means finding an input $x^*$ such that $f(x^*)=0$, rather than arbitrarily minimising the value of $f$. For implied volatility, the input is volatility and the residual is the price difference. In curve bootstrapping, the input may be a discount factor and the residual the difference from a market quote.
+\sub{Bisection, Newton and secant: graphical intuition}
+Bisection shrinks a guaranteed bracket; Newton uses the local tangent; the secant method replaces the tangent by a line through two function evaluations. Brent combines fast interpolation with safe bracketing.
+\begin{center}\begin{tikzpicture}\begin{axis}[width=.78\linewidth,height=5cm,xmin=0.7,xmax=2.1,ymin=-1.6,ymax=2.5,axis lines=middle,xlabel={$x$},ylabel={$f(x)$},legend style={font=\scriptsize,draw=none},grid=major]
+\addplot[teal,thick,domain=.7:2.1]{x^2-2};\addlegendentry{$f(x)=x^2-2$}
+\addplot[gold,dashed,domain=.8:1.9]{2*x-3};\addlegendentry{Tangent at 1}
+\addplot[navy,dotted,domain=1:2]{3*x-4};\addlegendentry{Secant through 1 and 2}
+\end{axis}\end{tikzpicture}\end{center}
+\textbf{Common example.} For $f(x)=x^2-2$, the positive root is $\sqrt2$. Starting from $[1,2]$, bisection tests $1.5$ (residual $.25$), then $1.25$ (residual $-.4375$), then $1.375$ (residual $-.109375$). Newton starting at 1 yields $1.5$, then $1.416667$. The secant method starting from 1 and 2 gives $2-2(2-1)/(2-(-1))=4/3$. Fast local convergence does not replace the safety of a bracket.
+\sub{Inverse quadratic interpolation in Brent's method}
+With three distinct function values $y_j=f(x_j)$, interpolate the local inverse using Lagrange and evaluate it at zero:
+\[x_{\rm IQI}=\sum_{j=0}^2 x_j\prod_{\ell\ne j}\frac{-y_\ell}{y_j-y_\ell}.\]
+If residuals are too close, if the candidate lies outside the bracket, or if progress is insufficient, fall back to bisection. The exact safeguards depend on the implementation. Use bracket width, residual and iteration budget as stopping criteria; a small change in $x$ alone does not establish convergence.
+
+For $f(x)=0$, bisection requires a continuous function with opposite signs at endpoints. The root remains bracketed and interval length halves each step. After $n$ iterations length is $(b-a)/2^n$.
+
+Newton linearises $f(x_n+h)\approx f(x_n)+hf'(x_n)$:
+
+\[\boxed{x_{n+1}=x_n-\frac{f(x_n)}{f'(x_n)}}.\]
+Near a simple root with smooth derivatives, Taylor around the root gives $e_{n+1}\approx[f''(x^*)/(2f'(x^*))]e_n^2$ (quadratic convergence). Poor initialisation, zero derivative, or non-smoothness can destroy convergence.
+
+Secant approximates derivative with previous two points:
+
+\[x_{n+1}=x_n-f(x_n)\frac{x_n-x_{n-1}}{f(x_n)-f(x_{n-1})}.\]
+Brent combines bracketing with secant/inverse quadratic interpolation and fallback bisection. Prefer robust bracketing for implied vol because Black vega can be tiny.
+
+\begin{center}\begin{tikzpicture}
+\begin{axis}[width=.82\linewidth,height=4.4cm,axis lines=left,grid=major,grid style={gray!15},tick label style={font=\scriptsize},label style={font=\small},legend style={font=\scriptsize,draw=none,fill=white,at={(0.5,1.02)},anchor=south,legend columns=2},legend cell align=left,xlabel={Volatility},ylabel={Price}]
+\addplot[thick,teal,no marks] coordinates {(0.01,4.8770576) (0.017979798,4.8784803) (0.025959596,4.903204) (0.033939394,4.9801358) (0.041919192,5.1098152) (0.04989899,5.2808883) (0.057878788,5.4823613) (0.065858586,5.706001) (0.073838384,5.9459986) (0.081818182,6.198282) (0.08979798,6.459964) (0.097777778,6.728962) (0.10575758,7.0037453) (0.11373737,7.2831689) (0.12171717,7.5663607) (0.12969697,7.8526465) (0.13767677,8.141497) (0.14565657,8.4324914) (0.15363636,8.7252909) (0.16161616,9.0196196) (0.16959596,9.3152506) (0.17757576,9.6119952) (0.18555556,9.9096956) (0.19353535,10.208218) (0.20151515,10.507449) (0.20949495,10.807291) (0.21747475,11.10766) (0.22545455,11.408482) (0.23343434,11.709694) (0.24141414,12.011238) (0.24939394,12.313065) (0.25737374,12.615131) (0.26535354,12.917395) (0.27333333,13.219823) (0.28131313,13.522381) (0.28929293,13.825041) (0.29727273,14.127776) (0.30525253,14.430561) (0.31323232,14.733374) (0.32121212,15.036195) (0.32919192,15.339005) (0.33717172,15.641785) (0.34515152,15.944518) (0.35313131,16.247191) (0.36111111,16.549787) (0.36909091,16.852294) (0.37707071,17.154698) (0.38505051,17.456987) (0.3930303,17.759149) (0.4010101,18.061174) (0.4089899,18.363051) (0.4169697,18.66477) (0.42494949,18.966321) (0.43292929,19.267695) (0.44090909,19.568882) (0.44888889,19.869875) (0.45686869,20.170665) (0.46484848,20.471244) (0.47282828,20.771603) (0.48080808,21.071736) (0.48878788,21.371636) (0.49676768,21.671294) (0.50474747,21.970704) (0.51272727,22.269859) (0.52070707,22.568753) (0.52868687,22.867378) (0.53666667,23.165729) (0.54464646,23.463799) (0.55262626,23.761583) (0.56060606,24.059073) (0.56858586,24.356264) (0.57656566,24.653151) (0.58454545,24.949727) (0.59252525,25.245988) (0.60050505,25.541926) (0.60848485,25.837538) (0.61646465,26.132817) (0.62444444,26.427758) (0.63242424,26.722357) (0.64040404,27.016607) (0.64838384,27.310503) (0.65636364,27.604042) (0.66434343,27.897217) (0.67232323,28.190023) (0.68030303,28.482456) (0.68828283,28.774511) (0.69626263,29.066184) (0.70424242,29.357468) (0.71222222,29.64836) (0.72020202,29.938856) (0.72818182,30.228949) (0.73616162,30.518637) (0.74414141,30.807914) (0.75212121,31.096775) (0.76010101,31.385218) (0.76808081,31.673236) (0.77606061,31.960826) (0.7840404,32.247983) (0.7920202,32.534703) (0.8,32.820982)};
+\addlegendentry{ATM call}
+\end{axis}\end{tikzpicture}\end{center}
+Call price is strictly increasing in volatility (Volume 5); check bounds, choose bracket in positive vol, expand if necessary, solve within tolerances. Price tolerance should reflect bid/ask and vega: a tiny price residual does not imply accurate IV at low vega.
+
+\key{Numerical convergence of an optimizer/root solver is not financial validation. Always check final residual, parameter constraints and no-arbitrage bounds.}
+
+\sub{Bisection: invariant and guaranteed precision}
+
+Let $f:[a,b]\to\R$ be continuous with $f(a)f(b)<0$. The intermediate value theorem guarantees at least one root. Compute $m=(a+b)/2$; if $f(m)=0$, stop. Otherwise retain $[a,m]$ if $f(a)f(m)<0$, and $[m,b]$ otherwise. The sign-change invariant holds at every step. After $n$ iterations the width is $(b-a)/2^n$; midpoint error is at most $(b-a)/2^{n+1}$. For target error $\varepsilon$, use at least $\lceil\log_2((b-a)/(2\varepsilon))\rceil$ steps (or zero if already sufficiently accurate). An even-multiplicity tangent root may not change sign: bisection does not detect it automatically.
+
+\sub{Newton: proof of local convergence}
+
+Let $x^*$ be a simple root, $e_n=x_n-x^*$ the error, and assume $f\in C^2$, $f'(x^*)\ne0$. The two expansions around $x^*$ are
+
+\[
+\begin{aligned}f(x_n)&=f'(x^*)e_n+\tfrac12 f''(x^*)e_n^2+o(e_n^2),\\f'(x_n)&=f'(x^*)+f''(x^*)e_n+o(e_n).\end{aligned}
+\]
+
+\[
+\begin{aligned}e_{n+1}&=e_n-\frac{f(x_n)}{f'(x_n)}\\&=\frac{e_nf'(x_n)-f(x_n)}{f'(x_n)}\\&=\frac{f''(x^*)}{2f'(x^*)}e_n^2+o(e_n^2).\end{aligned}
+\]
+
+Example: $f(x)=x^2-2$, $x_0=1$, $x_{n+1}=\tfrac12(x_n+2/x_n)$. The first three iterates are $1.5,1.4166667,1.4142157$. For a multiple root, convergence may become linear. Secant reuses the two latest evaluations; its local order is $(1+\sqrt5)/2$ under classical assumptions, with no global guarantee. Brent maintains a bracket and accepts interpolation steps only if they meet its safeguards.
+
+\sub{Black--Scholes inversion: bounds and conditioning}
+
+At $t=0$, set $D=e^{-rT}$, $F=S_0e^{(r-q)T}$, $a=\sigma\sqrt T$, $d_1=\ln(F/K)/a+a/2$, $d_2=d_1-a$. $N$ is the standard normal cumulative distribution function, $N(x)=\int_{-\infty}^x e^{-z^2/2}\dd z/\sqrt{2\pi}$; $N'(x)=e^{-x^2/2}/\sqrt{2\pi}$ is its density and $N''(x)=-xN'(x)$. The call is $C=D[FN(d_1)-KN(d_2)]$. As $\sigma\downarrow0$, the price tends to $D(F-K)^+$; as $\sigma\uparrow\infty$, it tends to $DF$. The identity $FN'(d_1)=KN'(d_2)$ and the chain rule give $\partial_\sigma C=DFN'(d_1)\sqrt T>0$ for $F,K,T,\sigma>0$. Continuity and strict monotonicity prove existence and uniqueness of a finite positive volatility for any price strictly between these bounds.
+
+\[
+\delta\sigma\simeq\frac{\delta C}{\mathrm{Vega}},\qquad \sigma_{n+1}=\sigma_n-\frac{C(\sigma_n)-C_{\mathrm{mkt}}}{\mathrm{Vega}(\sigma_n)}.
+\]
+
+A price of 10.45058357 in the benchmark corresponds to 20\% volatility. Vega is 37.5240 per unit volatility, so a price tick of 0.01 corresponds locally to 0.0002665 volatility, or 0.02665 volatility percentage points. In the wings vega can be a hundred times lower: identical price precision does not ensure IV precision. IV means implied volatility. At zero time to expiry, volatility is not identifiable.
+
+\sub{Practical inversion protocol} Set $S=K=100$, $r=5\%$, $q=0$, $T=1$ and $C_{mkt}=10.45058357$. Bracket the root between $0$ and $2$ (volatility in decimal units), verify the signs of the residual at the endpoints, then apply Brent until the bracket width and residual are acceptable. The expected result is $\sigma=0.20$. Reprice independently at the result and check the residual.
+
+\topic{03 / CORE TOPIC}{Interpolation, extrapolation and quadrature}
+\sub{Objective: reconstruct a function and integrate a quantity}
+Interpolation estimates a value between known nodes; extrapolation extends the function beyond them and requires additional assumptions. Quadrature estimates an area or an expectation. In QIS these methods are used for funding curves, implied volatility surfaces and option strips. Volume 05 develops surface constraints; here the emphasis is on numerical algorithms.
+\sub{Lagrange and Newton polynomial interpolation}
+For distinct nodes $x_0,\ldots,x_n$ with values $y_j$, the interpolating polynomial is
+\[P_n(x)=\sum_{j=0}^n y_j\ell_j(x),\qquad \ell_j(x)=\prod_{m\ne j}\frac{x-x_m}{x_j-x_m}.\]
+Each basis function equals 1 at its own node and 0 at all others, which establishes interpolation. Newton's form uses divided differences $f[x_i]=y_i$ and
+\[f[x_i,\ldots,x_j]=\frac{f[x_{i+1},\ldots,x_j]-f[x_i,\ldots,x_{j-1}]}{x_j-x_i}.\]
+\[P_n(x)=\sum_{j=0}^n f[x_0,\ldots,x_j]\prod_{m=0}^{j-1}(x-x_m).\]
+Example: $(0,1),(1,2),(2,5)$ give first divided differences 1 and 3, and second divided difference 1. Thus $P_2(x)=1+x+x(x-1)=1+x^2$, and $P_2(1.5)=3.25$. Linear interpolation between 1 and 2 gives 3.5. High-degree polynomials can cause oscillations (Runge phenomenon): prefer local approximations when necessary.
+\sub{PCHIP: full formula for a segment}
+For $u=(x-x_i)/h_i$ and nodal slopes $m_i,m_{i+1}$, the Hermite polynomial is
+\begin{align*}p_i(x)={}&(2u^3-3u^2+1)y_i+(u^3-2u^2+u)h_im_i\\&+(-2u^3+3u^2)y_{i+1}+(u^3-u^2)h_im_{i+1}.\end{align*}
+The four basis functions impose the two values and two slopes exactly. PCHIP selects slopes to preserve local monotonicity; it is $C^1$ but not necessarily $C^2$. A cubic spline is $C^2$ and better suited when a continuous second derivative is essential, subject to shape checks.
+\sub{Quadrature: common example and practical choice}
+For $I=\int_0^1 x^2\dd x=1/3$, using two intervals of width $1/2$, the left rectangle rule gives $0.125$, the trapezoidal rule $0.375$, and Simpson's rule $\tfrac16(0+4\times.25+1)=1/3$. Two-point Gaussian quadrature is also exact because the degree is below four. For an integral with a discontinuous payoff, split at the threshold before refining: a high-order method is useful only on a sufficiently regular function.
+
+Between $x_i,x_{i+1}$, linear interpolation uses $f(x)=(1-\lambda)f_i+\lambda f_{i+1}$ with $\lambda=(x-x_i)/(x_{i+1}-x_i)$. A cubic spline is smooth but may overshoot. PCHIP is shape-preserving for monotone data but does not guarantee call-price convexity.
+
+For discount curves, log-linear on positive discounts gives piecewise constant instantaneous forward rate. For surfaces, constrain normalised call prices and total variance as in Volume 5. Extrapolation is model risk: do not infer missing quotes from arbitrary splines.
+
+\sub{Numerical integration}
+For equally spaced nodes $x_i=a+ih$, the trapezoidal rule is
+
+\[I_h=h[\tfrac12f_0+\sum_{i=1}^{n-1}f_i+\tfrac12f_n],\qquad I-I_h=O(h^2).\]
+For even $n$, Simpson's rule integrates quadratic interpolation on adjacent pairs:
+
+\[I_h=\tfrac h3[f_0+4\sum_{i\,odd}f_i+2\sum_{i\,even\ interior}f_i+f_n],\quad I-I_h=O(h^4).\]
+These orders require sufficient smoothness; split integrals at payoff kinks and handle tails explicitly. Gaussian quadrature chooses nodes and weights optimally for polynomial integration under a weight function. Adaptive quadrature refines where estimated local error is large.
+
+\textbf{Example:} to price a Black--Scholes call directly, integrate the normal density over $z>-d_2$. Splitting at $-d_2$ avoids the kink of the positive part. For variance replication, integrate OTM option prices divided by $K^2$; strike-grid truncation and tail extrapolation affect accuracy.
+
+\key{More grid points cannot fix poor extrapolation or inconsistent quote conventions.}
+
+\sub{Interpolation: construction, error and constraints}
+
+Interpolation estimates a value between observations; extrapolation goes outside the observed interval. For two knots $x_0,x_1$, find a line $L(x)=a+bx$ through $(x_0,y_0),(x_1,y_1)$. Subtracting $a+bx_j=y_j$ gives $b=(y_1-y_0)/(x_1-x_0)$; substitution gives $L(x)=y_0+b(x-x_0)$. If $y_j=f(x_j)$ and $f\in C^2$, for interior $x$,
+
+\[
+f(x)-L(x)=\tfrac12 f''(\xi)(x-x_0)(x-x_1),\qquad \xi\in(x_0,x_1).
+\]
+
+Proof: choose $c$ so that $g(z)=f(z)-L(z)-c(z-x_0)(z-x_1)$ vanishes at $x_0,x,x_1$. Rolle's theorem twice gives $g''(\xi)=0$, hence $c=f''(\xi)/2$. The product has maximum magnitude $(x_1-x_0)^2/4$, yielding bound $Mh^2/8$, $M=\sup|f''|$, $h=x_1-x_0$. For a convex call, the line is above the true curve. However, price interpolation without checking slopes across intervals does not guarantee global absence of arbitrage.
+
+A cubic spline is a degree-three polynomial on each interval, matched in value and first and second derivatives. Let $h_i=x_{i+1}-x_i$, $M_i=s''(x_i)$. Linear interpolation of the second derivative, integrated twice and matched to endpoint values, gives
+
+\[
+\begin{aligned}s_i(x)={}&\frac{M_i(x_{i+1}-x)^3+M_{i+1}(x-x_i)^3}{6h_i}\\&+\left(y_i-\frac{M_ih_i^2}{6}\right)\frac{x_{i+1}-x}{h_i}+\left(y_{i+1}-\frac{M_{i+1}h_i^2}{6}\right)\frac{x-x_i}{h_i}.\end{aligned}
+\]
+
+Equating $s'_{i-1}(x_i)=s'_i(x_i)$ gives the following tridiagonal system, with $M_0=M_n=0$ for the natural spline:
+
+\[
+h_{i-1}M_{i-1}+2(h_{i-1}+h_i)M_i+h_iM_{i+1}=6\left(\frac{y_{i+1}-y_i}{h_i}-\frac{y_i-y_{i-1}}{h_{i-1}}\right).
+\]
+
+PCHIP (Piecewise Cubic Hermite Interpolating Polynomial) chooses derivatives to limit overshoot. For adjacent secant slopes $d_{i-1},d_i$ of the same sign, the interior slope is a weighted harmonic mean: $(w_1+w_2)/(w_1/d_{i-1}+w_2/d_i)$ with $w_1=2h_i+h_{i-1}$, $w_2=h_i+2h_{i-1}$; otherwise the slope is zero. With suitable endpoint conventions, monotone data stay monotone. Neither spline nor PCHIP automatically guarantees call convexity. For a volatility surface check price bounds, slopes, convexity and maturity monotonicity at fixed forward log-moneyness under appropriate assumptions (Volume 5).
+
+Yield-curve application: $P(0,1)=0.96$, $P(0,2)=0.90$. Interpolating $\ln P$ at 1.5 yields $P(0,1.5)=\sqrt{0.96\times0.90}\simeq0.929516$. The instantaneous forward rate between 1 and 2 is $-\partial_T\ln P(0,T)=\ln(0.96/0.90)=6.4539\%$. Interpolating zero rates would give a different curve. With negative rates, increasing discount factors are not automatically arbitrage opportunities; constraints depend on available investment and funding.
+
+\sub{Quadrature: origin of weights and orders}
+
+For $I=\int_a^b f(x)\dd x$, use knots $x_i=a+ih$, $h=(b-a)/n$. Left rectangles: integrate $f(x_i)$ over $[x_i,x_i+h]$ to get $hf(x_i)$. Taylor remainder is order $h^2$ per interval, so $O(h)$ globally. Trapezoid: integrating the linear interpolant gives $h(f_i+f_{i+1})/2$. Local error is $-h^3 f''(\xi)/12$ by integrating the previous result, hence $O(h^2)$ globally. For Simpson over $[-h,h]$, find symmetric weights $A,B,A$ exact for $1,x,x^2,x^3$. The two even moments give
+
+\[
+2A+B=2h,\qquad 2Ah^2=2h^3/3\quad\Rightarrow\quad A=h/3,\ B=4h/3.
+\]
+
+The integral of $x^4$ is $2h^5/5$, while the rule gives $2h^5/3$. The Taylor coefficient is $f^{(4)}(0)/24$: local error of order $-h^5 f^{(4)}(0)/90$. For $f\in C^4$, the composite rule has global error $O(h^4)$. Two-point Gauss--Legendre on $[-1,1]$ with nodes $\pm c$ and unit weights gives $2c^2=2/3$, so $c=1/\sqrt3$; exact through degree three. Change variables $x=(a+b)/2+(b-a)z/2$ to integrate over $[a,b]$.
+
+\begin{center}\begin{tikzpicture}\begin{axis}[width=.82\linewidth,height=5.1cm,grid=major,grid style={gray!15},tick label style={font=\scriptsize},label style={font=\small},legend style={font=\scriptsize,draw=none,fill=white,at={(0.5,1.02)},anchor=south,legend columns=2},xlabel={Number of subintervals},ylabel={Absolute error},xmode=log,ymode=log]
+\addplot[thick,teal,mark=*,mark size=1pt] coordinates {(4,0.008940076098) (8,0.002236763705) (16,0.0005593001209) (32,0.0001398318573) (64,3.495839105e-05)};
+\addlegendentry{Trapezoid}
+\addplot[thick,gold,mark=*,mark size=1pt] coordinates {(4,3.70134627e-05) (8,2.326240852e-06) (16,1.455928467e-07) (32,9.102726573e-09) (64,5.689702043e-10)};
+\addlegendentry{Simpson}
+\end{axis}\end{tikzpicture}\end{center}
+Reproducible test: $\int_0^1 e^x\dd x=e-1$. Simpson gains roughly a factor of 16 when $h$ is halved, versus 4 for trapezoid. These orders are not guaranteed for a discontinuous payoff. For adaptive integration compare an approximation on an interval and its two halves; subdivide if local estimated error exceeds tolerance. Also control tails of integrals on infinite domains.
+
+\topic{04 / CORE TOPIC}{Linear algebra for quant models}
+\sub{Objective: solve rather than invert}
+Linear algebra is used in PDEs, continuation regression, correlated simulation and calibration. For $Ax=b$, solve for $x$ directly; forming a full inverse requires more computation and may amplify errors. A factorisation transforms a dense problem into simpler subproblems.
+\sub{QR and SVD: construction and intuition}
+In QR, the orthonormal columns of $Q$ form a basis of the subspace spanned by the columns of $A$. Gram--Schmidt constructs $u_j=a_j-\sum_{i<j}(q_i^\top a_j)q_i$, then $q_j=u_j/\|u_j\|$; the coefficients are $R_{ij}=q_i^\top a_j$ for $i\le j$. In practice, Householder is generally more stable than classical Gram--Schmidt. For $A=\begin{pmatrix}1&1\\1&-1\end{pmatrix}$, $Q=A/\sqrt2$, $R=\sqrt2 I$. If $b=(4,2)^\top$, solving $Rx=Q^\top b$ gives $(3,1)^\top$.
+The SVD separates input and output directions: $Av_i=s_i u_i$. The $s_i\ge0$ measure the amplification of each direction. For $A=\operatorname{diag}(1,.001)$, a perturbation of $.001$ in the right-hand side can shift the second component by 1. Truncated SVD removes that direction if the chosen threshold exceeds $.001$; ridge attenuates it continuously. Both introduce bias.
+\begin{center}\begin{tabularx}{\linewidth}{lYY}\toprule Method & When to use it & Limitation\\\midrule LU & General square system & Pivoting needed\\ Cholesky & Symmetric positive definite & Fails if not positive definite\\ QR & Full-rank least squares & Diagnose weak rank\\ SVD & Rank deficiency, diagnostics & Higher cost\\ Thomas & Tridiagonal with safe pivots & Not guaranteed for every matrix\\\bottomrule\end{tabularx}\end{center}
+
+Solving $Ax=b$ is typically more stable and faster than explicitly computing $A^{-1}$. The 2-norm condition number $\kappa_2(A)=s_{max}/s_{min}$ measures worst-case relative amplification of perturbations for nonsingular $A$.
+
+\textbf{LU:} $PA=LU$ with pivoting, solve two triangular systems. Dense factorisation $O(n^3)$; repeated right-hand sides $O(n^2)$ each. \textbf{Cholesky:} $\Sigma=LL^\top$ for positive definite covariance, simulate $X=\mu+LZ$ with $Z\sim N(0,I)$. Then $\Cov(X)=LL^\top=\Sigma$. Semidefinite or indefinite estimates may require eigenvalue repair/shrinkage and revalidation.
+
+\sub{Least squares without normal equations}
+Minimise $\|Ax-b\|^2$. Differentiation yields $A^\top Ax=A^\top b$, but $\kappa_2(A^\top A)=\kappa_2(A)^2$ for full column rank. Instead use QR ($A=QR$) and solve $Rx=Q^\top b$, or SVD ($A=U\Sigma V^\top$) for rank deficiency.
+
+\[A^+=V\Sigma^+U^\top,\qquad x=A^+b.\]
+Singular values close to zero make fitted coefficients unstable. Truncated SVD or ridge stabilises at the cost of bias:
+
+\[\min_x\|Ax-b\|^2+\lambda\|x\|^2.\]
+Applications: Markowitz covariance inversion, factor regression, LSM continuation regression, calibration Jacobian and tridiagonal PDE systems. Use banded solvers for tridiagonal matrices ($O(n)$), not dense inverse.
+
+\key{Distinguish an ill-conditioned problem from an unstable algorithm. Even an exact solver cannot recover information missing from nearly collinear inputs.}
+
+\sub{Conditioning: proof and example}
+
+For an invertible square matrix $A$, $Ax=b$. Perturb $b$ to $b+\delta b$, so $A\delta x=\delta b$. For an induced matrix norm, $\|\delta x\|\le\|A^{-1}\|\|\delta b\|$ and $\|b\|\le\|A\|\|x\|$. Combining yields the relative bound
+
+\[
+\frac{\|\delta x\|}{\|x\|}\le\underbrace{\|A\|\|A^{-1}\|}_{\kappa(A)}\frac{\|\delta b\|}{\|b\|}.
+\]
+
+For two assets with equal volatility $\sigma$ and correlation $\rho$, covariance $\Sigma=\sigma^2\begin{pmatrix}1&\rho\\\rho&1\end{pmatrix}$ has eigenvectors $(1,1),(1,-1)$ and eigenvalues $\sigma^2(1+\rho),\sigma^2(1-\rho)$. At $\rho=0.999$ the condition number is 1999. The long-short direction has nearly zero variance; the inverse in Markowitz amplifies estimation errors. Ridge or shrinkage $\Sigma_\lambda=(1-\lambda)\Sigma+\lambda\tau I$ with $\tau>0$ lifts small eigenvalues; this changes the risk model and must be validated.
+
+\sub{Factorisations: elementary operations}
+
+LU eliminates entries below the diagonal. For $A=\begin{pmatrix}4&2\\2&3\end{pmatrix}$, subtract half the first row from the second to get $U=\begin{pmatrix}4&2\\0&2\end{pmatrix}$; the multiplier $1/2$ is stored in $L=\begin{pmatrix}1&0\\1/2&1\end{pmatrix}$. Verify $LU=A$. If a pivot is too small, permute rows: $PA=LU$. For $b=(6,5)^\top$, solve $Ly=b$ to obtain $y=(6,2)^\top$; solve $Ux=y$ to obtain $x=(1,1)^\top$. One factorisation can be reused for several payoffs or right-hand sides.
+
+Cholesky for symmetric positive definite $A$: $A=LL^\top$, with lower triangular $L$ and positive diagonal. Matching entries $A_{ij}=\sum_{k\le\min(i,j)}L_{ik}L_{jk}$ yields successively
+
+\[
+L_{jj}=\sqrt{A_{jj}-\sum_{k<j}L_{jk}^2},\qquad L_{ij}=\frac{A_{ij}-\sum_{k<j}L_{ik}L_{jk}}{L_{jj}}\quad(i>j).
+\]
+
+In the preceding example, $L=\begin{pmatrix}2&0\\1&\sqrt2\end{pmatrix}$. A singular positive semidefinite covariance matrix can be simulated via spectral root $U\Lambda^{1/2}$ without inversion. For least squares, decompose $A=QR$ with $Q^\top Q=I$; $\|Ax-b\|^2=\|Rx-Q^\top b\|^2+\|(I-QQ^\top)b\|^2$. The second term is independent of $x$, giving a triangular solve. SVD stands for singular value decomposition. If $A=U\operatorname{diag}(s_i)V^\top$, the minimum-norm solution uses $1/s_i$ only for nonzero values; ridge replaces these coefficients by $s_i/(s_i^2+\lambda)$. This follows by minimising $(s_i z_i-u_i^\top b)^2+\lambda z_i^2$ separately.
+
+\sub{Solution check} For the previous matrix, solve $Ly=b$ and then $L^\top x=y$. With $L=\begin{pmatrix}2&0\\1&\sqrt2\end{pmatrix}$, obtain $y=(3,\sqrt2)^\top$, then $x=(1,1)^\top$. Check $Ax-b=0$. For a rectangular matrix, solve using QR or SVD rather than forming an inverse.
+
+\topic{05 / CORE TOPIC}{Monte Carlo: estimator and confidence interval}
+\sub{Objective: turn the price into a scenario average}
+Monte Carlo is particularly suited to products whose payoff depends on several assets or dates. It does not predict an actual future path: it simulates under the chosen pricing measure, calculates cash flows and discounts them. The estimated price is a mean accompanied by statistical uncertainty.
+\begin{center}\begin{tikzpicture}[>=stealth,scale=.9,every node/.style={transform shape}]
+\foreach \x/\lab in {0/{Data and model},4/{Scenarios},8/{Discounted flows},12/{Mean and SE}}{\node[draw=teal,fill=pale,rounded corners,minimum width=3.1cm,minimum height=1cm,align=center] at (\x,0){\lab};}\foreach \x in {0,4,8}{\draw[->,thick] (\x+1.6,0)--(\x+2.4,0);}\end{tikzpicture}\end{center}
+Illustrative example: five discounted payoffs $(0,0,5,10,20)$ give a mean price of 7. The sum of squared deviations is 280; the sample variance is 70 and the standard error is $\sqrt{70/5}\simeq3.74$. Such a small sample does not provide a reliable estimate. Choose the simulation budget according to the required accuracy.
+
+For discounted payoff $Y=D H(S_T)$ (deterministic $D$) and independent paths $Y_i$,
+
+\[\widehat V_N=\frac1N\sum_iY_i,\qquad \E[\widehat V_N]=V,\qquad \Var(\widehat V_N)=\Var(Y)/N.\]
+The variance follows from independence (cross covariances vanish). With finite variance, CLT implies an approximate $95\%$ interval $\widehat V_N\pm1.96s_Y/\sqrt N$. To halve statistical error, quadruple $N$.
+
+\begin{center}\begin{tikzpicture}
+\begin{axis}[width=.82\linewidth,height=4.4cm,axis lines=left,grid=major,grid style={gray!15},tick label style={font=\scriptsize},label style={font=\small},legend style={font=\scriptsize,draw=none,fill=white,at={(0.5,1.02)},anchor=south,legend columns=2},legend cell align=left,xlabel={Paths},ylabel={Price},xmode=log]
+\addplot[thick,teal,no marks] coordinates {(100,11.324893) (300,12.14224) (1000,10.968869) (3000,10.226541) (10000,10.536561) (30000,10.477728) (100000,10.428572) (200000,10.451762)};
+\addlegendentry{Estimate}
+\addplot[thick,gold,dashed,no marks] coordinates {(100,14.710168) (300,14.049058) (1000,11.920522) (3000,10.744352) (10000,10.82265) (30000,10.644859) (100000,10.519391) (200000,10.516168)};
+\addlegendentry{Upper 95 pct}
+\addplot[thick,navy,no marks] coordinates {(100,7.939617) (300,10.235423) (1000,10.017215) (3000,9.7087312) (10000,10.250472) (30000,10.310597) (100000,10.337754) (200000,10.387356)};
+\addlegendentry{Lower 95 pct}
+\addplot[thick,purple,dashed,no marks] coordinates {(100,10.450584) (300,10.450584) (1000,10.450584) (3000,10.450584) (10000,10.450584) (30000,10.450584) (100000,10.450584) (200000,10.450584)};
+\addlegendentry{BS benchmark}
+\end{axis}\end{tikzpicture}\end{center}
+Simulated exact GBM terminal call, seed 2026, $S=K=100$, $T=1$, $r=5\%$, $q=0$, $\sigma=20\%$. Benchmark $10.4506$. The nested estimates are not independent; intervals are pointwise approximate, not simultaneous confidence bands.
+
+\sub{Statistical error versus bias}
+If using discrete dynamics, $\E[\widehat V_{N,h}]=V_h$, not necessarily $V$. Mean square error decomposes into squared discretisation bias plus variance:
+
+\[\mathrm{MSE}=(V_h-V)^2+\Var(Y_h)/N.\]
+Refine $h$ and $N$ separately. A very narrow MC confidence interval does not cover unmeasured discretisation bias, calibration risk or wrong payoff implementation.
+
+\key{Under stochastic rates, simulate the discount factor jointly with the payoff, or use the appropriate forward measure.}
+
+\sub{From simulation to an estimator: full derivation}
+
+MC means Monte Carlo. The idea is to turn a difficult integral into an average of random experiments. Let $Y_i=D_iH_i$ be the discounted payoff in scenario $i$, and $N$ the number of independent identically distributed scenarios, with mean $V=\E Y_i$ and finite variance $s^2=\Var(Y_i)$. If simulation is exact and cash flows are correct, $\widehat V_N$ is unbiased for this target. By linearity of expectation and then expanding the square:
+
+\[
+\begin{aligned}\E\widehat V_N&=\frac1N\sum_{i=1}^N\E Y_i=V,\\\Var(\widehat V_N)&=\frac{1}{N^2}\E\left[\left(\sum_i(Y_i-V)\right)^2\right]\\&=\frac{1}{N^2}\left(\sum_i s^2+2\sum_{i<j}\E[(Y_i-V)(Y_j-V)]\right)\\&=\frac{s^2}{N}.\end{aligned}
+\]
+
+Cross terms vanish by independence and centring. The strong law of large numbers gives almost sure convergence of the mean when $\E|Y_i|<\infty$. The central limit theorem, for finite nonzero variance, yields $\sqrt N(\widehat V_N-V)/s\Rightarrow\mathcal N(0,1)$. Since $s$ is unknown, estimate it by $s_N^2=(N-1)^{-1}\sum(Y_i-\widehat V_N)^2$. SE means standard error: $\mathrm{SE}=s_N/\sqrt N$. An asymptotic 95\% confidence interval is $\widehat V_N\pm1.96\mathrm{SE}$. Coverage is a property of repeated experiments, not a probability that the fixed price is inside the already observed interval.
+
+If the model is simulated approximately on a grid $h$, the target becomes $V_h=\E Y_h$. MSE (mean squared error) relative to $V$ follows by writing $\widehat V_{h,N}-V=(\widehat V_{h,N}-V_h)+(V_h-V)$. The cross term has zero expectation:
+
+\[
+\mathrm{MSE}=(V_h-V)^2+\frac{\Var(Y_h)}N.
+\]
+
+Example: bias 0.05, SE 0.02. RMSE (root mean squared error) $=\sqrt{0.05^2+0.02^2}=0.05385$. Multiplying $N$ by 100 reduces SE to 0.002 but RMSE stays close to 0.05. If bias is $O(h^p)$ and cost per path is $O(1/h)$, balance a target RMSE $\varepsilon$ with $h=O(\varepsilon^{1/p})$, $N=O(\varepsilon^{-2})$; cost $O(\varepsilon^{-2-1/p})$ under stable variance and cost assumptions. An exact terminal pricer avoids this time-stepping cost.
+
+\sub{Generating random distributions and reproducing results}
+
+A pseudo-random generator produces a deterministic sequence from an initial state (seed). Use controlled independent or disjoint streams across workers and record configuration. For $U\sim\mathcal U(0,1)$, $X=F^{-1}(U)$ has CDF $F$: $\Pr(X\le x)=\Pr(U\le F(x))=F(x)$ (generalised inverse). For independent uniforms $U_1,U_2$, Box--Muller gives $Z_1=\sqrt{-2\ln U_1}\cos(2\pi U_2)$ and $Z_2=\sqrt{-2\ln U_1}\sin(2\pi U_2)$. Proof: the independent bivariate normal density is $(2\pi)^{-1}e^{-(z_1^2+z_2^2)/2}$. In polar coordinates, Jacobian $R$: density $Re^{-R^2/2}/(2\pi)$. The uniform angle is independent of radius, $\Pr(R\le a)=1-e^{-a^2/2}$, yielding the transformations above. Numerical libraries often use other fast algorithms; do not assume a seed guarantees the same sequence across versions or libraries.
+
+\sub{Parallel simulation protocol} Set a master seed, derive four distinct streams and assign an identifier to each scenario block. Generate normal draws independently by block; record the seed, partitioning and generator version. Check reproducibility under an identical configuration and ensure streams are not duplicated.
+
+\topic{06 / CORE TOPIC}{Simulation: exact, Euler and Milstein}
+\sub{Objective: generate paths when the exact transition law is unknown}
+An SDE describes instantaneous changes, not directly the transition over a finite interval. Exact simulation uses a known transition; Euler freezes the coefficients at the start of the step; Milstein adds the effect of changes in the diffusion coefficient. The aim is to control time discretisation bias without making simulation too expensive.
+\sub{Common example: one Brownian increment}
+Consider a GBM under $\Q$ with $S_i=100$, $r=.05$, $q=0$, $\sigma=.2$, $h=.25$ and $Z_i=1$, so $\Delta W_i=.5$.
+\begin{align*}S_{i+1}^{\rm exact}&=100e^{(.05-.02).25+.2(.5)}\simeq111.35,\\ S_{i+1}^{\rm Euler}&=100+5(.25)+20(.5)=111.25,\\ S_{i+1}^{\rm Milstein}&=111.25+\tfrac12(.2)^2(100)(.5^2-.25)=111.25.\end{align*}
+The Milstein correction is zero in this particular scenario, not in general. For $Z_i=0$, it equals $-.5$ and brings Euler closer to the exact solution. Assess the quality of a scheme across a set of coupled paths, not a single draw.
+
+For GBM, exact step under $\Q$ is $S_{i+1}=S_i\exp((r-q-\sigma^2/2)h+\sigma\sqrt h Z_i)$. For a generic scalar SDE $\dd X=a(X)\dd t+b(X)\dd W$, Euler--Maruyama approximates coefficients by their left-endpoint values:
+
+\[X_{i+1}=X_i+a(X_i)h+b(X_i)\Delta W_i.\]
+Milstein keeps the first stochastic Taylor correction. Since $\int_{t_i}^{t_{i+1}}(W_s-W_{t_i})\dd W_s=\tfrac12[(\Delta W_i)^2-h]$,
+
+\[\boxed{X_{i+1}=X_i+a_ih+b_i\Delta W_i+\tfrac12 b_ib'_i[(\Delta W_i)^2-h]}.\]
+For smooth Lipschitz scalar coefficients, Euler strong order is typically $1/2$, Milstein order 1; weak order typically 1 under additional smoothness of payoff and coefficients. Strong error compares coupled path values; weak error compares expectations. Multidimensional noncommuting noise may require iterated integrals.
+
+\begin{center}\begin{tikzpicture}
+\begin{axis}[width=.82\linewidth,height=4.4cm,axis lines=left,grid=major,grid style={gray!15},tick label style={font=\scriptsize},label style={font=\small},legend style={font=\scriptsize,draw=none,fill=white,at={(0.5,1.02)},anchor=south,legend columns=2},legend cell align=left,xlabel={$h$},ylabel={Mean absolute error},xmode=log,ymode=log]
+\addplot[thick,teal,no marks] coordinates {(0.25,1.1268206) (0.125,0.81692418) (0.0625,0.58649739) (0.03125,0.4215287) (0.015625,0.29770956) (0.0078125,0.21070521) (0.00390625,0.14830917)};
+\addlegendentry{Euler}
+\addplot[thick,gold,dashed,no marks] coordinates {(0.25,0.20783994) (0.125,0.10700554) (0.0625,0.054734696) (0.03125,0.027549753) (0.015625,0.013914806) (0.0078125,0.0069916345) (0.00390625,0.0034963753)};
+\addlegendentry{Milstein}
+\end{axis}\end{tikzpicture}\end{center}
+Mean absolute terminal error on 6,000 coupled GBM paths, $S_0=100,r=.05,\sigma=.2,T=1$, against exact terminal solution; nested Brownian increments, seed 123.
+
+\key{Use exact sampling if available; Euler can produce negative values for processes that must stay nonnegative.}
+
+\sub{Euler--Maruyama: origin of discretisation}
+
+A scalar SDE (stochastic differential equation) $\dd X_t=a(X_t)\dd t+b(X_t)\dd W_t$ means the integral equation. $a$ is drift, $b$ diffusion, $W$ Brownian motion. Integrate from $t_i$ to $t_{i+1}=t_i+h$:
+
+\[
+X_{t_{i+1}}=X_{t_i}+\int_{t_i}^{t_i+h}a(X_s)\dd s+\int_{t_i}^{t_i+h}b(X_s)\dd W_s.
+\]
+
+Freeze integrands at their known values at $t_i$ (the non-anticipating choice of Itô integration) to get Euler--Maruyama: $X_{i+1}=X_i+a_i h+b_i\Delta W_i$. Increments $\Delta W_i=\sqrt h Z_i$, with independent standard normals $Z_i$. The factor $\sqrt h$ is essential: $\Var(\Delta W_i)=h$, not $h^2$. For GBM (geometric Brownian motion), $a(x)=(r-q)x$, $b(x)=\sigma x$. Itô on $\ln S$ gives $\dd\ln S=(r-q-\sigma^2/2)\dd t+\sigma\dd W$; integration yields the exact transition already introduced.
+
+\sub{Milstein: derivation of the correction}
+
+Apply Itô to $b(X_s)$ from $t_i$ to $s$, with twice differentiable $b$:
+
+\[
+\begin{aligned}b(X_s)=b_i&+\int_{t_i}^{s}(ab'+\tfrac12b^2b'')(X_u)\dd u\\&+\int_{t_i}^{s}(bb')(X_u)\dd W_u.\end{aligned}
+\]
+
+At leading stochastic order the last term is approximately $b_i b'_i(W_s-W_{t_i})$; the $\dd u$ term is order $h$ and contributes higher-order terms after further stochastic integration. Substitute into the diffusion integral to get $b_i\Delta W_i+b_ib'_i\int_{t_i}^{t_i+h}(W_s-W_{t_i})\dd W_s$. Apply Itô to the square of $W_s-W_{t_i}$:
+
+\[
+\dd(W_s-W_{t_i})^2=2(W_s-W_{t_i})\dd W_s+\dd s.
+\]
+
+\[
+\int_{t_i}^{t_i+h}(W_s-W_{t_i})\dd W_s=\tfrac12[(\Delta W_i)^2-h].
+\]
+
+This recovers Milstein, and for GBM $b_ib'_i=\sigma^2S_i$. The correction has zero conditional mean because $\E_i[(\Delta W_i)^2]=h$. Compare strong error on paths sharing Brownian increments, otherwise the difference mostly measures noise between independent paths.
+
+\sub{Strong and weak convergence: understanding the orders}
+
+Strong order $p$ in $L^2$ means $(\E|X_T-X_T^h|^2)^{1/2}\le Ch^p$. Weak order $p$ for a class of test functions $g$ means $|\E g(X_T)-\E g(X_T^h)|\le C_g h^p$. With globally Lipschitz coefficients, linear growth and suitable regularity, Euler has strong order $1/2$. To understand the proof, define continuous interpolation $X_t^h$ with coefficients frozen at $\eta(t)=h\lfloor t/h\rfloor$. Exact and approximate processes share $W$. Their difference is an integral of drift differences plus an integral of diffusion differences. By Cauchy--Schwarz, Itô isometry and Lipschitz continuity:
+
+\[
+\E|X_t-X_t^h|^2\le C\int_0^t\E|X_s-X^h_{\eta(s)}|^2\dd s.
+\]
+
+Insert $X_s^h$ and use $|x+y|^2\le2|x|^2+2|y|^2$. Bounded second moments of the approximation imply $\E|X_s^h-X_{\eta(s)}^h|^2\le C(h^2+h)\le C'h$. With $e(t)=\E|X_t-X_t^h|^2$,
+
+\[
+e(t)\le C\int_0^t e(s)\dd s+CTh\quad\Longrightarrow\quad e(T)\le CTh\,e^{CT}.
+\]
+
+The last implication uses Grönwall's lemma; taking the square root gives $O(\sqrt h)$. Milstein includes the missing local order-$h$ term; for regular coefficients and derivatives, controlling stochastic Taylor remainders gives strong order 1. The general proof needs additional moment bounds. Weak order is proved by introducing $u(t,x)=\E[g(X_T)\mid X_t=x]$, solution of the backward equation; under sufficient regularity, Taylor and Gaussian moments yield local expected error $O(h^2)$, and summing $T/h$ steps gives $O(h)$. Nonsmooth payoffs or barriers may degrade this order.
+
+\begin{center}\begin{tikzpicture}\begin{axis}[width=.82\linewidth,height=5.1cm,grid=major,grid style={gray!15},tick label style={font=\scriptsize},label style={font=\small},legend style={font=\scriptsize,draw=none,fill=white,at={(0.5,1.02)},anchor=south,legend columns=2},xlabel={Time step $h$},ylabel={Terminal RMSE},xmode=log,ymode=log]
+\addplot[thick,teal,mark=*,mark size=1pt] coordinates {(0.125,1.100007817) (0.0625,0.7722869006) (0.03125,0.5447964863) (0.015625,0.3828622582) (0.0078125,0.2715089863) (0.00390625,0.1918761948)};
+\addlegendentry{Euler}
+\addplot[thick,gold,mark=*,mark size=1pt] coordinates {(0.125,0.1479586833) (0.0625,0.07407916458) (0.03125,0.03696025251) (0.015625,0.01854534918) (0.0078125,0.009286160271) (0.00390625,0.004647009662)};
+\addlegendentry{Milstein}
+\end{axis}\end{tikzpicture}\end{center}
+Test: 10,000 coupled GBM paths, $S_0=100,r=5\%,q=0,\sigma=20\%,T=1$, finest 256-step grid aggregated for coarse grids. Exact terminal spot uses the same $W_T$. This is strong error, not option-price error.
+
+\topic{07 / CORE TOPIC}{Correlated simulation and CIR/Heston}
+\sub{Objective: simulate multiple risks and a nonnegative variance}
+A multi-asset model must reproduce covariances between innovations, not merely their marginal distributions. Heston adds a stochastic variance $v_t$ to the spot; correlation between the two Brownian motions contributes to the skew. Under the pricing measure, the model is
+\[\dd S_t=(r-q)S_t\dd t+\sqrt{v_t}S_t\dd W_t^S,\quad \dd v_t=\kappa(\theta-v_t)\dd t+\xi\sqrt{v_t}\dd W_t^v,\quad \dd[W^S,W^v]_t=\rho\dd t.\]
+Example: for $\rho=-.6$, $Z_1=1$, $Z_2=.5$, the correlated innovation is $-.6+.8(.5)=-.2$. For three or more factors, a factorisation of the correlation matrix generalises this construction. Check symmetry, unit diagonal and nonnegative eigenvalues before simulation.
+
+With independent standard normals $Z$, draw correlated normals $LZ$ where $LL^\top=R$ (correlation matrix). Then covariance of Brownian increments is $hR$. For two factors, $\Delta W_2=\rho\Delta W_1+\sqrt{1-\rho^2}\sqrt h Z_2$.
+
+\sub{CIR exact marginal transition}
+For $\dd v=\kappa(\theta-v)\dd t+\xi\sqrt v\dd W$, the exact conditional law is
+
+\[v_{t+h}\mid v_t\sim c\chi'^2_{\delta}(\lambda),\quad c=\frac{\xi^2(1-e^{-\kappa h})}{4\kappa},\quad\delta=\frac{4\kappa\theta}{\xi^2},\quad\lambda=\frac{v_te^{-\kappa h}}c.\]
+CIR is nonnegative, strictly positive from positive initial value under Feller $2\kappa\theta\ge\xi^2$. Exact marginal sampling of variance alone does not automatically give exact joint Heston stock/variance paths.
+
+\sub{Full-truncation Euler scheme for Heston}
+Maintain raw variance $\tilde v_i$ and use $v_i^+=\max(\tilde v_i,0)$ in drift and diffusion:
+
+\[\tilde v_{i+1}=\tilde v_i+\kappa(\theta-v_i^+)h+\xi\sqrt{v_i^+}\Delta W_i^v.\]
+\[\ln S_{i+1}=\ln S_i+(r-q-\tfrac12v_i^+)h+\sqrt{v_i^+}\Delta W_i^S.\]
+Couple increments with target $\rho$. Check mean stock against forward and variance moments against analytical moments. Andersen's quadratic-exponential (QE) scheme matches conditional mean/variance using nonnegative approximations; martingale correction may be needed for stock. Full truncation is approximate and raw internal variance can be negative.
+
+\key{Feller violation is not a reason to clip a calibrated parameter blindly. Use a robust scheme, quantify bias, and test convergence.}
+
+\sub{Correlation: construction and verification}
+
+Let $Z_1,Z_2$ be independent $\mathcal N(0,1)$ and $\rho\in[-1,1]$. Set $X=Z_1$, $Y=\rho Z_1+\sqrt{1-\rho^2}Z_2$. Then $\E Y=0$, $\Var Y=\rho^2+(1-\rho^2)=1$ and $\Cov(X,Y)=\rho$. For $d$ factors, $R$ is a symmetric positive semidefinite correlation matrix with unit diagonal. If positive definite, $R=LL^\top$. For $Z\sim\mathcal N_d(0,I)$, $\Cov(\sqrt h LZ)=hLL^\top=hR$. For multi-asset GBM, simulate the exact transition using these increments. Draw independent normals once per interval and couple them; do not correlate price levels after simulation.
+
+\sub{CIR: conditional moments and simulation}
+
+CIR stands for Cox--Ingersoll--Ross. Process $v_t$ may represent a short rate or instantaneous variance. $\kappa>0$ controls reversion to mean $\theta>0$, $\xi>0$ is process volatility. Write $m(h)=\E_t[v_{t+h}]$. The Itô integral has zero expectation under integrability, so $m'=\kappa(\theta-m)$, $m(0)=v_t$. Integrating factor $e^{\kappa h}$ gives $m(h)=\theta+(v_t-\theta)e^{-\kappa h}$. Apply Itô to $v^2$:
+
+\[
+\dd(v^2)=[(2\kappa\theta+\xi^2)v-2\kappa v^2]\dd t+2\xi v^{3/2}\dd W.
+\]
+
+Let $m_2(h)=\E_t[v_{t+h}^2]$. Then $m_2'=(2\kappa\theta+\xi^2)m-2\kappa m_2$. For $s^2(h)=m_2-m^2$, subtract $2mm'$ to obtain $(s^2)'=\xi^2m-2\kappa s^2$, $s^2(0)=0$. Integrate with factor $e^{2\kappa h}$ and substitute $m$ to get
+
+\[
+s^2(h)=\frac{v_t\xi^2}{\kappa}e^{-\kappa h}(1-e^{-\kappa h})+\frac{\theta\xi^2}{2\kappa}(1-e^{-\kappa h})^2.
+\]
+
+The exact noncentral $\chi'^2$ law is given above; its mean and variance are $\delta+\lambda$ and $2(\delta+2\lambda)$. After multiplying by $c$, verify that these moments are recovered. The QE (quadratic exponential) scheme approximates the transition by two nonnegative laws according to $\psi=s^2/m^2$: for small $\psi$, $v'=a(b+Z)^2$ with standard normal $Z$, $b^2=2/\psi-1+\sqrt{(2/\psi)(2/\psi-1)}$, and $a=m/(1+b^2)$. Indeed $\E v'=a(1+b^2)$ and $\Var(v')=a^2(2+4b^2)$; matching the moment ratio to $\psi$ gives the positive root above. For large $\psi$, mix an atom of mass $p$ at zero with an exponential of rate $\beta$, where $p=(\psi-1)/(\psi+1)$ and $\beta=(1-p)/m$. Its first two moments are $(1-p)/\beta$ and $2(1-p)/\beta^2$, yielding the desired ratio. A threshold between 1 and 2 (e.g. 1.5) allows both branches. This is not an exact CIR transition; the spot update and martingale correction are crucial for Heston.
+
+\sub{CIR transition test} With $v=.04$, $\kappa=1.5$, $\theta=.04$, $\xi=.4$, $h=.25$, compute the parameters of the noncentral chi-squared law, then draw 100,000 transitions and multiply each by $c$. The target mean is $.04$; compare the simulated mean with this value using its standard error. This test validates only the marginal variance process.
+
+For Heston, $\dd\ln S=(r-q-v/2)\dd t+\sqrt v\dd W^S$, $\dd v=\kappa(\theta-v)\dd t+\xi\sqrt v\dd W^v$, with $\dd[W^S,W^v]=\rho\dd t$. Write $W^S=\rho W^v+\sqrt{1-\rho^2}W^\perp$. The variance SDE gives $\int\sqrt v\dd W^v=(v_T-v_0-\kappa\theta T+\kappa\int v\dd t)/\xi$. Substituting into log spot leaves integrated variance $I=\int v\dd t$ and a conditionally normal term with variance $(1-\rho^2)I$. This explains why sampling only $v_T$ exactly does not suffice to simulate $S_T$ jointly. Full truncation preserves spot positivity through the log but introduces bias to be measured.
+
+\topic{08 / CORE TOPIC}{Variance reduction: antithetic and control variates}
+\sub{Objective: reduce uncertainty at equal computational cost}
+Variance reduction preserves the pricing target but changes the construction of the estimator. Antithetic variates pair opposite scenarios; control variates subtract a fluctuation with a known mean. Compare standard errors at equal total cost and check that bias remains controlled.
+Example: if two antithetic contributions are 4 and 16, their average is 10. If a control equals 110, its expectation is 100, the payoff is 20 and $\beta=.6$, the corrected contribution is $20-.6(110-100)=14$. It can be negative even when the initial payoff is positive: this is a statistical contribution, not a contractual cash flow.
+
+Antithetic sampling uses pairs $Y^+=f(Z),Y^-=f(-Z)$ with iid pair draws. Each pair mean $A=(Y^++Y^-)/2$ is unbiased. If individual variance $s^2$ and within-pair correlation $\rho_A$,
+
+\[\Var(A)=\tfrac{s^2}{2}(1+\rho_A).\]
+For a monotone payoff of a single normal, antithetic covariance is nonpositive. Use standard error over independent pair means, not over all dependent payoffs.
+
+\sub{Control variates: optimal coefficient}
+Let $X$ have known mean $m_X$ and correlate with target $Y$. Define $Y_c=Y-\beta(X-m_X)$. Its mean is $\E Y$. Expand variance and minimise in $\beta$:
+
+\[\Var(Y_c)=\Var(Y)+\beta^2\Var(X)-2\beta\Cov(X,Y).\]
+\[\boxed{\beta^*=\frac{\Cov(X,Y)}{\Var(X)}},\qquad\boxed{\Var(Y_c)=\Var(Y)(1-\rho_{XY}^2)}.\]
+For a call, choose discounted terminal stock $X=DS_T$ with known mean $DF=Se^{-qT}$. For arithmetic Asian, geometric Asian price is a common control. Estimate beta on a pilot sample or account for finite-sample effects when fitted on the same paths.
+
+\textbf{Efficiency:} if $|\rho|=.9$, residual variance is $.19$ of original (theoretical optimal fixed beta), about $5.26$ times fewer independent paths for same variance. Compare equal CPU time, not just path count.
+
+\key{Variance reduction changes statistical noise, not discretisation bias. Validate expected control value and use consistent market inputs.}
+
+\sub{Antithetic sampling: proof and equal cost}
+
+For standard normal $Z$, $-Z$ has the same law. Let $f(Z)$ be the discounted payoff and $Z'$ an independent copy. The estimator over $M$ pairs is $\widehat V_A=M^{-1}\sum_{i=1}^M A_i$, $A_i=[f(Z_i)+f(-Z_i)]/2$. Each pair has mean $V$. If $f$ is increasing, $g(z)=f(-z)$ is decreasing. The following identity follows by expanding the four products and using independence of $Z'$:
+
+\[
+2\Cov(f(Z),g(Z))=\E[(f(Z)-f(Z'))(g(Z)-g(Z'))]\le0.
+\]
+
+The product is nonpositive for every pair of values: this is why monotone payoffs often benefit. At equal cost of $2M$ payoff evaluations, independent variance is $s^2/(2M)$, antithetic variance $s^2(1+\rho_A)/(2M)$. For a straddle or nonmonotone payoff the sign is not guaranteed. Estimate SE on the $M$ independent pairs, not the $2M$ correlated values.
+
+\sub{Optimal control: projection and estimation}
+
+For target payoff $Y$, control $X$ with known mean $m_X$ and constant $\beta$, expand the square of $Y-\E Y-\beta(X-m_X)$. The variance derivative in $\beta$ is $2\beta\Var(X)-2\Cov(X,Y)$. Second derivative $2\Var(X)>0$ ensures a minimum. Substitute $\beta^*$ into variance to get $\Var(Y)-\Cov(X,Y)^2/\Var(X)=\Var(Y)(1-\rho^2)$. The residual is orthogonal to the centred control, as in linear regression. With $d$ controls $X$ of known mean, set $Y_c=Y-\beta^\top(X-m_X)$: optimality gives $\Sigma_X\beta=\Cov(X,Y)$; use a solver rather than explicit inverse. Singular covariance requires removing redundancy, pseudoinverse or regularisation.
+
+Unbiasedness assumes $\beta$ is fixed or independent of production paths. If $\widehat\beta$ is fitted on an independent pilot, condition on the pilot: $\E[Y-\widehat\beta(X-m_X)\mid\widehat\beta]=V$. Taking expectations preserves this. If an incorrect reference control price is used, bias is $\beta(m_{\mathrm{used}}-m_{\mathrm{true}})$. To validate an engine, first validate the control independently.
+
+\sub{Control variate protocol} Simulate 20,000 pairs $(X,Y)$ to estimate $\beta$. On 100,000 new scenarios independent of the pilot, calculate $Y_i-\widehat\beta(X_i-DF)$. Estimate the mean and standard error of the adjusted contributions. Compare at comparable total cost, including the pilot.
+
+\begin{center}\begin{tikzpicture}\begin{axis}[width=.82\linewidth,height=5.1cm,grid=major,grid style={gray!15},tick label style={font=\scriptsize},label style={font=\small},legend style={font=\scriptsize,draw=none,fill=white,at={(0.5,1.02)},anchor=south,legend columns=2},xlabel={Payoff evaluations},ylabel={Standard error},xmode=log,ymode=log]
+\addplot[thick,teal,mark=*,mark size=1pt] coordinates {(1024,0.4773638998) (4096,0.2278749724) (16384,0.114256296) (65536,0.0573182664)};
+\addlegendentry{Plain}
+\addplot[thick,gold,mark=*,mark size=1pt] coordinates {(1024,0.3140888032) (4096,0.1625919748) (16384,0.08141450873) (65536,0.04028853179)};
+\addlegendentry{Antithetic}
+\addplot[thick,purple,mark=*,mark size=1pt] coordinates {(1024,0.1801798903) (4096,0.08662671408) (16384,0.04393384887) (65536,0.02194936943)};
+\addlegendentry{Control}
+\end{axis}\end{tikzpicture}\end{center}
+For this European call each method uses the same number of production payoff evaluations; the control also uses 20,000 pilot paths. Estimated standard errors do not guarantee performance for every product. All three methods use reference parameters $S=K=100,r=5\%,q=0,\sigma=20\%,T=1$.
+
+\topic{09 / CORE TOPIC}{Importance sampling, stratification and QMC}
+\sub{Objective: allocate the simulation budget more effectively}
+Importance sampling targets rare events; stratification ensures representation of different regions of the domain; QMC replaces independent points with more evenly distributed points. MLMC allocates cost across several discretisation levels. These techniques address different problems: rarity, scenario dispersion, effective dimension or cost per path.
+\sub{Illustration of stratification}
+For $U$ uniform on $[0,1]$, estimate $\E U=1/2$. With two equally probable strata, draw one value in $[0,.5]$ and another in $[.5,1]$. Each conditional variance is $(.5)^2/12=1/48$; the variance of the stratified mean is $1/96$, versus $1/24$ for two independent unstratified uniform draws. This reduces variance by a factor of four without changing the expectation.
+
+To estimate $\E_p[f(X)]$, sample density $q$ with support covering the integrand and reweight:
+
+\[\E_p[f(X)]=\E_q\left[f(X)\frac{p(X)}{q(X)}\right].\]
+For $p=N(0,1)$, $q=N(m,1)$, likelihood weight $p(x)/q(x)=e^{-mx+m^2/2}$. Shifting toward the exercise region can help rare-event options. Poor shift causes extreme weights and large variance; always monitor effective sample size and tails.
+
+\sub{Stratification}
+Split the domain into strata of probabilities $p_j$. Estimate conditional means $\widehat\mu_j$ independently with $n_j$ draws. Then
+
+\[\widehat V=\sum_j p_j\widehat\mu_j,\qquad\Var(\widehat V)=\sum_j p_j^2\sigma_j^2/n_j.\]
+For equal sampling cost and fixed total budget, optimal allocation $n_j\propto p_j\sigma_j$ (Lagrange multiplier). Use uniform strata and inverse CDF as a simple implementation.
+
+\sub{Quasi-Monte Carlo and Brownian bridge}
+Sobol low-discrepancy sequences fill the unit cube more uniformly than iid samples. Convert uniforms to Gaussian draws using inverse CDF. Deterministic QMC has no ordinary iid standard error; use independent scrambles to estimate uncertainty. Benefits depend on smoothness and effective dimension.
+
+Condition Brownian midpoint on endpoints:
+
+\[W_u\mid W_s,W_t\sim N\left(\frac{t-u}{t-s}W_s+\frac{u-s}{t-s}W_t,\frac{(u-s)(t-u)}{t-s}\right).\]
+Bridge construction allocates the early QMC coordinates to coarse path features, often reducing effective dimension. PCA provides another ordering of Gaussian covariance directions.
+
+\key{Do not report the usual $1/\sqrt N$ confidence interval for a single deterministic Sobol run.}
+
+\sub{Importance sampling: change the simulation law, not the price}
+
+The target measure $p(x)\dd x$ is the pricing model's measure, not necessarily the historical one. If simulation uses another density $q(x)$ positive wherever $f(x)p(x)$ is nonzero, then $\int f(x)p(x)\dd x=\int f(x)(p(x)/q(x))q(x)\dd x$. The ratio is a Radon--Nikodym derivative. For a rare digital $H=\ind_{Z>a}$ with $a=4$, $Z\sim\mathcal N(0,1)$, the probability is $1-N(4)\simeq3.17\times10^{-5}$. In 10,000 naive paths the expected number of hits is 0.317: zero hits are common. Shifting the law to $\mathcal N(m,1)$ with $m=4$ increases exercise frequency, but each hit is weighted:
+
+\[
+\frac{p(x)}{q(x)}=\frac{e^{-x^2/2}}{e^{-(x-m)^2/2}}=e^{-mx+m^2/2}.
+\]
+
+If $f\ge0$, the ideal density $q^*=fp/V$, $V=\int fp$, gives $fp/q^*=V$ on its support: zero variance. It cannot be used directly because it contains unknown $V$, but motivates concentrating on states contributing to price. Check variance of weights and weighted payoffs; use log arithmetic for extreme weights. Normalising weights by their sum changes the estimator and may introduce bias.
+
+\sub{Rare digital example} To estimate $\Pr(Z>4)$, simulate $X=4+Z$ and use the contribution $\ind_{\{X>4\}}e^{-4X+8}$. Half of the draws cross the threshold under the auxiliary distribution; the weight restores the target expectation $1-N(4)\simeq 0.00003167$. Compute the standard error from the weighted contributions.
+
+\sub{Optimal allocation across strata}
+
+Let $A_j$ be disjoint events covering the space, $p_j=\Pr(A_j)$, $\mu_j=\E[Y\mid A_j]$ and $s_j^2=\Var(Y\mid A_j)$. Total expectation gives $V=\sum_jp_j\mu_j$. With $n_j$ independent observations in each independently sampled stratum, variance is $\sum_j p_j^2s_j^2/n_j$. Minimise subject to $\sum_j n_j=N$, treating $n_j$ first as positive real numbers. Lagrangian $L=\sum p_j^2s_j^2/n_j+\lambda(\sum n_j-N)$ yields
+
+\[
+-\frac{p_j^2s_j^2}{n_j^2}+\lambda=0\quad\Rightarrow\quad n_j=N\frac{p_js_j}{\sum_k p_ks_k}.
+\]
+
+Then round while retaining at least one observation in relevant strata and estimate standard deviations on a pilot. For example $p=(0.8,0.2)$, $s=(1,8)$, $N=1200$ gives $n=(400,800)$, not $(960,240)$. This prioritises the rare but volatile stratum. For equiprobable strata of $U$, draw $U_j=(j+U)/m$ for $j=0,\dots,m-1$, then apply $N^{-1}$.
+
+\sub{Quasi-Monte Carlo: discrepancy, randomisation and bridge}
+
+Write the expectation as $I=\int_{[0,1]^d}f(u)\dd u$. MC uses independent uniform points; QMC uses a deterministic low-discrepancy set, meaning frequencies in origin-anchored rectangles are close to their volumes. The Koksma--Hlawka inequality bounds error by the Hardy--Krause variation of $f$ times star discrepancy. This requires finite variation; it does not automatically apply to discontinuous payoffs or unbounded normal transforms. Sobol sequences are digital sequences constructed to distribute points well, particularly for $N=2^m$. Independent scrambles give $R$ estimates $I_1,\dots,I_R$; the standard error of their mean is $s_I/\sqrt R$, not the SE of $RN$ supposedly iid points.
+
+For a Brownian bridge, let $s<u<t$. The vector $(W_u-W_s,W_t-W_s)$ is Gaussian, covariance $u-s$, second variance $t-s$. Gaussian regression gives conditional mean $(u-s)(W_t-W_s)/(t-s)$ and variance $(u-s)-(u-s)^2/(t-s)=(u-s)(t-u)/(t-s)$. Generate $W_T$ first, then $W_{T/2}$ conditional on $W_0,W_T$, then quarters, etc. Early QMC coordinates affect coarse path features, often dominant for an Asian. Test this assumption for each payoff: a barrier may depend on fine details.
+
+\begin{center}\begin{tikzpicture}\begin{axis}[width=.82\linewidth,height=5.1cm,grid=major,grid style={gray!15},tick label style={font=\scriptsize},label style={font=\small},legend style={font=\scriptsize,draw=none,fill=white,at={(0.5,1.02)},anchor=south,legend columns=2},xlabel={Points per replicate},ylabel={Standard deviation across scrambles},xmode=log,ymode=log]
+\addplot[thick,teal,mark=*,mark size=1pt] coordinates {(256,0.05037812007) (1024,0.006016430089) (4096,0.001939743391) (16384,0.0006704679527)};
+\addlegendentry{Randomised Sobol}
+\end{axis}\end{tikzpicture}\end{center}
+Illustration for the reference terminal call, 16 independent scrambles per size. Dispersion across scrambles is that of one randomised estimate; SE of their mean over 16 is four times smaller. Dimension here is 1: this result does not predict gains for a multi-asset autocall.
+
+\sub{Randomised Sobol protocol} Construct 16 independent randomisations of $2^{12}$ Sobol points. Transform each uniform coordinate into a normal draw via $N^{-1}$, calculate the discounted payoff and average within each randomisation. The mean of the 16 estimates is the price; their sample standard deviation divided by $4$ estimates its standard error.
+
+\sub{Multilevel Monte Carlo (MLMC)}
+
+MLMC stands for multilevel Monte Carlo. Define $Y_\ell$ as payoff on grid $h_\ell=2^{-\ell}T$. By telescoping, $\E Y_L=\E Y_0+\sum_{\ell=1}^L\E(Y_\ell-Y_{\ell-1})$. Estimate each term independently across levels, but couple fine and coarse within a level by aggregating increments. Let $V_\ell=\Var(Y_\ell-Y_{\ell-1})$ (at 0, variance of $Y_0$), $C_\ell$ pair cost and $N_\ell$ pair count. Total variance $\sum V_\ell/N_\ell$, cost $\sum C_\ell N_\ell$. Minimising cost subject to variance $\varepsilon_s^2$, derivative of $\sum C_\ell N_\ell+\lambda(\sum V_\ell/N_\ell-\varepsilon_s^2)$ gives
+
+\[
+N_\ell=\frac{1}{\varepsilon_s^2}\sqrt{\frac{V_\ell}{C_\ell}}\sum_j\sqrt{V_j C_j}.
+\]
+
+Optimal cost is $(\sum\sqrt{V_\ell C_\ell})^2/\varepsilon_s^2$. If $V_\ell$ decays faster than cost grows, the sum stays bounded and statistical cost is order $\varepsilon_s^{-2}$, excluding minimum fine-level cost and bias control. MLMC does not eliminate bias $\E Y_L-V$; choose $L$ from convergence studies.
+
+\topic{10 / CORE TOPIC}{Path-dependent payoffs and barrier monitoring}
+\sub{Objective: store only the state needed for the payoff}
+A simple terminal payoff depends on $S_T$. A path-dependent payoff depends on history: an average for an Asian, a maximum for a lookback, a crossing for a barrier, and a live flag and coupons for an autocall. The engine must distinguish fixing, payment and observation dates. Simulating a continuously monitored barrier requires accounting for crossings between simulated dates.
+Example: for fixings 90, 110, 120 and $K=100$, the arithmetic Asian pays $(320/3-100)^+=6.6667$, whereas the terminal call pays 20. If an up-and-out barrier of 115 is monitored at the final fixing, an option without a rebate is knocked out. The same paths generate different cash flows depending on contractual rules.
+
+Asian call $H=(\frac1m\sum_j S_{t_j}-K)^+$ depends on specified fixing dates. Simulate all fixings exactly when model permits. Running sum suffices; no need to store every path value if payoff only needs sum. Lookback tracks maximum/minimum; autocall tracks alive/called state, coupons and redemption.
+
+For a continuously monitored up-and-out barrier $H_b$, testing only time-grid endpoints misses crossings, biasing a nonnegative knock-out price upwards. For log GBM $X=\ln S$ with constant volatility, conditional on endpoints below log barrier $b=\ln H_b$, reflection of a Brownian bridge gives
+
+\[p_{hit}=\exp\left[-\frac{2(b-X_i)(b-X_{i+1})}{\sigma^2h}\right].\]
+If either endpoint crosses, hit probability is one. Conditional survival weighting multiplies $\prod_i(1-p_{hit,i})$ for simple no-rebate up-and-out with terminal payoff, or sample independent uniforms conditionally per interval. With exact log GBM endpoints, the bridge corrects continuous monitoring exactly for this simple case. Rebate paid at hit requires timing too.
+
+\begin{center}\begin{tikzpicture}
+\begin{axis}[width=.82\linewidth,height=4.4cm,axis lines=left,grid=major,grid style={gray!15},tick label style={font=\scriptsize},label style={font=\small},legend style={font=\scriptsize,draw=none,fill=white,at={(0.5,1.02)},anchor=south,legend columns=2},legend cell align=left,xlabel={$t$},ylabel={$W_t$}]
+\addplot[thick,teal,no marks] coordinates {(0,0) (0.0078125,0.026933439) (0.015625,-0.064989038) (0.0234375,0.0013421036) (0.03125,0.084477065) (0.0390625,-0.087971712) (0.046875,-0.20306921) (0.0546875,-0.1917696) (0.0625,-0.21972176) (0.0703125,-0.22120679) (0.078125,-0.29660593) (0.0859375,-0.2188774) (0.09375,-0.15012966) (0.1015625,-0.14429331) (0.109375,-0.044658325) (0.1171875,-0.0033359466) (0.125,-0.079287388) (0.1328125,-0.046694115) (0.140625,-0.13144816) (0.1484375,-0.053803393) (0.15625,-0.058216262) (0.1640625,-0.074555941) (0.171875,-0.13474218) (0.1796875,-0.026683769) (0.1875,-0.040342375) (0.1953125,-0.078201563) (0.203125,-0.10932607) (0.2109375,-0.062276136) (0.21875,-0.029975139) (0.2265625,0.0065056141) (0.234375,0.044585171) (0.2421875,0.23388186) (0.25,0.19795951) (0.2578125,0.15268322) (0.265625,0.080755196) (0.2734375,0.1352006) (0.28125,0.2349886) (0.2890625,0.22491697) (0.296875,0.15065692) (0.3046875,0.077782393) (0.3125,0.13528721) (0.3203125,0.20098222) (0.328125,0.24899073) (0.3359375,0.19016743) (0.34375,0.21068778) (0.3515625,0.22100145) (0.359375,0.24033097) (0.3671875,0.31735512) (0.375,0.33711836) (0.3828125,0.39712641) (0.390625,0.40309961) (0.3984375,0.4286544) (0.40625,0.48445292) (0.4140625,0.35565733) (0.421875,0.32740212) (0.4296875,0.28582666) (0.4375,0.2293573) (0.4453125,0.20503793) (0.453125,0.33717332) (0.4609375,0.26064394) (0.46875,0.34622846) (0.4765625,0.19748239) (0.484375,0.16788245) (0.4921875,0.18226793) (0.5,0.23408315) (0.5078125,0.29694729) (0.515625,0.36706994) (0.5234375,0.33624671) (0.53125,0.2953802) (0.5390625,0.37121527) (0.546875,0.3543062) (0.5546875,0.24155039) (0.5625,0.141381) (0.5703125,0.060112136) (0.578125,0.10405535) (0.5859375,0.11664413) (0.59375,0.17767499) (0.6015625,0.13991083) (0.609375,0.15392389) (0.6171875,0.2092188) (0.625,0.18187617) (0.6328125,0.22224977) (0.640625,0.16374323) (0.6484375,0.1316535) (0.65625,0.097912323) (0.6640625,-0.0077859677) (0.671875,0.035256725) (0.6796875,-0.006232972) (0.6875,-0.0051286375) (0.6953125,0.037363765) (0.703125,0.076831918) (0.7109375,0.13564421) (0.71875,0.12693924) (0.7265625,0.089524601) (0.734375,0.08247844) (0.7421875,-0.066662263) (0.75,-0.19457014) (0.7578125,-0.31148138) (0.765625,-0.39962638) (0.7734375,-0.36429099) (0.78125,-0.44432479) (0.7890625,-0.47774995) (0.796875,-0.36291331) (0.8046875,-0.39440289) (0.8125,-0.32921511) (0.8203125,-0.41173604) (0.828125,-0.42989432) (0.8359375,-0.5138652) (0.84375,-0.54383178) (0.8515625,-0.46955833) (0.859375,-0.62223333) (0.8671875,-0.58383534) (0.875,-0.56282228) (0.8828125,-0.61533821) (0.890625,-0.74315288) (0.8984375,-0.73677747) (0.90625,-0.78357846) (0.9140625,-0.76301259) (0.921875,-0.76108111) (0.9296875,-0.61950252) (0.9375,-0.64065877) (0.9453125,-0.73112403) (0.953125,-0.71527815) (0.9609375,-0.695833) (0.96875,-0.57569666) (0.9765625,-0.50188256) (0.984375,-0.47033931) (0.9921875,-0.34100039) (1,-0.44607319)};
+\addlegendentry{Path 1}
+\addplot[thick,gold,dashed,no marks] coordinates {(0,0) (0.0078125,-0.056546581) (0.015625,-0.1384451) (0.0234375,-0.17289974) (0.03125,-0.29458276) (0.0390625,-0.23844281) (0.046875,-0.25808471) (0.0546875,-0.38808685) (0.0625,-0.4778522) (0.0703125,-0.45014123) (0.078125,-0.37606061) (0.0859375,-0.19957287) (0.09375,0.057978621) (0.1015625,0.094607587) (0.109375,0.0071439471) (0.1171875,-0.1813041) (0.125,-0.15764153) (0.1328125,-0.22949605) (0.140625,-0.26620879) (0.1484375,-0.32031101) (0.15625,-0.33275529) (0.1640625,-0.23853506) (0.171875,-0.22465379) (0.1796875,-0.23867526) (0.1875,-0.33021499) (0.1953125,-0.47823745) (0.203125,-0.5212214) (0.2109375,-0.52597515) (0.21875,-0.36971075) (0.2265625,-0.358196) (0.234375,-0.27133327) (0.2421875,-0.31546519) (0.25,-0.42020041) (0.2578125,-0.50550548) (0.265625,-0.56960702) (0.2734375,-0.3814751) (0.28125,-0.45407611) (0.2890625,-0.37996343) (0.296875,-0.45977167) (0.3046875,-0.37743147) (0.3125,-0.34340629) (0.3203125,-0.35725126) (0.328125,-0.36085419) (0.3359375,-0.41872979) (0.34375,-0.37930221) (0.3515625,-0.41951745) (0.359375,-0.52784672) (0.3671875,-0.64080151) (0.375,-0.62554675) (0.3828125,-0.48597348) (0.390625,-0.47183208) (0.3984375,-0.48231833) (0.40625,-0.45705463) (0.4140625,-0.34161929) (0.421875,-0.32222844) (0.4296875,-0.35854962) (0.4375,-0.26076658) (0.4453125,-0.22286951) (0.453125,-0.087126577) (0.4609375,-0.070930787) (0.46875,-0.17915958) (0.4765625,-0.30008891) (0.484375,-0.15416612) (0.4921875,-0.0018141559) (0.5,-0.017681563) (0.5078125,-0.051550857) (0.515625,0.077623789) (0.5234375,-0.020226149) (0.53125,-0.099309592) (0.5390625,-0.042447) (0.546875,-0.077325494) (0.5546875,-0.077778208) (0.5625,-0.092224655) (0.5703125,-0.062386999) (0.578125,0.062017997) (0.5859375,0.070024647) (0.59375,0.12694133) (0.6015625,-0.054269991) (0.609375,-0.05857613) (0.6171875,-0.13310786) (0.625,-0.24083673) (0.6328125,-0.31845517) (0.640625,-0.34798779) (0.6484375,-0.26703268) (0.65625,-0.38427034) (0.6640625,-0.38156287) (0.671875,-0.42435781) (0.6796875,-0.45332029) (0.6875,-0.36468818) (0.6953125,-0.31712505) (0.703125,-0.19891464) (0.7109375,-0.21257114) (0.71875,-0.27408436) (0.7265625,-0.29387087) (0.734375,-0.27243698) (0.7421875,-0.25682995) (0.75,-0.35267722) (0.7578125,-0.34467898) (0.765625,-0.32450625) (0.7734375,-0.10199088) (0.78125,0.063900311) (0.7890625,-0.011516459) (0.796875,-0.036917799) (0.8046875,-0.16626902) (0.8125,-0.21848064) (0.8203125,-0.19058483) (0.828125,-0.084001423) (0.8359375,-0.14844394) (0.84375,-0.20626286) (0.8515625,-0.39605819) (0.859375,-0.41043596) (0.8671875,-0.50434102) (0.875,-0.55113729) (0.8828125,-0.62864157) (0.890625,-0.63697328) (0.8984375,-0.79233599) (0.90625,-0.92200569) (0.9140625,-0.73380506) (0.921875,-0.84759821) (0.9296875,-0.94454128) (0.9375,-0.78217953) (0.9453125,-0.52540544) (0.953125,-0.62895828) (0.9609375,-0.6615072) (0.96875,-0.63131767) (0.9765625,-0.47852094) (0.984375,-0.5657476) (0.9921875,-0.58742731) (1,-0.51871972)};
+\addlegendentry{Path 2}
+\addplot[thick,navy,no marks] coordinates {(0,0) (0.0078125,0.038428255) (0.015625,0.0051804413) (0.0234375,-0.0066479494) (0.03125,-0.12817272) (0.0390625,-0.1492245) (0.046875,-0.17277005) (0.0546875,-0.15224894) (0.0625,-0.20133339) (0.0703125,-0.15965488) (0.078125,-0.070142606) (0.0859375,-0.056404464) (0.09375,-0.025313296) (0.1015625,-0.020614983) (0.109375,-0.020607524) (0.1171875,-0.084384846) (0.125,-0.056410441) (0.1328125,-0.065009443) (0.140625,0.12000225) (0.1484375,0.25906849) (0.15625,0.29317282) (0.1640625,0.22572746) (0.171875,0.12740325) (0.1796875,0.2326864) (0.1875,0.25591037) (0.1953125,0.29834946) (0.203125,0.14414838) (0.2109375,0.22612314) (0.21875,0.2662886) (0.2265625,0.16813947) (0.234375,0.12646217) (0.2421875,0.1497717) (0.25,0.15440915) (0.2578125,0.12858462) (0.265625,0.11943747) (0.2734375,0.097165601) (0.28125,0.11065035) (0.2890625,0.24071309) (0.296875,0.013850395) (0.3046875,-0.0070844083) (0.3125,0.0085172329) (0.3203125,0.034679653) (0.328125,0.0018067373) (0.3359375,-0.153467) (0.34375,-0.12447602) (0.3515625,0.028201612) (0.359375,-0.10737386) (0.3671875,-0.031021533) (0.375,-0.060059334) (0.3828125,-0.065479692) (0.390625,-0.15854365) (0.3984375,-0.18810568) (0.40625,-0.073196886) (0.4140625,-0.021696952) (0.421875,0.13141921) (0.4296875,0.2354887) (0.4375,0.27429885) (0.4453125,0.42844234) (0.453125,0.46724422) (0.4609375,0.54042872) (0.46875,0.51421531) (0.4765625,0.52009718) (0.484375,0.45845304) (0.4921875,0.54592073) (0.5,0.44177242) (0.5078125,0.51092307) (0.515625,0.49407174) (0.5234375,0.59759634) (0.53125,0.66396441) (0.5390625,0.82488831) (0.546875,0.88948028) (0.5546875,0.75053024) (0.5625,0.74461236) (0.5703125,0.64102058) (0.578125,0.59521068) (0.5859375,0.72878567) (0.59375,0.78513623) (0.6015625,0.72335892) (0.609375,0.63375812) (0.6171875,0.63665567) (0.625,0.52912593) (0.6328125,0.46980495) (0.640625,0.49738295) (0.6484375,0.59949907) (0.65625,0.65330649) (0.6640625,0.4507832) (0.671875,0.47768567) (0.6796875,0.4840526) (0.6875,0.52063568) (0.6953125,0.66348978) (0.703125,0.48112356) (0.7109375,0.42887691) (0.71875,0.48110614) (0.7265625,0.34131162) (0.734375,0.47176832) (0.7421875,0.50432675) (0.75,0.57915491) (0.7578125,0.52869015) (0.765625,0.60061737) (0.7734375,0.69505781) (0.78125,0.71564151) (0.7890625,0.73635982) (0.796875,0.76025501) (0.8046875,0.68394535) (0.8125,0.67090554) (0.8203125,0.65742432) (0.828125,0.69131187) (0.8359375,0.77968468) (0.84375,0.68612243) (0.8515625,0.67507309) (0.859375,0.8060165) (0.8671875,0.74029196) (0.875,0.66761464) (0.8828125,0.68549615) (0.890625,0.76012996) (0.8984375,0.76113989) (0.90625,0.87860452) (0.9140625,0.95433513) (0.921875,1.0287422) (0.9296875,1.0777197) (0.9375,1.2834571) (0.9453125,1.2653232) (0.953125,1.0882351) (0.9609375,1.2300325) (0.96875,1.1895772) (0.9765625,1.1991126) (0.984375,1.3148616) (0.9921875,1.1732406) (1,1.0626095)};
+\addlegendentry{Path 3}
+\end{axis}\end{tikzpicture}\end{center}
+The illustrative paths are standard Brownian motion, seed 42, not barrier-option price paths. The formula above addresses unseen crossings between observations.
+
+\key{Discrete contractual barriers must NOT be converted to continuous monitoring: that changes the product. Record observation schedules, calendars and corporate-action adjustments.}
+
+\sub{Geometric Asian: analytical control}
+
+For $m$ fixing dates $t_1,\dots,t_m$, the arithmetic Asian has payoff $(A-K)^+$, $A=m^{-1}\sum S_{t_j}$. A sum of correlated lognormals generally has no simple lognormal law. However geometric average $G=(\prod S_{t_j})^{1/m}$ has Gaussian log under GBM. Since $\ln S_{t_j}=\ln S_0+(r-q-\sigma^2/2)t_j+\sigma W_{t_j}$ and $\Cov(W_s,W_t)=\min(s,t)$, obtain
+
+\[
+\begin{aligned}\mu_G&=\ln S_0+(r-q-\sigma^2/2)\frac{1}{m}\sum_jt_j,\\v_G&=\frac{\sigma^2}{m^2}\sum_{i,j}\min(t_i,t_j),\\F_G&=\E G=\exp(\mu_G+v_G/2).\end{aligned}
+\]
+
+For dates $t_j=jT/m$, the double sum equals $(T/m)\sum_{k=1}^m(m-k+1)^2=T(m+1)(2m+1)/6$. Justification: $\min(i,j)=\sum_{k=1}^m\ind_{i\ge k,j\ge k}$. Thus $v_G=\sigma^2T(m+1)(2m+1)/(6m^2)$. For the geometric call paid at $T$, using Black--Scholes lognormal integration with $v_G$ replacing $\sigma^2T$, obtain
+
+\[
+C_G=D[F_GN(d_1)-KN(d_2)],\quad d_1=\frac{\ln(F_G/K)+v_G/2}{\sqrt{v_G}},\quad d_2=d_1-\sqrt{v_G}.
+\]
+
+On each path compute $Y=D(A-K)^+$ and $X=D(G-K)^+$ with the same fixings. Known $\E X=C_G$ makes a control for $Y$. Past fixings must be treated as known values, not resimulated. The arithmetic mean $\ge$ geometric mean inequality gives $C_A\ge C_G$ for identical dates and strike, a simple implementation test.
+
+\sub{Continuous barrier: deriving the crossing probability}
+
+Let $X_t=\ln S_t$, with constant diffusion $\sigma$ and constant drift, $X_0=x<b=\ln B$, $X_h=y<b$. Driftless endpoint density is $p_h(y-x)=\exp(-(y-x)^2/(2\sigma^2h))/\sqrt{2\pi\sigma^2h}$. The reflection principle maps paths hitting $b$ and ending at $y$ to paths ending at $2b-y$. The conditional density ratio gives
+
+\[
+\begin{aligned}p_{\mathrm{hit}}&=\frac{p_h(2b-y-x)}{p_h(y-x)}\\&=\exp\left(-\frac{(2b-y-x)^2-(y-x)^2}{2\sigma^2h}\right)\\&=\exp\left(-\frac{2(b-x)(b-y)}{\sigma^2h}\right).\end{aligned}
+\]
+
+Constant drift disappears after conditioning on endpoints because bridge law is independent of that drift. Segments are conditionally independent given all knots, hence survival probabilities multiply. For an up-and-out without rebate, $Y=D(S_T-K)^+\prod_i(1-p_{\mathrm{hit},i})$ is conditional expectation of payoff given the grid. By the tower property it is exact under this continuous-monitoring model; by total variance it has no more variance than simulating conditional hit indicators. With local or stochastic volatility the frozen-volatility formula is only approximate.
+
+\begin{center}\begin{tikzpicture}\begin{axis}[width=.82\linewidth,height=5.1cm,grid=major,grid style={gray!15},tick label style={font=\scriptsize},label style={font=\small},legend style={font=\scriptsize,draw=none,fill=white,at={(0.5,1.02)},anchor=south,legend columns=2},xlabel={Time steps},ylabel={Price},xmode=log]
+\addplot[thick,teal,mark=*,mark size=1pt] coordinates {(4,4.788229872) (16,4.133758025) (64,3.718982528) (256,3.603125955)};
+\addlegendentry{Discrete observation}
+\addplot[thick,gold,mark=*,mark size=1pt] coordinates {(4,3.331121309) (16,3.294675105) (64,3.285093848) (256,3.374986605)};
+\addlegendentry{Brownian bridge}
+\end{axis}\end{tikzpicture}\end{center}
+Benchmark: up-and-out call, $B=130$, $S_0=K=100$, $r=5\%,q=0,\sigma=20\%,T=1$, 60,000 paths per grid. Discrete observation misses crossings; correction reduces price on each coupled sample. Grids use independent paths across grids: corrected prices fluctuate within statistical uncertainty. If the contract observes fixed dates only, the discrete price is the correct target.
+
+\sub{Autocall: event-driven cash-flow engine}
+
+An autocall is path-dependent, with possible early redemption. Teaching example (not universal): notional $N$, observations $t_i$, relative level $R_i=S_{t_i}/S_0$, call barrier $b_i$, coupon $c_iN$ paid only upon redemption. If alive and $R_i\ge b_i$, pay $N(1+c_i)$, mark the path redeemed and stop payments. Otherwise at $T$, pay $N$ if $R_T\ge b_P$ and $NR_T$ otherwise, in this example with no final coupon except on call. Price is $\E^\Q\sum_i D(0,t_i)CF_i$, where $CF_i$ is the cash flow at $t_i$. Memory coupons, final observation, continuous barriers, worst-of and actual settlement dates alter the logic. Unit-test each branch with deterministic scenarios, then simulate.
+
+\sub{Event-driven algorithm without code} For each path, initialise a live flag and a discounted value of zero. At each fixing, if the contract is alive and the normalised level reaches the autocall barrier, credit the redemption and specified coupon, then make the contract inactive. At maturity, apply the protection and principal-loss rule only to contracts still alive. Memory coupon, barrier and date rules must follow the contract; this example does not cover every variant.
+
+\topic{11 / CORE TOPIC}{Longstaff--Schwartz and optimal stopping}
+\sub{Objective: decide whether to exercise without knowing the future}
+An American or Bermudan option involves an exercise decision. At each permitted date, compare the immediate payoff with the conditional continuation value. Choosing the best date retrospectively on each path would be incorrect: it would use unavailable future information.
+Longstaff--Schwartz approximates continuation by regression on observable state variables. Working backwards through dates, previously selected future cash flows are discounted to the current date and become the regression target. Exercise is decided using the prediction, not the realised future cash flow. Independent evaluation of the learned policy reduces the look-ahead bias associated with reusing paths.
+
+For Bermudan exercise dates $t_i$, dynamic programming compares immediate exercise $G_i$ with continuation $C_i=\E_i[D_{i,i+1}V_{i+1}]$. Ordinary forward MC cannot know the future conditional expectation at the exercise date.
+
+\sub{Regression-based continuation}
+Simulate paths of state $X_i$ under pricing measure. Start at final exercise. Moving backward, for each currently in-the-money path regress its discounted future cash flow (from the currently estimated future policy) onto basis functions $\psi_j(X_i)$.
+
+\[\widehat C_i(x)=\sum_{j=1}^p\widehat\beta_j\psi_j(x),\quad\widehat\beta=\arg\min_\beta\sum_{\ell\in ITM}(Y_\ell-\beta^\top\psi(X_{i,\ell}))^2.\]
+If $G_i(X_i)>\widehat C_i(X_i)$, exercise and replace all subsequent exercise cash flows by $G_i$; otherwise retain future stopping cash flow. Use normalised spot polynomials, orthogonal bases or relevant factors, and QR/SVD to stabilise regression.
+
+Evaluate the fitted policy on independent paths; discount the first exercise payoff from each path and average. Because the resulting policy is admissible, its expected value is a lower bound to the optimal value. The finite MC estimate can fluctuate above it; in-sample reuse can introduce look-ahead/overfit bias.
+
+A dual upper bound uses a martingale $M_i$ with $M_0=0$ and discounted payoffs $\widetilde G_i$:
+
+\[V_0\le \E\left[\max_i(\widetilde G_i-M_i)\right].\]
+This follows because optional sampling gives $\E M_\tau=0$ for bounded stopping times. Good martingale approximation tightens the bound.
+
+\key{Test LSM on an American/Bermudan put with tree/PDE benchmark before applying it to multi-factor callable products.}
+
+\sub{Snell envelope: deriving the recursion}
+
+For dates $t_0<\cdots<t_m=T$, $G_i$ is immediate exercise payoff and $D_i=D(0,t_i)$. Set $Z_i=D_iG_i$ in discounted units. For a stopping time $\tau$ taking indices $i,\dots,m$, $\{\tau\le j\}\in\mathcal F_{t_j}$. Optimal discounted price is $U_i=\operatorname{ess\,sup}_{\tau\ge i}\E[Z_\tau\mid\mathcal F_{t_i}]$. At $i=m$, $U_m=Z_m$. Suppose the future optimum is constructed. At date $i$, there are two actions: exercise for $Z_i$ or wait until at least $i+1$. The tower property gives best continuation $\E_iU_{i+1}$. Hence
+
+\[
+U_m=Z_m,\qquad U_i=\max(Z_i,\E_iU_{i+1}).
+\]
+
+Policy $\tau^*=\inf\{j\ge i:U_j=Z_j\}$ is a stopping time. The stopped process is a martingale before exercise (since $U_j=\E_jU_{j+1}$ there), whereas $U$ itself is a supermartingale dominating $Z$. For any other policy, optional stopping on the finite grid gives $\E_i Z_\tau\le U_i$. For $\tau^*$ equality holds: the recursion is optimal. This also proves why selecting the maximum observed future payoff on an entire path is invalid: that date uses future information.
+
+\sub{Longstaff--Schwartz regression: a hand calculation}
+
+At one exercise date, consider a strike-100 put, four in-the-money paths with spots $x=(70,80,90,95)$ and future cash flows already discounted to this date $y=(26,22,12,8)$. Immediate payoffs are $(30,20,10,5)$. Use basis $1,x$; estimated continuation $a+bx$ minimises $\sum(y_i-a-bx_i)^2$. Differentiate in $a,b$: $\sum(y_i-a-bx_i)=0$, $\sum x_i(y_i-a-bx_i)=0$. The first gives $a=\bar y-b\bar x$, then
+
+\[
+b=\frac{\sum_i(x_i-\bar x)(y_i-\bar y)}{\sum_i(x_i-\bar x)^2},\qquad a=\bar y-b\bar x.
+\]
+
+Here $\bar x=83.75,\bar y=17$, numerator $-275$, denominator $368.75$, so $b\simeq-0.74576$, $a\simeq79.45763$. Estimated continuations are approximately $(27.25,19.80,12.34,8.61)$. Exercise the first two paths and retain future cash flows for the other two. Crucially, new cash flows are $(30,20,12,8)$, not $(30,20,12.34,8.61)$; fitted continuations only decide, realised simulated cash flows feed the preceding regression. This tiny sample is illustrative, not robust. In a real model normalise variables, check rank and use thousands of independent paths for valuation.
+
+A policy fitted on training paths and applied without future information to test paths is admissible. Its expectation conditional on training is a lower bound on the optimum, but its random estimate can exceed that price. For an upper bound take an integrable martingale $M$ with $M_0=0$: for any stop $\tau$, $\E Z_\tau=\E(Z_\tau-M_\tau)\le\E\max_j(Z_j-M_j)$. The martingale from the Snell envelope's Doob decomposition makes the bound exact: $U_j=U_0+M_j-A_j$, with $A$ increasing and zero up to optimal exercise. For each $j$, $Z_j-M_j\le U_0-A_j\le U_0$, with equality at $\tau^*$. In practice approximating this martingale requires correct conditional estimates, often nested simulation; a non-martingale approximation no longer guarantees the bound.
+
+\topic{12 / CORE TOPIC}{Trees: convergence, memory and exercise}
+\sub{Objective: discretise the dynamics and work backwards through prices}
+A binomial tree replaces each transition with two states; a trinomial tree uses three. Pricing probabilities are chosen to reproduce moments of the model and satisfy no-arbitrage. The price is computed backwards from the payoff. Recombination means that an up move followed by a down move reaches the same node as a down move followed by an up move, reducing the number of states.
+\begin{center}\begin{tikzpicture}[>=stealth,x=3cm,y=1cm]
+\foreach \x/\y/\v in {0/0/100,1/1/120,1/-1/80,2/2/144,2/0/96,2/-2/64}{\node[draw=teal,fill=pale,rounded corners] (n\x\y) at (\x,\y){\v};}
+\draw[->] (0.25,0)--(.75,1);\draw[->] (0.25,0)--(.75,-1);\draw[->] (1.25,1)--(1.75,2);\draw[->] (1.25,1)--(1.75,0);\draw[->] (1.25,-1)--(1.75,0);\draw[->] (1.25,-1)--(1.75,-2);
+\end{tikzpicture}\end{center}
+Illustration with $u=1.2,d=.8$ (a recombining tree, not necessarily CRR). The spot at the central node is 96 in both orders. For a call with strike 100, the terminal payoffs are 44, 0, 0; backward recursion uses these three values.
+
+The CRR parameters $u=e^{\sigma\sqrt h}$, $d=1/u$, $p=(e^{(r-q)h}-d)/(u-d)$ require $0<p<1$. Set terminal values $V_j=H(S_0u^jd^{n-j})$, then roll backwards:
+
+\[V_j\leftarrow e^{-rh}[(1-p)V_j+pV_{j+1}].\]
+Use rolling arrays to avoid storing $O(n^2)$ nodes: time $O(n^2)$, memory $O(n)$. For American at each node use $\max(V_j,G(S_{i,j}))$. A trinomial tree adds a middle branch, with moment-matched probabilities and possibly better alignment; verify probabilities and convergence.
+
+\begin{center}\begin{tikzpicture}
+\begin{axis}[width=.82\linewidth,height=4.4cm,axis lines=left,grid=major,grid style={gray!15},tick label style={font=\scriptsize},label style={font=\small},legend style={font=\scriptsize,draw=none,fill=white,at={(0.5,1.02)},anchor=south,legend columns=2},legend cell align=left,xlabel={Steps},ylabel={Call price}]
+\addplot[thick,teal,no marks] coordinates {(5,10.805934) (6,10.125573) (7,10.70379) (8,10.205099) (9,10.64716) (10,10.253409) (11,10.6112) (12,10.28585) (13,10.58635) (14,10.309131) (15,10.568154) (16,10.326651) (17,10.554255) (18,10.340311) (19,10.543294) (20,10.35126) (21,10.534428) (22,10.360232) (23,10.52711) (24,10.367718) (25,10.520966) (26,10.374058) (27,10.515735) (28,10.379498) (29,10.511227) (30,10.384215) (31,10.507303) (32,10.388346) (33,10.503856) (34,10.391992) (35,10.500803) (36,10.395235) (37,10.498082) (38,10.398138) (39,10.49564) (40,10.400751) (41,10.493437) (42,10.403117) (43,10.491439) (44,10.405268) (45,10.48962) (46,10.407233) (47,10.487955) (48,10.409034) (49,10.486427) (50,10.410692) (51,10.485018) (52,10.412222) (53,10.483717) (54,10.413639) (55,10.48251) (56,10.414956) (57,10.481388) (58,10.416181) (59,10.480342) (60,10.417326) (61,10.479364) (62,10.418396) (63,10.478449) (64,10.4194) (65,10.47759) (66,10.420343) (67,10.476783) (68,10.421231) (69,10.476023) (70,10.422068) (71,10.475305) (72,10.422859) (73,10.474627) (74,10.423607) (75,10.473985) (76,10.424315) (77,10.473376) (78,10.424988) (79,10.472798) (80,10.425627) (81,10.472249) (82,10.426234) (83,10.471726) (84,10.426813) (85,10.471228) (86,10.427365) (87,10.470753) (88,10.427892) (89,10.4703) (90,10.428396) (91,10.469866) (92,10.428877) (93,10.469451) (94,10.429339) (95,10.469053) (96,10.429781) (97,10.468672) (98,10.430205) (99,10.468306) (100,10.430612)};
+\addlegendentry{CRR}
+\addplot[thick,gold,dashed,no marks] coordinates {(5,10.450584) (6,10.450584) (7,10.450584) (8,10.450584) (9,10.450584) (10,10.450584) (11,10.450584) (12,10.450584) (13,10.450584) (14,10.450584) (15,10.450584) (16,10.450584) (17,10.450584) (18,10.450584) (19,10.450584) (20,10.450584) (21,10.450584) (22,10.450584) (23,10.450584) (24,10.450584) (25,10.450584) (26,10.450584) (27,10.450584) (28,10.450584) (29,10.450584) (30,10.450584) (31,10.450584) (32,10.450584) (33,10.450584) (34,10.450584) (35,10.450584) (36,10.450584) (37,10.450584) (38,10.450584) (39,10.450584) (40,10.450584) (41,10.450584) (42,10.450584) (43,10.450584) (44,10.450584) (45,10.450584) (46,10.450584) (47,10.450584) (48,10.450584) (49,10.450584) (50,10.450584) (51,10.450584) (52,10.450584) (53,10.450584) (54,10.450584) (55,10.450584) (56,10.450584) (57,10.450584) (58,10.450584) (59,10.450584) (60,10.450584) (61,10.450584) (62,10.450584) (63,10.450584) (64,10.450584) (65,10.450584) (66,10.450584) (67,10.450584) (68,10.450584) (69,10.450584) (70,10.450584) (71,10.450584) (72,10.450584) (73,10.450584) (74,10.450584) (75,10.450584) (76,10.450584) (77,10.450584) (78,10.450584) (79,10.450584) (80,10.450584) (81,10.450584) (82,10.450584) (83,10.450584) (84,10.450584) (85,10.450584) (86,10.450584) (87,10.450584) (88,10.450584) (89,10.450584) (90,10.450584) (91,10.450584) (92,10.450584) (93,10.450584) (94,10.450584) (95,10.450584) (96,10.450584) (97,10.450584) (98,10.450584) (99,10.450584) (100,10.450584)};
+\addlegendentry{Black--Scholes}
+\end{axis}\end{tikzpicture}\end{center}
+CRR call, $S=K=100$, $T=1$, $r=.05$, $q=0$, $\sigma=.2$. Adjacent step counts oscillate because terminal strike aligns differently. Test even/odd sequences and convergence instead of declaring one result correct.
+
+Known discrete cash dividends reduce the spot at ex-date; mapping node values across this jump may require interpolation. For barriers, align grid or use conditional crossing probabilities consistent with contract.
+
+\key{Trees are transparent for low-dimensional early exercise but lose efficiency with non-recombining paths or many risk factors.}
+
+\sub{Binomial tree: from replication to CRR}
+
+CRR stands for Cox--Ross--Rubinstein. For a step $h$, without dividends in the initial proof, spot becomes $Su$ or $Sd$, and the cash account grows by $R=e^{rh}$. Option values are $V_u,V_d$. Buy $\Delta$ shares and invest $B$ today; the two states give:
+
+\[
+\begin{cases}\Delta Su+BR=V_u,\\\Delta Sd+BR=V_d.\end{cases}\quad\Longrightarrow\quad\Delta=\frac{V_u-V_d}{S(u-d)},\quad B=\frac{uV_d-dV_u}{R(u-d)}.
+\]
+
+By no arbitrage, $V=\Delta S+B$. Collect the coefficients of $V_u,V_d$:
+
+\[
+V=\frac{1}{R}\left[\frac{R-d}{u-d}V_u+\frac{u-R}{u-d}V_d\right]=e^{-rh}[pV_u+(1-p)V_d].
+\]
+
+Condition $d<R<u$ ensures $p\in(0,1)$ and rules out arbitrage in this tree. With continuous dividend yield $q$, the replicating strategy can buy $e^{-qh}$ shares and reinvest dividends to hold one share at the end; its initial prepaid carry cost is $Se^{-qh}$. The same reasoning on this prepaid share gives $p=(e^{(r-q)h}-d)/(u-d)$. For $S=100,u=1.2,d=0.8,R=1.05,K=100$, $V_u=20,V_d=0$, $p=0.625$ and $V=11.904762$. Delta is 0.5 and initial cash $-38.095238$. Verify $0.5\times120-40=20$ and $0.5\times80-40=0$.
+
+For $n$ steps, $h=T/n$, $u=e^{\sigma\sqrt h}$, $d=e^{-\sigma\sqrt h}$, and $p$ as above. Number of up moves $J\sim\mathcal B(n,p)$ under the pricing measure. Terminal log spot is $\ln S+(2J-n)\sigma\sqrt h$. Expand $e^{(r-q)h}=1+(r-q)h+O(h^2)$ and $d=1-\sigma\sqrt h+\sigma^2h/2+O(h^{3/2})$, $u-d=2\sigma\sqrt h+O(h^{3/2})$:
+
+\[
+p=\frac12+\frac{r-q-\sigma^2/2}{2\sigma}\sqrt h+O(h^{3/2}).
+\]
+
+Thus mean log increment is $(2p-1)\sigma\sqrt h=(r-q-\sigma^2/2)h+O(h^2)$, variance is $4p(1-p)\sigma^2h=\sigma^2h+O(h^2)$. The CLT for this triangular array of bounded increments of size $O(\sqrt h)$ gives a limiting normal with mean $(r-q-\sigma^2/2)T$ and variance $\sigma^2T$. Second moments of spot remain bounded (use products of multiplier moments), yielding uniform integrability of linearly growing vanilla payoffs and justifying convergence of prices to Black--Scholes. This does not imply monotone convergence; strike alignment creates oscillations.
+
+\sub{Trinomial: obtaining probabilities by moment matching}
+
+Choose multipliers $d<1<u$ with $d=1/u$, $u=e^{\sigma\sqrt{3h}}$. Unknowns are $p_d,p_m,p_u$, $m_1=\E[S_{t+h}/S_t]=e^{(r-q)h}$ and $m_2=\E[(S_{t+h}/S_t)^2]=e^{2(r-q)h+\sigma^2h}$. The system
+
+\[
+\begin{pmatrix}1&1&1\\d&1&u\\d^2&1&u^2\end{pmatrix}\begin{pmatrix}p_d\\p_m\\p_u\end{pmatrix}=\begin{pmatrix}1\\m_1\\m_2\end{pmatrix}
+\]
+
+is solved by elimination: subtract the first equation from the second and third. Subtract $(u+1)$ times the reduced second equation from the reduced third to eliminate $p_u$. Symmetrically eliminating $p_d$ gives:
+
+\[
+\begin{aligned}p_d&=\frac{m_2-(u+1)m_1+u}{(d-1)(d-u)},\\p_u&=\frac{m_2-(d+1)m_1+d}{(u-1)(u-d)},\\p_m&=1-p_d-p_u.\end{aligned}
+\]
+
+This is a numerical moment-matching construction (several trinomial schemes exist), not unique replication in a three-state, two-asset market. Check $p_i\ge0$ and refine as necessary. For a recombining tree there are $2i+1$ nodes at time $i$; backward induction costs $O(n^2)$ with $O(n)$ rolling memory. American options add an immediate maximum; Bermudans only on allowed dates.
+
+\topic{13 / CORE TOPIC}{Finite differences: derive the stencil}
+\sub{Objective: turn a PDE into algebraic equations}
+Finite differences replace a derivative by differences between values at neighbouring nodes. Unlike a tree, they discretise the pricing equation directly. For a function $f$, a step $h>0$ and a point $x$, the three first-derivative approximations are
+\[\frac{f(x+h)-f(x)}h,\quad\frac{f(x)-f(x-h)}h,\quad\frac{f(x+h)-f(x-h)}{2h}.\]
+The first two are first order, the third second order for a sufficiently regular function. The centred second derivative is approximately $[f(x+h)-2f(x)+f(x-h)]/h^2$. Example: $f(x)=x^2$, $x=3$, $h=.1$ give $6.1$, $5.9$, $6$ and $2$ respectively.
+\sub{Grid and direction of solution}
+The terminal condition gives the values at $t=T$, or $\tau=0$. Advance in time to maturity $\tau$ until reaching the valuation date. Spatial boundaries must be imposed at every time layer.
+\begin{center}\begin{tikzpicture}[>=stealth,x=1.6cm,y=.75cm]
+\foreach \i in {0,...,5}{\foreach \j in {0,...,4}{\fill[muted!55] (\i,\j) circle (1.6pt);}}\foreach \j in {0,...,4}{\fill[teal] (0,\j) circle (3pt);}\draw[->,teal,thick] (0,4.7)--(5,4.7) node[midway,above]{Solve in time to maturity};\node[below] at (0,0){$\tau=0$};\node[below] at (5,0){$\tau=T$};\node[left] at (0,2){Spot};\node[below=16pt] at (0,0){Known payoff};\end{tikzpicture}\end{center}
+The explicit scheme uses the known layer; the implicit scheme solves the unknown layer simultaneously; Crank--Nicolson averages the two spatial operators. Index ordering must remain consistent with the choice of $t$ or $\tau$.
+
+For BS price in remaining time $\tau=T-t$,
+
+\[\partial_\tau V=\tfrac12\sigma^2 S^2 V_{SS}+(r-q)S V_S-rV,\quad V(0,S)=H(S).\]
+Use uniform grid $S_i=i\Delta S$, $\tau_n=nh$. Taylor at $S_i$ gives central finite differences (second-order in space for smooth functions):
+
+\[V_S\approx\frac{V_{i+1}-V_{i-1}}{2\Delta S},\qquad V_{SS}\approx\frac{V_{i+1}-2V_i+V_{i-1}}{\Delta S^2}.\]
+Insert into generator to obtain tridiagonal operator $(LV)_i=a_iV_{i-1}+b_iV_i+c_iV_{i+1}$:
+
+\[a_i=\tfrac12(\sigma^2i^2-(r-q)i),\quad b_i=-\sigma^2i^2-r,\quad c_i=\tfrac12(\sigma^2i^2+(r-q)i).\]
+For a call, impose $V(\tau,0)=0$ and approximate $V(\tau,S_{max})=S_{max}e^{-q\tau}-Ke^{-r\tau}$. For put at zero $Ke^{-r\tau}$, upper boundary near zero. Move known boundary contributions to RHS. Use a sufficiently large domain; check sensitivity to boundary choice and mesh concentration at strike/barrier.
+
+\sub{Time stepping family}
+\[(I-\vartheta hL)V^{n+1}=(I+(1-\vartheta)hL)V^n.\]
+$\vartheta=0$ explicit, $1$ implicit Euler, $1/2$ Crank--Nicolson. Implicit/CN solve a tridiagonal system at each time step. For European exercise this is a linear problem; American adds obstacle $V\ge G$ and complementarity.
+
+\key{The payoff is the initial condition in time-to-maturity coordinates but the terminal condition in calendar time. Confusing the direction of time stepping is a common bug.}
+
+\sub{From Black--Scholes to the grid: origin of every coefficient}
+
+A PDE relates derivatives of price $V(t,S)$ in calendar time $t$ and spot $S$. Under historical model $\dd S=\mu S\dd t+\sigma S\dd W$, ignoring dividends initially, Itô gives $\dd V=(V_t+\mu SV_S+\frac12\sigma^2S^2V_{SS})\dd t+\sigma SV_S\dd W$. A self-financing replicating portfolio has $\Delta=V_S$ shares and cash $B=V-\Delta S$. Its gain is $\dd V=\Delta\dd S+rB\dd t$ (with continuous dividends add $q\Delta S\dd t$). Match drift coefficients and cancel $\mu SV_S$ to get $V_t+(r-q)SV_S+\frac12\sigma^2S^2V_{SS}-rV=0$. With time to maturity $\tau=T-t$, define $U(\tau,S)=V(T-\tau,S)$, so $V_t=-U_\tau$:
+
+\[
+U_\tau=\frac12\sigma^2S^2U_{SS}+(r-q)SU_S-rU,\qquad U(0,S)=H(S).
+\]
+
+Do not differentiate $V-\Delta S$ naively as if $\Delta$ were constant: rebalancing is funded by cash (Volume 3). Numerical initial condition at $\tau=0$ is the known maturity payoff. Fix $S_{\max}$, $M$ spot intervals, $\Delta S=S_{\max}/M$, $N$ time intervals, $h=T/N$. Write $U_i^n\simeq U(nh,i\Delta S)$, $i=0,\dots,M$, $n=0,\dots,N$. Taylor expansions from chapter 1 give centred spatial derivatives. Substitute $S_i=i\Delta S$:
+
+\[
+\begin{aligned}(LU)_i={}&\frac{\sigma^2i^2}{2}(U_{i+1}-2U_i+U_{i-1})\\&+\frac{(r-q)i}{2}(U_{i+1}-U_{i-1})-rU_i\\={}&a_iU_{i-1}+b_iU_i+c_iU_{i+1}.\end{aligned}
+\]
+
+Discrete spatial operator $L$ is tridiagonal: $a_i=\tfrac12[\sigma^2i^2-(r-q)i]$, $b_i=-\sigma^2i^2-r$, $c_i=\tfrac12[\sigma^2i^2+(r-q)i]$. The sum $a_i+b_i+c_i=-r$ corresponds to discounting a constant payoff. Boundary values are not interior unknowns: move them to the right-hand side.
+
+\sub{Explicit scheme: worked numerical example}
+
+Forward Euler in time to maturity approximates $U_\tau$ by $(U_i^{n+1}-U_i^n)/h$. Use $LU^n$ on the right:
+
+\[
+U_i^{n+1}=ha_iU_{i-1}^n+(1+hb_i)U_i^n+hc_iU_{i+1}^n.
+\]
+
+Example: call $K=100$, $r=.05,q=0,\sigma=.2$, $\Delta S=20$, node $i=5$ (spot 100), $h=.1$. Maturity values at three nodes $(80,100,120)$ are $(0,0,20)$. Compute $a_5=(1-.25)/2=.375$, $b_5=-1.05$, $c_5=(1+.25)/2=.625$. New node value is $0.0375\times0+0.895\times0+0.0625\times20=1.25$. This local calculation does not ensure stability on the whole grid: check all nodes. For a call at $S=0$, $U=0$; for large $S$, $U\simeq S e^{-q\tau}-Ke^{-r\tau}$. For a European put, $U(\tau,0)=Ke^{-r\tau}$ and $U(\tau,S_{\max})\simeq0$. In a proportional dividend model, zero remains zero. High boundary is asymptotic: increase $S_{\max}$ separately from resolution to control its effect.
+
+\sub{Implicit, Crank--Nicolson and the right-hand side}
+
+Implicit Euler uses the new time for $L$: $(U^{n+1}-U^n)/h=LU^{n+1}$. Crank--Nicolson (CN) averages both time layers. With parameter $\vartheta\in[0,1]$ (distinct from Greek $\Theta$),
+
+\[
+\begin{aligned}-\vartheta ha_iU_{i-1}^{n+1}+(1-\vartheta hb_i)U_i^{n+1}&-\vartheta hc_iU_{i+1}^{n+1}\\&=U_i^n+(1-\vartheta)h(LU^n)_i.\end{aligned}
+\]
+
+At $i=1$, $U_0^{n+1}$ is known: add $\vartheta ha_1U_0^{n+1}$ to the right-hand side. At $i=M-1$, add $\vartheta hc_{M-1}U_M^{n+1}$. Old-time boundary values are already included in $(LU^n)_i$. For example with three interior unknowns and constant coefficients $a,b,c$, solve
+
+\[
+\begin{pmatrix}1-\vartheta hb&-\vartheta hc&0\\-\vartheta ha&1-\vartheta hb&-\vartheta hc\\0&-\vartheta ha&1-\vartheta hb\end{pmatrix}\begin{pmatrix}U_1^{n+1}\\U_2^{n+1}\\U_3^{n+1}\end{pmatrix}=\begin{pmatrix}R_1\\R_2\\R_3\end{pmatrix}.
+\]
+
+$R_i$ denotes the complete right-hand side. This construction is a common error source: diagonal sign, omitted boundaries or reversed time. Use a banded matrix, not a dense inverse. The log-spot grid used in the benchmark transforms $x=\ln(S/K)$ and $u(\tau,x)=U(\tau,Ke^x)$. By chain rule $SU_S=u_x$, $S^2U_{SS}=u_{xx}-u_x$, hence
+
+\[
+u_\tau=\tfrac12\sigma^2u_{xx}+(r-q-\sigma^2/2)u_x-ru.
+\]
+
+For step $\Delta x$, constant coefficients $a=\sigma^2/(2\Delta x^2)-m/(2\Delta x)$, $b=-\sigma^2/\Delta x^2-r$, $c=\sigma^2/(2\Delta x^2)+m/(2\Delta x)$, where $m=r-q-\sigma^2/2$. Choose domain $[-L,L]$ in log-moneyness; new benchmarks use $L=4$. There is no $S=0$ node in log coordinates; the left boundary is a tiny positive spot. Interpolate price at initial spot if necessary. For discrete cash dividend $d$, matching condition (without another event) is $V(t^-,S)=V(t^+,\max(S-d,0))$ in the capped-jump model; interpolation at shifted spots and contractual adjustment treatment are needed.
+
+\sub{Thomas algorithm: tridiagonal elimination}
+
+Consider a system $a_i x_{i-1}+b_i x_i+c_i x_{i+1}=d_i$, $i=1,\dots,m$, with $a_1=c_m=0$. At row $i$, eliminate $a_i$ by subtracting $\ell_i=a_i/\widetilde b_{i-1}$ times the already modified row $i-1$. New coefficients are
+
+\[
+\widetilde b_1=b_1,\ \widetilde d_1=d_1,\qquad\widetilde b_i=b_i-\ell_i c_{i-1},\quad\widetilde d_i=d_i-\ell_i\widetilde d_{i-1}.
+\]
+
+Back substitute: $x_m=\widetilde d_m/\widetilde b_m$, $x_i=(\widetilde d_i-c_ix_{i+1})/\widetilde b_i$. Each row requires constant operations, hence $O(m)$ time and $O(m)$ memory. Pivots must be nonzero and safely separated from zero; for general matrices use a pivoting solver. Example $A=\begin{pmatrix}2&-1&0\\-1&2&-1\\0&-1&2\end{pmatrix}$, $d=(1,0,1)^\top$. $\ell_2=-1/2$, $\widetilde b_2=3/2$, $\widetilde d_2=1/2$; $\ell_3=-2/3$, $\widetilde b_3=4/3$, $\widetilde d_3=4/3$. Back substitute: $x_3=1,x_2=(1/2+1)/(3/2)=1,x_1=(1+1)/2=1$.
+
+\sub{Tridiagonal solver test} Take a diagonal $(2,2,2)$, lower and upper diagonals $(-1,-1)$, and right-hand side $(1,0,1)^\top$. The solver should return $(1,1,1)^\top$. Verify the residual before using it in Crank--Nicolson.
+
+\topic{14 / CORE TOPIC}{PDE stability and convergence}
+\sub{Objective: avoid error amplification}
+A consistent scheme approximates the equation correctly as the steps tend to zero. A stable scheme controls the amplification of perturbations; a convergent scheme approaches the exact solution. Monotonicity is an additional property useful for preserving certain financial bounds. A solution may be stable but oscillatory, especially after a payoff with a kink.
+Heat equation example with $\alpha=1$, $\Delta x=.1$: the explicit time step must satisfy $h\le .005$. For $h=.01$, $\lambda=1$ and the highest-frequency mode has amplification factor $1-4=-3$: its amplitude triples at each step while alternating sign. For $h=.0025$, the same mode has amplification factor zero. This simple condition does not apply unchanged to every Black--Scholes PDE.
+
+For heat equation $u_\tau=\alpha u_{xx}$, explicit stencil has amplification factor $G(\omega)=1-4\lambda\sin^2(\omega/2)$, $\lambda=\alpha h/(\Delta x)^2$. Substitute Fourier mode $u_i^n=G^ne^{\mathrm i i\omega}$ into the scheme. Stability $|G|\le1$ gives
+
+\[\boxed{\lambda\le1/2}.\]
+BS variable-coefficient explicit grid needs a compatible restriction (nonnegative weights sufficient under appropriate drift discretisation). Central drift may yield negative weights at some nodes; upwind or transformed grids can help.
+
+For diffusion mode with eigenvalue $\ell\le0$, implicit $G=(1-h\ell)^{-1}$ and CN $G=(1+h\ell/2)/(1-h\ell/2)$ are stable for all $h$. CN may oscillate for high-frequency modes because $G\to-1$ as $h\ell\to-\infty$. Rannacher smoothing starts with a few implicit half-steps before CN to damp payoff kink oscillations.
+
+\begin{center}\begin{tikzpicture}
+\begin{axis}[width=.82\linewidth,height=4.4cm,axis lines=left,grid=major,grid style={gray!15},tick label style={font=\scriptsize},label style={font=\small},legend style={font=\scriptsize,draw=none,fill=white,at={(0.5,1.02)},anchor=south,legend columns=2},legend cell align=left,xlabel={Spot grid intervals},ylabel={Price error},xmode=log,ymode=log]
+\addplot[thick,teal,no marks] coordinates {(20,1.2322645) (40,0.26058468) (80,0.062444514) (160,0.015472444) (320,0.0038597596)};
+\addlegendentry{CN absolute error}
+\end{axis}\end{tikzpicture}\end{center}
+Crank--Nicolson European call, $S_{max}=400$, $S=K=100$, $T=1$, $r=.05$, $\sigma=.2$, $q=0$. Equal numbers of space/time steps, error against analytic price. The fixed domain contributes residual boundary error; no universal convergence slope is asserted for nonsmooth payoffs.
+
+\key{Unconditional stability is not unconditional accuracy or monotonicity. Check convergence of gamma especially near strike, and use projected/penalty solvers for American obstacle problems.}
+
+\sub{Von Neumann analysis: derivation}
+
+For the heat equation $u_\tau=\alpha u_{xx}$, $\alpha>0$, the uniform explicit scheme is $u_i^{n+1}=u_i^n+\lambda(u_{i-1}^n-2u_i^n+u_{i+1}^n)$, $\lambda=\alpha h/(\Delta x)^2$. On an infinite or periodic grid represent a perturbation by mode $u_i^n=G^n e^{\mathrm i i\omega}$, $\mathrm i^2=-1$, $\omega$ numerical frequency. Substitute and divide by $G^n e^{\mathrm i i\omega}$:
+
+\[
+G=1+\lambda(e^{-\mathrm i\omega}-2+e^{\mathrm i\omega})=1-4\lambda\sin^2(\omega/2).
+\]
+
+Stability in $L^2$ for this problem means $|G|\le1$ for every frequency. Maximum $\sin^2$ is 1, so $1-4\lambda\ge-1$, i.e. $\lambda\le1/2$. At $\lambda=0.6$, mode $\omega=\pi$ gives $G=-1.4$, sign oscillation amplified each step: instability. For the $\vartheta$ scheme applied to a mode with eigenvalue $\ell=-4\alpha\sin^2(\omega/2)/(\Delta x)^2\le0$,
+
+\[
+G=\frac{1+(1-\vartheta)h\ell}{1-\vartheta h\ell}.
+\]
+
+Implicit Euler ($\vartheta=1$) is stable and $G\to0$ as $h\ell\to-\infty$: strongly damps high frequencies. CN ($\vartheta=1/2$) is stable on the negative real axis but $G\to-1$: high frequencies oscillate with little damping. Rannacher replaces the first CN step by two implicit half-steps (more when needed), damping the payoff derivative discontinuity before CN propagation. A digital can require even more smoothing.
+
+\begin{center}\begin{tikzpicture}\begin{axis}[width=.82\linewidth,height=5.1cm,grid=major,grid style={gray!15},tick label style={font=\scriptsize},label style={font=\small},legend style={font=\scriptsize,draw=none,fill=white,at={(0.5,1.02)},anchor=south,legend columns=2},xlabel={$z=-h\ell$},ylabel={Amplification $G$}]
+\addplot[thick,teal,mark=*,mark size=1pt] coordinates {(0,1) (0.1,0.9) (0.2,0.8) (0.3,0.7) (0.4,0.6) (0.5,0.5) (0.6,0.4) (0.7,0.3) (0.8,0.2) (0.9,0.1) (1,0) (1.1,-0.1) (1.2,-0.2) (1.3,-0.3) (1.4,-0.4) (1.5,-0.5) (1.6,-0.6) (1.7,-0.7) (1.8,-0.8) (1.9,-0.9) (2,-1) (2.1,-1.1) (2.2,-1.2) (2.3,-1.3) (2.4,-1.4) (2.5,-1.5) (2.6,-1.6) (2.7,-1.7) (2.8,-1.8) (2.9,-1.9) (3,-2) (3.1,-2.1) (3.2,-2.2) (3.3,-2.3) (3.4,-2.4) (3.5,-2.5) (3.6,-2.6) (3.7,-2.7) (3.8,-2.8) (3.9,-2.9) (4,-3)};
+\addlegendentry{Explicit}
+\addplot[thick,gold,mark=*,mark size=1pt] coordinates {(0,1) (0.1,0.9090909091) (0.2,0.8333333333) (0.3,0.7692307692) (0.4,0.7142857143) (0.5,0.6666666667) (0.6,0.625) (0.7,0.5882352941) (0.8,0.5555555556) (0.9,0.5263157895) (1,0.5) (1.1,0.4761904762) (1.2,0.4545454545) (1.3,0.4347826087) (1.4,0.4166666667) (1.5,0.4) (1.6,0.3846153846) (1.7,0.3703703704) (1.8,0.3571428571) (1.9,0.3448275862) (2,0.3333333333) (2.1,0.3225806452) (2.2,0.3125) (2.3,0.303030303) (2.4,0.2941176471) (2.5,0.2857142857) (2.6,0.2777777778) (2.7,0.2702702703) (2.8,0.2631578947) (2.9,0.2564102564) (3,0.25) (3.1,0.243902439) (3.2,0.2380952381) (3.3,0.2325581395) (3.4,0.2272727273) (3.5,0.2222222222) (3.6,0.2173913043) (3.7,0.2127659574) (3.8,0.2083333333) (3.9,0.2040816327) (4,0.2)};
+\addlegendentry{Implicit}
+\addplot[thick,purple,mark=*,mark size=1pt] coordinates {(0,1) (0.1,0.9047619048) (0.2,0.8181818182) (0.3,0.7391304348) (0.4,0.6666666667) (0.5,0.6) (0.6,0.5384615385) (0.7,0.4814814815) (0.8,0.4285714286) (0.9,0.3793103448) (1,0.3333333333) (1.1,0.2903225806) (1.2,0.25) (1.3,0.2121212121) (1.4,0.1764705882) (1.5,0.1428571429) (1.6,0.1111111111) (1.7,0.08108108108) (1.8,0.05263157895) (1.9,0.02564102564) (2,0) (2.1,-0.0243902439) (2.2,-0.04761904762) (2.3,-0.06976744186) (2.4,-0.09090909091) (2.5,-0.1111111111) (2.6,-0.1304347826) (2.7,-0.1489361702) (2.8,-0.1666666667) (2.9,-0.1836734694) (3,-0.2) (3.1,-0.2156862745) (3.2,-0.2307692308) (3.3,-0.2452830189) (3.4,-0.2592592593) (3.5,-0.2727272727) (3.6,-0.2857142857) (3.7,-0.298245614) (3.8,-0.3103448276) (3.9,-0.3220338983) (4,-0.3333333333)};
+\addlegendentry{CN}
+\end{axis}\end{tikzpicture}\end{center}
+The graph shows amplification of a negative eigenmode. Beyond $z=2$, explicit Euler amplifies; CN remains bounded but may flip the mode's sign. For Black--Scholes, drift and variable coefficients add constraints. On log spot, for $r\ge0$, sufficient explicit monotonicity conditions are $a,c\ge0$ and $1+hb\ge0$; weights then sum to $1-rh\le1$. This check differs from a general stability proof. With dominant drift, central differences can give negative coefficients; an upwind stencil in the appropriate propagation direction restores monotonicity at the cost of often first-order spatial error.
+
+\sub{Consistency, stability and convergence}
+
+Consistency: applying the scheme to the exact solution leaves a residual tending to zero as $h,\Delta x\to0$. Forward/backward Euler have normalised local truncation error $O(h+\Delta x^2)$ for smooth solutions; CN $O(h^2+\Delta x^2)$ because trapezoidal averaging of $u_\tau$ is second order. Stability: perturbations are controlled uniformly over time steps on a fixed horizon. For a well-posed linear problem and consistent linear scheme, the Lax--Richtmyer equivalence theorem links stability and convergence. To see the mechanism, if $e^{n+1}=Ae^n+h\tau^n$, $\|A^j\|\le C$ and $\|\tau^n\|\le\varepsilon$, then
+
+\[
+e^n=A^n e^0+h\sum_{j=0}^{n-1}A^{n-1-j}\tau^j,\qquad\|e^n\|\le C\|e^0\|+CT\varepsilon.
+\]
+
+This simplified proof assumes a constant operator, treated boundaries and uniform bounds; a nonsmooth maturity solution requires finer analysis. Stability does not ensure no arbitrage: a stable nonmonotone scheme can produce a negative price or oscillating gamma. Check prices, Greeks, boundaries and convergence separately.
+
+\sub{American exercise: obstacle and complementarity}
+
+Let $g(S)=(K-S)^+$ be put payoff. In the continuation region the time-to-maturity PDE is $U_\tau-LU=0$; in the exercise region $U=g$ and waiting must not improve value, so $U_\tau-LU\ge0$ in the appropriate sense. Formulation is
+
+\[
+\min(U-g,U_\tau-LU)=0.
+\]
+
+After implicit Euler, $A=I-hL$ with boundaries moved into $b$ (right-hand side), solve the LCP (linear complementarity problem):
+
+\[
+x\ge g,\qquad Ax-b\ge0,\qquad (x-g)_i(Ax-b)_i=0\ \forall i.
+\]
+
+PSOR means projected successive over-relaxation. With $a_{ij}$ entries of $A$ and relaxation parameter $\omega$, update each component sequentially using new values on the left and old values on the right:
+
+\[
+\begin{aligned}y_i&=\frac{b_i-\sum_{j<i}a_{ij}x_j^{k+1}-\sum_{j>i}a_{ij}x_j^k}{a_{ii}},\\x_i^{k+1}&=\max(g_i,(1-\omega)x_i^k+\omega y_i).\end{aligned}
+\]
+
+Check residual $\|\min(x-g,Ax-b)\|_\infty$ in addition to changes in iterates. A simple maximum after a linear solve is generally not the exact LCP solution because nodes interact; it can be a splitting approximation. For an American put with positive rates, approximate left boundary by $K-S_{\min}$ (deep exercise). Exercise boundary $S^*(t)$ can be estimated by nodes where $U=g$; value matching and smooth pasting hold under regularity. Pack PSOR code checks the residual and caps iterations; convergence depends on matrix and $\omega$.
+
+\begin{center}\begin{tikzpicture}\begin{axis}[width=.82\linewidth,height=5.1cm,grid=major,grid style={gray!15},tick label style={font=\scriptsize},label style={font=\small},legend style={font=\scriptsize,draw=none,fill=white,at={(0.5,1.02)},anchor=south,legend columns=2},xlabel={Steps per dimension},ylabel={Absolute call error},xmode=log,ymode=log]
+\addplot[thick,teal,mark=*,mark size=1pt] coordinates {(40,0.04983209453) (80,0.02495686792) (160,0.01248841285) (320,0.006246672665) (640,0.003123949314)};
+\addlegendentry{CRR}
+\addplot[thick,gold,mark=*,mark size=1pt] coordinates {(40,0.04717733165) (80,0.02351941677) (160,0.01174284376) (320,0.005867258906) (640,0.00293259521)};
+\addlegendentry{Trinomial}
+\addplot[thick,purple,mark=*,mark size=1pt] coordinates {(40,1.13361031) (80,0.2391566213) (160,0.05708113284) (320,0.01413352857) (640,0.003525164059)};
+\addlegendentry{CN log spot}
+\end{axis}\end{tikzpicture}\end{center}
+Reference call: trees and log-spot CN on $[-4,4]$, $N$ time steps and (for CN) $N$ spatial intervals, Rannacher smoothing. Curves compare price error to Black--Scholes, not CPU cost. On a coarse grid the large domain implies very coarse spatial spacing: CN is stable but inaccurate. Refine space and time separately to attribute error.
+
+\topic{15 / CORE TOPIC}{Fourier pricing and characteristic functions}
+\sub{Objective: price from a characteristic function}
+When the terminal density is unavailable but the characteristic function is known (for example, Heston), Fourier methods calculate prices without simulating paths. The transform encodes the distribution in a complex function; inversion reconstructs prices. Carr--Madan damps prices to ensure integrability; the FFT accelerates a grid of strikes; COS approximates the density by a cosine series on a truncated domain.
+For a variable $X$ taking values $-1$ and $1$ with probability $1/2$, its characteristic function is $\tfrac12(e^{-\mathrm i u}+e^{\mathrm i u})=\cos u$. It equals 1 at zero, like every characteristic function. In the normal case, the characteristic function decays rapidly with frequency, facilitating quadrature. Decay rate, truncation and payoff singularities affect accuracy.
+
+
+For $X=\ln S_T$ and $\varphi_X(u)=\E[e^{\mathrm i uX}]$, the characteristic function determines the distribution. Under GBM with deterministic rates, $X\sim N(m,s^2)$,
+
+\[\varphi_X(u)=\exp(\mathrm ium-\tfrac12u^2s^2).\]
+Let log strike $k=\ln K$, $C(k)=D\E[(e^X-e^k)^+]$. The raw call as a function of log strike is not integrable at $k\to-\infty$. Carr--Madan dampens by $e^{\alpha k}$ for $\alpha>0$ with finite moment $\E[e^{(\alpha+1)X}]$.
+
+Using Fourier convention $\psi(u)=\int e^{\mathrm iuk}e^{\alpha k}C(k)\dd k$, swap integrals and integrate over $k<X$:
+
+\[\int_{-\infty}^X e^{(\alpha+\mathrm iu)k}(e^X-e^k)\dd k=\frac{e^{(\alpha+1+\mathrm iu)X}}{(\alpha+\mathrm iu)(\alpha+1+\mathrm iu)}.\]
+\[\boxed{\psi(u)=\frac{D\varphi_X(u-\mathrm i(\alpha+1))}{\alpha^2+\alpha-u^2+\mathrm i(2\alpha+1)u}}.\]
+\[C(k)=\frac{e^{-\alpha k}}\pi\int_0^\infty\Re[e^{-\mathrm iuk}\psi(u)]\dd u.\]
+Quadrature prices isolated strikes; FFT prices many strikes on a linked grid ($\Delta k\Delta u=2\pi/N$), with $O(N\log N)$ transform cost. Manage frequency truncation, aliasing, damping and strike interpolation. COS uses cosine expansion of truncated density; useful when characteristic function known.
+
+\key{For Heston, affine characteristic functions make Fourier pricing efficient, but complex logarithm branches and moment explosion constrain implementations. Verify against BS limit and MC.}
+
+\sub{Characteristic functions and inversion: why Fourier?}
+
+For a variable $X$, characteristic function $\varphi_X(u)=\E[e^{\mathrm i uX}]$ always exists for real $u$, since integrand modulus is 1. If $X=m+sZ$ with standard normal $Z$, completing the square (or solving the transform's ODE by integration by parts) gives $\E[e^{\mathrm i u sZ}]=e^{-u^2s^2/2}$, hence $\varphi_X(u)=e^{\mathrm ium-u^2s^2/2}$. For independent $X,Y$, $\varphi_{X+Y}=\varphi_X\varphi_Y$: convolution becomes multiplication. In Heston, the affine generator allows $\varphi$ to be computed by ODEs rather than simulation. In pricing, inversion reduces an expectation to a real integral of a known oscillatory function.
+
+\sub{Carr--Madan: detailed integral calculation}
+
+Set $X=\ln S_T$, $k=\ln K$, $D=e^{-rT}$, $c_\alpha(k)=e^{\alpha k}C(k)$ with $\alpha>0$. This damping makes the left tail integrable; the right tail is integrable if moment $\E e^{(\alpha+1)X}$ is finite. Define $\psi(u)=\int_\R e^{\mathrm iuk}c_\alpha(k)\dd k$. Fubini, justified by this moment, yields
+
+\[
+\begin{aligned}\psi(u)&=D\E\int_{-\infty}^X e^{(\alpha+\mathrm iu)k}(e^X-e^k)\dd k\\&=D\E\left[\frac{e^{(\alpha+1+\mathrm iu)X}}{\alpha+\mathrm iu}-\frac{e^{(\alpha+1+\mathrm iu)X}}{\alpha+1+\mathrm iu}\right]\\&=\frac{D\varphi_X(u-\mathrm i(\alpha+1))}{(\alpha+\mathrm iu)(\alpha+1+\mathrm iu)}.\end{aligned}
+\]
+
+Expanding denominator gives $\alpha(\alpha+1)-u^2+\mathrm i(2\alpha+1)u$. Fourier inversion uses the opposite sign: $c_\alpha(k)=(2\pi)^{-1}\int_{-\infty}^\infty e^{-\mathrm iuk}\psi(u)\dd u$. Since $c_\alpha$ is real, $\psi(-u)=\overline{\psi(u)}$; imaginary parts cancel. Divide by $e^{\alpha k}$ to obtain the $[0,\infty)$ formula above. Complex characteristic functions are evaluated only in a strip where the exponential moment exists. For GBM all such moments exist; for Heston the strip may be limited. Damping valid for one model can fail in another.
+
+\sub{FFT: from quadrature to a discrete transform}
+
+FFT stands for fast Fourier transform, a fast algorithm for the discrete Fourier transform. Fix $N$ frequency points $u_j=j\eta$, $j=0,\dots,N-1$, step $\eta>0$. Choose log-strike grid $k_m=-b+m\lambda$, $m=0,\dots,N-1$, $\lambda\eta=2\pi/N$, $b=N\lambda/2$. Approximate the damped integral by quadrature weights $w_j$:
+
+\[
+\begin{aligned}C(k_m)&\simeq\frac{e^{-\alpha k_m}}{\pi}\Re\sum_{j=0}^{N-1}e^{-\mathrm i u_j k_m}\psi(u_j)w_j\\&=\frac{e^{-\alpha k_m}}{\pi}\Re\sum_{j=0}^{N-1}\underbrace{e^{\mathrm i b u_j}\psi(u_j)w_j}_{a_j}e^{-2\pi\mathrm i jm/N}.\end{aligned}
+\]
+
+The last sum is exactly the DFT (discrete Fourier transform) of vector $a$. Direct evaluation for all strikes costs $O(N^2)$; radix-2 FFT splits even/odd indices and reuses transforms of size $N/2$. For $N=2^m$, recurrence $T(N)=2T(N/2)+O(N)$ gives $O(N\log N)$. This gain concerns the transform, not necessarily the whole pipeline. Errors arise from frequency cutoff $u_{\max}$, quadrature, aliasing (periodic replicas induced by sampling), damping and interpolation of requested strikes. Reducing $\eta$ at fixed $N$ extends the strike grid but coarsens its step $\lambda$ and reduces $u_{\max}$. Refine $N$ with controlled $\eta$ and verify some prices by direct integration.
+
+\sub{COS: cosine expansion and analytical payoff coefficients}
+
+The COS method approximates a density on an interval $[a,b]$ containing nearly all relevant mass. Set $X=\ln(S_T/K)$, $u_n=n\pi/(b-a)$. Functions $\cos(u_n(x-a))$ are orthogonal: integrate the product using $2\cos A\cos B=\cos(A-B)+\cos(A+B)$. For $n\ne m$ integral zero; for $n=m>0$ it is $(b-a)/2$; for $n=m=0$ it is $b-a$. Thus the truncated density expands in a cosine series with coefficient
+
+\[
+A_n=\frac{2}{b-a}\int_a^b f_X(x)\cos(u_n(x-a))\dd x\simeq\frac{2}{b-a}\Re[\varphi_X(u_n)e^{-\mathrm i u_na}].
+\]
+
+The approximation replaces integration over $[a,b]$ by integration over $\R$. The $n=0$ term receives half weight (primed sum). Integrating call payoff $K(e^x-1)^+$ against the reconstructed density gives
+
+\[
+C\simeq D\sum_{n=0}^{N-1}{}'\Re[\varphi_X(u_n)e^{-\mathrm i u_na}]V_n,\quad V_n=\frac{2K}{b-a}\int_l^b(e^x-1)\cos(u_n(x-a))\dd x,\quad l=\max(a,0).
+\]
+
+For $l<b$, compute the two antiderivatives:
+
+\[
+\begin{aligned}\int e^x\cos(u(x-a))\dd x&=\frac{e^x[\cos(u(x-a))+u\sin(u(x-a))]}{1+u^2},\\\int\cos(u(x-a))\dd x&=\begin{cases}\sin(u(x-a))/u&u\ne0,\\x&u=0.\end{cases}\end{aligned}
+\]
+
+Evaluate between $l,b$, subtract and multiply by $2K/(b-a)$. If $l\ge b$, contribution is zero. In the GBM benchmark $[a,b]=[m-10s,m+10s]$ with $m=\E X$ and $s=\sqrt{\Var X}$, $N=128$. For heavy-tailed distributions choose interval using available moments/cumulants, then test width; calls amplify tails via $e^x$. A large $N$ cannot correct an interval that is too short. Put pricing plus parity can be numerically preferable for some parameters.
+
+\sub{Fourier comparison protocol} Set the benchmark $S=K=100$, $r=.05$, $q=0$, $\sigma=.2$, $T=1$. Compute the analytical reference, then Fourier quadrature, COS and FFT (4096 points, frequency step $.1$). Interpolate FFT prices at the requested log-strike and measure the errors. Refine truncation and the frequency step separately.
+
+Results: Fourier quadrature 10.4505835722, COS 10.4505835722, FFT with linear interpolation 10.4532366100, reference 10.4505835722. FFT is not a different pricing model from Carr--Madan here: it accelerates quadrature on a linked grid.
+
+\sub{Heston: characteristic-function Riccati equations}
+
+Under $\Q$, let $X=\ln S$, variance $v$, $\dd X=(r-q-v/2)\dd t+\sqrt v\dd W^S$, $\dd v=\kappa(\theta-v)\dd t+\xi\sqrt v\dd W^v$, correlation $\rho$. For $f(\tau,x,v)=\E[e^{\mathrm iu X_T}\mid X_t=x,v_t=v]$, the undiscounted backward equation is $f_\tau=\mathcal L f$, with condition $f(0,x,v)=e^{\mathrm iux}$. The generator is
+
+\[
+\mathcal L=(r-q-v/2)\partial_x+\kappa(\theta-v)\partial_v+\tfrac12v\partial_{xx}+\rho\xi v\partial_{xv}+\tfrac12\xi^2v\partial_{vv}.
+\]
+
+Try $f=e^{\mathrm iux+A(\tau)+B(\tau)v}$. Derivatives divided by $f$ are $\mathrm iu,B,-u^2,\mathrm iuB,B^2$; the $\tau$ derivative is $A'+B'v$. Match constant and $v$ terms:
+
+\[
+\begin{aligned}A'&=\mathrm iu(r-q)+\kappa\theta B,\\B'&=\tfrac12\xi^2B^2+(\rho\xi\mathrm iu-\kappa)B-\tfrac12(u^2+\mathrm iu),\\A(0)&=B(0)=0.\end{aligned}
+\]
+
+A Riccati equation $B'=aB^2+bB+c$ with constant coefficients and roots $B_\pm=(-b\pm\sqrt{b^2-4ac})/(2a)$ is integrated by writing $B'=a(B-B_+)(B-B_-)$. Separating variables and partial fractions gives $\ln[(B-B_+)/(B-B_-)]=a(B_+-B_-)\tau+\text{constant}$; at $\tau=0$ the ratio is $B_+/B_-$. Recover $B(\tau)$ then $A$ by integration. In complex arithmetic choose continuous square-root and logarithm branches or integrate the ODEs numerically; check $\varphi(0)=1$, symmetry $\varphi(-u)=\overline{\varphi(u)}$ and $\varphi(-\mathrm i)=S_0e^{(r-q)T}$ when discounted spot is a true martingale. The limit $\xi\to0$ with constant $v_0=\theta$ should recover GBM. Stable closed forms and moment strips warrant further tests before production use.
+
+\topic{16 / CORE TOPIC}{Optimisation and calibration}
+\sub{Objective: determine parameters consistent with the market}
+Calibration is an inverse problem: quotes are known and parameters are unknown. The model generates prices from parameters; the optimiser minimises discrepancies under constraints. A small residual does not guarantee parameter identifiability or stable Greeks.
+\sub{Gradient descent, Newton and Levenberg--Marquardt}
+For an objective $L(\theta)$, gradient descent takes $\theta_{k+1}=\theta_k-\eta_k\nabla L(\theta_k)$, where $\eta_k>0$ is selected to reduce the objective. Newton solves $H_k d_k=-\nabla L$ with $H_k$ the Hessian. In least squares, Gauss--Newton uses $J^\top J$ instead of $H_k$; Levenberg--Marquardt stabilises the system:
+\[(J^\top J+\lambda I)d=-J^\top r,\qquad \theta_{k+1}=\theta_k+d.\]
+A large $\lambda$ moves the direction towards that of steepest descent; a small value approaches Gauss--Newton. Scalar example $L(\theta)=\tfrac12(2\theta-4)^2$, starting at 0: gradient $-8$, Hessian 4. Newton gives $\theta=2$ in one step; gradient descent with $\eta=.1$ gives $.8$; LM with $\lambda=4$ gives 1. Step selection and constraints determine robustness.
+
+Given quotes $y_i$ and model $f_i(\theta)$, define residuals $r_i(\theta)=\sqrt{w_i}(f_i(\theta)-y_i)$ and objective
+
+\[L(\theta)=\tfrac12\|r(\theta)\|^2+\lambda R(\theta).\]
+Without regularisation, gradient $J^\top r$; exact Hessian $J^\top J+\sum_i r_i\nabla^2r_i$. Gauss--Newton neglects second term when residuals are small and solves least squares $J\delta\approx-r$. Levenberg--Marquardt adds damping.
+
+\[(J^\top J+\eta I)\delta=-J^\top r.\]
+Gradient descent uses $-\nabla L$ with line search. Newton uses inverse Hessian direction (solve, not explicit inverse). BFGS approximates curvature; L-BFGS-B stores limited history and handles box bounds. Local minima require multi-start or global search followed by local refinement.
+
+\sub{Price versus volatility objective}
+Price residual weighted by inverse spread squared approximates liquidity-normalised error. Since $\delta C\approx\nu\delta\sigma$, fitting IV errors corresponds locally to price weights $1/\nu^2$ (watch small vega). Parameter scaling and bounds matter; surface no-arbitrage constraints can be nonlinear and must be checked independently.
+
+\begin{center}\begin{tikzpicture}
+\begin{axis}[width=.82\linewidth,height=4.4cm,axis lines=left,grid=major,grid style={gray!15},tick label style={font=\scriptsize},label style={font=\small},legend style={font=\scriptsize,draw=none,fill=white,at={(0.5,1.02)},anchor=south,legend columns=2},legend cell align=left,xlabel={$k$},ylabel={Total variance}]
+\addplot[thick,teal,no marks] coordinates {(-0.45,0.06561) (-0.4,0.063277084) (-0.35,0.060618382) (-0.3,0.058160137) (-0.25,0.056029549) (-0.2,0.053656482) (-0.15,0.051189054) (-0.1,0.049148985) (-0.05,0.047172903) (0,0.044929137) (0.05,0.042959819) (0.1,0.041381145) (0.15,0.039631139) (0.2,0.03788273) (0.25,0.036651964) (0.3,0.035560551) (0.35,0.034287283) (0.4,0.033370746) (0.45,0.032891462)};
+\addlegendentry{Synthetic quotes}
+\addplot[thick,gold,dashed,no marks] coordinates {(-0.45,0.065658343) (-0.4,0.063154805) (-0.35,0.060690598) (-0.3,0.058270238) (-0.25,0.055898862) (-0.2,0.05358231) (-0.15,0.051327216) (-0.1,0.049141107) (-0.05,0.047032497) (0,0.045010978) (0.05,0.043087283) (0.1,0.041273324) (0.15,0.039582165) (0.2,0.038027911) (0.25,0.036625484) (0.3,0.035390254) (0.35,0.034337506) (0.4,0.033481752) (0.45,0.03283592)};
+\addlegendentry{Raw SVI fit}
+\end{axis}\end{tikzpicture}\end{center}
+Synthetic raw SVI fit as in Volume 5; low residual does not establish a globally valid density. Inspect Jacobian singular values, perturb inputs and assess temporal stability.
+
+\key{Parameters that fit prices equally well can yield different exotic prices and Greeks. Identifiability is a model-risk issue, not just solver tolerance.}
+
+\sub{Optimisation: gradient, Hessian and line search}
+
+Let $L:\R^d\to\R$ be an objective, $\theta$ the parameter vector, $g=\nabla L$ the gradient (first derivatives), $H=\nabla^2L$ the Hessian (second derivatives). For displacement $p$, expansion $L(\theta+p)\simeq L(\theta)+g^\top p+\tfrac12p^\top Hp$ shows $-g$ is a descent direction since $g^\top(-g)=-\|g\|^2<0$ if $g\ne0$. Newton minimises the quadratic model when $H$ is positive definite, so $Hp=-g$. If $H$ is indefinite, $p$ need not be descent: regularise or use a trust region.
+
+For a quadratic $L(\theta)=\tfrac12\theta^\top A\theta-b^\top\theta$, $A$ symmetric positive definite, $g=A\theta-b$, $H=A$. Newton solves $A\theta^*=b$ in one iteration. In gradient descent $\theta_{k+1}=\theta_k-\eta g_k$, error $e_{k+1}=(I-\eta A)e_k$. Each eigenvector with eigenvalue $\lambda_i$ has factor $1-\eta\lambda_i$. Convergence in all components requires $0<\eta<2/\lambda_{\max}$. Small eigenvalues make some directions slow; scaling and preconditioning help.
+
+A line search chooses step $\alpha$ along direction $p$. Armijo accepts if $L(\theta+\alpha p)\le L(\theta)+c_1\alpha g^\top p$, $0<c_1<1$. Since $g^\top p<0$, Taylor shows the condition holds for sufficiently small step. Wolfe conditions add a curvature test. BFGS approximates the inverse Hessian by $H_k$ (inverse notation here, distinct from the preceding Hessian). Let $s=\theta_{k+1}-\theta_k$, $y=g_{k+1}-g_k$, $\rho=1/(y^\top s)$. The update
+
+\[
+H_{k+1}=(I-\rho s y^\top)H_k(I-\rho y s^\top)+\rho ss^\top.
+\]
+
+Verify secant equation $H_{k+1}y=s$: the first term vanishes since $(I-\rho y s^\top)y=0$, the second equals $\rho s(s^\top y)=s$. If $H_k$ is positive definite and $s^\top y>0$, for $z\ne0$ the first quadratic form is nonnegative; if zero, $(I-\rho ys^\top)z=0$, and second term $\rho(s^\top z)^2$ is then strictly positive. BFGS thus preserves positive definiteness. L-BFGS retains only recent $(s,y)$ pairs and computes inverse-gradient products recursively, reducing memory from $O(d^2)$ to $O(md)$ for $m$ pairs. L-BFGS-B handles parameter bounds; it does not suffice for general no-arbitrage constraints.
+
+\sub{Least-squares calibration: derivation of Gauss--Newton}
+
+Observe $M$ prices $y_i$, model outputs $f_i(\theta)$, weights $w_i>0$. Residuals $e_i=\sqrt{w_i}(f_i-y_i)$, objective $L=\tfrac12\sum e_i^2$. Jacobian $J_{ij}=\partial e_i/\partial\theta_j$. By chain rule $\partial_jL=\sum_i e_iJ_{ij}$, hence $\nabla L=J^\top e$. Differentiate again: $\partial_{jk}L=\sum_i[J_{ij}J_{ik}+e_i\partial_{jk}e_i]$. Gauss--Newton approximates $e(\theta+\delta)\simeq e+J\delta$, then minimises $\|e+J\delta\|^2/2$. First-order condition is $J^\top J\delta=-J^\top e$. Prefer solving least squares directly (QR/SVD). For Levenberg--Marquardt add $\lambda\|\delta\|^2/2$ to obtain $(J^\top J+\lambda I)\delta=-J^\top e$. For large $\lambda$, $\delta\simeq-\lambda^{-1}J^\top e$: gradient behaviour. For small $\lambda$ and full-rank Jacobian, return to Gauss--Newton. Adapt $\lambda$ or trust radius to achieved reduction.
+
+Example: parameterise volatility $\sigma(T)=a+bT$ at two maturities $T=0.5,1$ and nine strikes from 80 to 120 per maturity. Synthetic data generated by $a=.18,b=.025$ and Black--Scholes with $S=100,r=.05,q=0$. Minimise price errors with bounds from $(.25,0)$. Each price Jacobian row is $(\nu_i,T_i\nu_i)$ where $\nu_i$ is vega. A single maturity makes the columns collinear: $a,b$ are not separately identifiable. Two liquid maturities can resolve this degeneracy. This is only a maturity-calibration exercise, not a globally validated surface.
+
+Reference numerical result: $a=0.18000000$, $b=0.02500000$, residual norm $2.37e-14$. Jacobian singular values are 153.9738 and 19.6860.
+
+\sub{Synthetic calibration protocol} Construct the 18 prices with $a=.18$, $b=.025$. Initialise $(a,b)=(.25,0)$; at each iteration recompute the prices, residuals and Jacobian. Solve the bounded least-squares subproblem, accept a step that reduces the objective, then check parameters and residuals. Compare singular values to identify poorly identifiable directions.
+
+For real calibration: filter inconsistent quotes and bid/ask, choose price or volatility objective, scale weights and parameters, add domain constraints, test multi-start solutions, measure residuals by maturity and strike. With noisy quotes, target spread-consistent accuracy rather than exact fit. Check out-of-sample stability and sensitivity to market perturbations. In simulation-based calibration fix common random numbers to smooth the objective, then validate on independent seeds. SVI and Heston have different constraints: SVI targets implied surface, Heston a stochastic dynamic. Fitting vanillas does not guarantee exotic price quality.
+
+\topic{17 / CORE TOPIC}{Numerical Greeks: finite differences and AAD}
+\sub{Objective: measure a pricer's sensitivities}
+Bump-and-revalue is a black-box approach; pathwise differentiation differentiates the payoff along a path; LRM differentiates the density; AAD propagates derivatives through the computational graph. The choice depends on payoff regularity, noise and the number of factors. Volume 04 provides detailed Greek derivations; here the emphasis is on numerical validation.
+Example: $V(99)=9.49$, $V(100)=10$, $V(101)=10.53$. With a one-euro bump, centred delta $=(10.53-9.49)/2=.52$, gamma $=10.53-20+9.49=.02$. If prices are rounded to the nearest cent, a bump one hundred times smaller may make the sensitivity unusable. For vega, a shock of .01 represents one volatility point and the result per point equals .01 times the mathematical derivative.
+
+For smooth $V(x)$, Taylor gives
+
+\[\Delta_h=\frac{V(x+h)-V(x-h)}{2h}=V'(x)+O(h^2),\quad\Gamma_h=\frac{V(x+h)-2V(x)+V(x-h)}{h^2}=V''(x)+O(h^2).\]
+A very small bump magnifies roundoff and MC noise ($1/h$ or $1/h^2$); too large creates truncation error and nonlinear effects. Sweep bump sizes and compare to analytic Greeks where available. In MC, use common random numbers for up/down/base to reduce variance; re-simulation with independent seeds is often noisy.
+
+\sub{Pathwise versus likelihood ratio}
+For exact GBM terminal call $Y=D(S_T-K)^+$, $\partial_S S_T=S_T/S$. Exchange derivative and expectation under suitable domination:
+
+\[\Delta=D\E[\ind_{S_T>K}S_T/S].\]
+This is unbiased for continuous terminal law. A digital payoff has a discontinuity; naive pathwise delta is zero almost surely and wrong. Likelihood ratio differentiates density instead:
+
+\[\partial_x\E_x[H(Y)]=\E_x[H(Y)\partial_x\ln p_x(Y)].\]
+For GBM spot delta, score $Z/(S\sigma\sqrt T)$, so $\Delta=D\E[H(S_T)Z/(S\sigma\sqrt T)]$. Works for digital but can have large variance. Conditional smoothing can combine methods.
+
+AAD (reverse-mode automatic differentiation) propagates adjoints backward through computational graph. Efficient for one price and many inputs; requires stored intermediates or checkpointing. Differentiates implemented algorithm, not automatically true financial sensitivity (e.g. exercise logic, calibration re-fit, non-smooth payoffs).
+
+\key{Specify frozen model parameters versus recalibrated market sensitivities. AAD cannot eliminate model risk or discretisation bias.}
+
+\sub{Bump-and-revalue: variance, bias and units}
+
+A Greek is a price derivative with respect to a market variable. Delta $\partial_S V$, gamma $\partial_{SS}V$, vega $\partial_\sigma V$, rho $\partial_rV$, theta $\partial_tV$ at fixed maturity. A bump is a finite perturbation $h$ of an input; compute base and bumped prices. Second-order central differences require local smoothness and consistent inputs. For vega per volatility point divide derivative by 100; for rho per basis point (1 bp) divide by 10,000. Theta per day depends on day-count convention (365 or trading calendar) and market roll. Gamma per squared spot unit is distinct from dollar gamma $S^2\Gamma$.
+
+For two Monte Carlo estimators $\widehat V_+,\widehat V_-$, variance of $\widehat\Delta=(\widehat V_+-\widehat V_-)/(2h)$ is
+
+\[
+\Var(\widehat\Delta)=\frac{\Var(\widehat V_+)+\Var(\widehat V_-)-2\Cov(\widehat V_+,\widehat V_-)}{4h^2}.
+\]
+
+With independent simulations covariance vanishes and variance explodes as $h\to0$. Common random numbers (CRN) use the same innovations for all bumps. For a regular payoff pathwise difference is $O(h)$, so quotient variance may remain bounded. For a digital, indicator difference is nonzero only when terminal spot crosses strike, an event of probability $O(h)$; after division by $h^2$, typical variance is $O(1/h)$ before division by path count. Even CRN do not make discontinuous payoffs easy to differentiate.
+
+\sub{Pathwise and likelihood ratio: derivations}
+
+Under GBM with deterministic rates, $S_T=S_0A(Z)$ where $A=e^{(r-q-\sigma^2/2)T+\sigma\sqrt T Z}$ is independent of $S_0$. For a call, $V=D\E[(S_0A-K)^+]$. Payoff is Lipschitz; the bump difference quotient is dominated by integrable $A$. If $\Pr(S_0A=K)=0$, derivative exists almost surely. By dominated convergence,
+
+\[
+\Delta=D\E[A\ind_{S_0A>K}]=D\E[(S_T/S_0)\ind_{S_T>K}].
+\]
+
+We can also differentiate $S_T$ in volatility: $\partial_\sigma S_T=S_T(-\sigma T+\sqrt T Z)$, hence pathwise vega \[\nu=D\E[\ind_{S_T>K}S_T(-\sigma T+\sqrt T Z)].\] This holds under local domination. For gamma, naively differentiating the indicator would give zero almost surely, incorrectly: a boundary term is missing. A digital has the same problem already at delta.
+
+Likelihood ratio method (LRM): write $V(x)=D\int H(y)p_x(y)\dd y$, where $x$ is the parameter (here spot) and $p_x$ the terminal density. If payoff and discount do not directly depend on $x$ and differentiation under the integral is justified,
+
+\[
+\partial_x V=D\int H(y)p_x(y)\partial_x\ln p_x(y)\dd y=D\E[H(Y)\partial_x\ln p_x(Y)].
+\]
+
+For GBM, $p_{S_0}(s)=(s a\sqrt{2\pi})^{-1}\exp(-z^2/2)$, $a=\sigma\sqrt T$, $z=(\ln(s/S_0)-(r-q-\sigma^2/2)T)/a$. Holding $s$ fixed, $\partial_{S_0}z=-1/(aS_0)$; score $\partial_{S_0}\ln p=z/(aS_0)$. LRM computes even digital delta. For gamma, $p''/p=(\partial\ln p)^2+\partial^2\ln p$ and $\partial_{S_0}[z/(aS_0)]=-1/(a^2S_0^2)-z/(aS_0^2)$. Hence
+
+\[
+\Gamma=D\E\left[H(S_T)\frac{Z^2-1-aZ}{a^2S_0^2}\right].
+\]
+
+LRM variance can be high, especially at short maturity (small $a$). Conditional smoothing analytically integrates the last increment before differentiating: replace an indicator with conditional probability $N(\cdot)$, which is smoother. For optimal exercise distinguish the derivative of a frozen policy from price with a newly optimised policy. Nondifferentiability of the decision may require special treatment.
+
+Benchmark over 200,000 paths: analytical delta 0.63683065; pathwise 0.63765535 (SE 0.001289); LRM 0.64081989 (SE 0.003309).
+
+\sub{AAD: forward mode, reverse mode and computational graph}
+
+AD means automatic differentiation; AAD (adjoint algorithmic differentiation) is reverse mode used in finance. A function composed of elementary operations is differentiated via chain rule, without finite-difference step. For $y=F(x_1,\dots,x_d)$, forward mode propagates tangent $\dot v$ at each node $v$. If $v=g(u,w)$, then $\dot v=g_u\dot u+g_w\dot w$. One sweep gives a directional derivative. In reverse mode define adjoint $\bar v=\partial y/\partial v$. Initialise $\bar y=1$, other adjoints zero, visit graph in reverse order and accumulate $\bar u\mathrel{+}=\bar v g_u$, $\bar w\mathrel{+}=\bar v g_w$ (addition because a node may feed several operations). One sweep gives all derivatives of a scalar output, often at a small multiple of evaluation cost but with storage of intermediates.
+
+Simple example, forward price $F=Se^{(r-q)\tau}$, where $\tau=T-t$: define $a=r-q$, $b=a\tau$, $c=e^b$, $F=Sc$. Forward evaluate $a,b,c,F$; backwards: $\bar F=1$, $\bar S=c$, $\bar c=S$, $\bar b=c\bar c=F$, $\bar a=\tau\bar b=\tau F$, $\bar\tau=a\bar b=aF$, $\bar r=\bar a=\tau F$, $\bar q=-\bar a=-\tau F$. All sensitivities are recovered in one backward sweep. In an MC pricer reverse mode combines with pathwise differentiation on each path, but does not solve differentiation of discontinuous events. Checkpointing stores selected states and recomputes others, a memory/time trade-off.
+
+\sub{Calibration sensitivities and implicit differentiation}
+
+Let $\theta^*(m)$ be parameters calibrated to quotes $m$, a regular interior solution of $g(\theta,m)=\nabla_\theta L(\theta,m)=0$. Differentiate: $g_\theta\,\partial_m\theta^*+g_m=0$. If $g_\theta$ invertible, solve $g_\theta\partial_m\theta^*=-g_m$. For exotic price $V(\theta^*(m),m)$, chain rule gives
+
+\[
+\frac{\dd V}{\dd m}=V_m+V_\theta\frac{\partial\theta^*}{\partial m}=V_m-V_\theta g_\theta^{-1}g_m.
+\]
+
+Do not form the inverse explicitly. For scalar output solve adjoint system $g_\theta^\top\lambda=V_\theta^\top$, then total gradient $V_m-\lambda^\top g_m$. With active constraints, regime changes, non-identifiable parameters or unconverged calibration, this simple formula is not directly applicable. In an interview always specify frozen-model Greek, sticky strike, sticky delta or full recalibration. An AAD system must be validated against bump-and-revalue using exactly the same conventions.
+
+\topic{18 / CORE TOPIC}{Numerical benchmark and desk validation}
+\sub{Objective: construct an independent validation reference}
+Benchmarking is not about making two final numbers coincide by adjusting parameters. It fixes a common target, compares results with an independent reference and attributes differences. For a QIS, rebalancing dates, data available at each date and funding cash flows are as important as the product price.
+\begin{center}\begin{tabularx}{\linewidth}{lY}\toprule Test level & Validation criterion\\\midrule Inputs & Same snapshot, conventions and calendar\\ Functions & Payoff, interpolation, discounting, Greeks\\ States & Fixings, positions, cash, events\\ Outputs & Price, NAV, P\&L and exposures\\ Regression & Edge cases, tolerances, performance and memory\\\bottomrule\end{tabularx}\end{center}
+A price difference can be statistically insignificant but financially too large: materiality must be set before the experiment. Conversely, a tiny difference may be significant when the number of scenarios is very large.
+
+
+Reproducible case: $S=K=100$, $r=.05$, $q=0$, $\sigma=.2$, $T=1$. BS $=10.45058357$. Compare CRR, Monte Carlo and CN with identical inputs. The following protocol compares these methods under identical assumptions.
+
+\sub{Common benchmark protocol} Calculate Black--Scholes with the above parameters, build a 500-step CRR tree and perform backward recursion; then simulate 200,000 exact terminal prices and average the discounted payoffs. Report price, absolute error and the half-width of the Monte Carlo confidence interval.
+\textbf{Legacy benchmark (old spot grid):} CRR (500) 10.4466; CN (320 x 320) 10.4467; Fourier 10.4506; MC 10.4518 $\pm 0.0644$ (95\% half-width).
+
+\sub{Checks before migration sign-off}
+\begin{itemize}
+
+\item Analytic benchmarks and invariants: put-call parity, monotonicity in volatility, bounds, strike convexity, American versus European.
+
+\item Convergence with grid/path refinement; independent seeds, reproducible configs, tolerance adjusted for MC error.
+
+\item Compare daily marks, Greek units, corporate actions, expiry, dividends, collateral, actual trades and cash-flow ledger.
+
+\end{itemize}
+
+\key{Benchmark timings depend on CPU, vectorisation, BLAS and implementation. Do not rank methods by unmeasured speed.}
+
+\sub{Choosing an algorithm: accuracy, dimension and complexity}
+
+Complexity $O(n)$: operation count grows linearly in size $n$; $O(n^2)$ quadratically. Simulation of $M$ paths, $N$ steps and $d$ factors typically costs $O(MNd)$ when factors already independent; applying a dense correlation matrix can cost $O(MNd^2)$, with Cholesky factor built once at $O(d^3)$. Storing all paths requires $O(MNd)$ numbers, but a terminal payoff or running sum can use $O(Md)$ states. A 1D PDE with $J$ nodes, $N$ steps and tridiagonal system costs $O(NJ)$; in $d$ dimensions, $J^d$ nodes illustrate the curse of dimensionality. ADI (alternating direction implicit) splits multidimensional operators into successive 1D solves, but cross terms and stability need specific analysis. MC retains formal statistical rate $N_{\mathrm{paths}}^{-1/2}$ independent of dimension, though variance and cost per path can grow with it.
+
+For $M=200000$, $N=252$, $d=3$, float64 storage (8 bytes) of all paths is $MNd\times8=1.2096$ decimal GB for one array. Multiple intermediate arrays can exceed memory. Process paths in chunks, update only required state and aggregate statistics. LSM needs states on exercise dates or controlled storage/recomputation: do not blindly use terminal-payoff streaming. Vectorise across paths with NumPy; avoid Python loops over each path, but a time loop with vectorised operations is often effective. Regression and solvers can use multithreaded BLAS/LAPACK; avoid oversubscription when parallel processes also run. Measure time and peak memory on the same machine and inputs.
+
+\sub{Stable aggregation and chunked simulation}
+
+To combine block A of size $n_a$, mean $m_a$, centred sum of squares $M_{2a}$ and block B $(n_b,m_b,M_{2b})$, combined mean is $m=m_a+\delta n_b/(n_a+n_b)$, $\delta=m_b-m_a$. Expand each deviation around its block mean: cross terms vanish because within-block deviations sum to zero. Hence
+
+\[
+M_2=M_{2a}+M_{2b}+\frac{n_a n_b}{n_a+n_b}\delta^2.
+\]
+
+Sample variance is $M_2/(n_a+n_b-1)$. This avoids numerically unstable subtraction $\overline{Y^2}-\bar Y^2$ when mean is large and variance small. Welford is the case where the second block contains one observation. For reproducible parallel results fix chunking and merge order; floating-point addition is not exactly associative. For antithetics aggregate pair means, and for QMC aggregate scramble estimates.
+
+\sub{Block aggregation protocol} Split 200,000 scenarios into twenty blocks of 10,000. For each block compute the count, mean and sum of squared deviations, then merge using the previous formulas. Finally calculate sample variance and standard error. Memory depends on block size rather than the total number of scenarios.
+
+\sub{Common benchmark: reproducible comparison}
+
+Common assumptions: $S_0=K=100$, $r=5\%$, $q=0$, $\sigma=20\%$, $T=1$ year. BS reference $C=10.4505835722$, European put $5.5735260223$. New comparisons use CRR and trinomial with 640 steps, CN on log spot $[-4,4]$ with 640 space/time intervals and Rannacher, direct Gaussian-density integration by adaptive quadrature, direct Fourier quadrature, COS 128 terms, FFT 4096 points with $\eta=.1,\alpha=1.5$. The displayed MC methods each use 65,536 production payoffs and extra pilot for control. These are teaching configurations with different costs: the table is not a performance ranking.
+
+\begin{center}\small\begin{tabular}{lrrr}\toprule
+Method & Price & Absolute error & SE\\\midrule
+Black--Scholes & 10.45058357 & 0.00000000 & --\\
+CRR 640 & 10.44745962 & 0.00312395 & --\\
+Trinomial 640 & 10.44765098 & 0.00293260 & --\\
+CN 640 x 640 & 10.44705841 & 0.00352516 & --\\
+Quadrature & 10.45058357 & 0.00000000 & --\\
+Fourier & 10.45058357 & 0.00000000 & --\\
+COS & 10.45058357 & 0.00000000 & --\\
+FFT & 10.45323661 & 0.00265304 & --\\
+Plain MC & 10.45494227 & 0.00435870 & 0.057318\\
+Antithetic MC & 10.40326843 & 0.04731514 & 0.040289\\
+Control MC & 10.44468059 & 0.00590298 & 0.021949\\
+\bottomrule\end{tabular}\end{center}
+American comparison: the put exercisable at any time is worth at least the European put. The 1000-step CRR allows exercise at every step; its 50-date Bermudan variant is more restrictive. LSM trains on 30,000 paths then evaluates on 60,000 new paths; implicit PSOR uses a coarse 160 x 160 grid. Compare identical exercise rights before interpreting differences.
+
+Prices: American CRR 6.089595; Bermudan CRR 6.078056; Bermudan LSM 6.086106 (SE 0.030010); American PSOR 6.016639. The PSOR difference illustrates the need for spatial and temporal refinement; it is not evidence that the model fails.
+
+\sub{Incremental validation: QIS engine migration}
+
+A backtester is an engine replaying a strategy over historical or simulated observations according to explicit rules. A QIS (Quantitative Investment Strategy) is a systematic investment strategy, often specified by an index methodology. Migration from engine A to B is not merely comparison of final price. Distinguish model validation (appropriateness of assumptions), numerical validation (convergence) and migration validation (equivalence of rules, data and results). An incremental procedure isolates first differences by replacing one layer at a time.
+
+Step 1: freeze instruments, timestamped data, calendar, currencies, curves, rate/dividend conventions, parameters and seeds. Retain snapshot, code version and configuration. Step 2: unit tests of pure functions (payoff, business-day adjustment, interpolation, discount, Greeks). Step 3: compare intermediate objects on simple deterministic cases, then real portfolios and dates. Step 4: reconcile positions, events, cash flows and daily marks. Step 5: test stresses, holidays, splits, dividends, expiries and missing inputs. Step 6: dual run on history and an independent period; classify exceptions, explain differences and retain sign-offs. Production approval depends on thresholds agreed with business and independent control, not on a single passing test.
+
+P\&L attribution example: NAV means net asset value. For quantities $h_{i,t-1}$, prices $S_{i,t}$ and cash dividends per share $d_{i,t}$, under simple end-of-day execution convention, market gain before costs over $[t-1,t]$ is $\sum_i h_{i,t-1}(S_{i,t}-S_{i,t-1}+d_{i,t})$. Add cash interest, derivative cash flows not already included in mark changes, costs and funding according to methodology. Avoid double counting. A position change decided at $t$ cannot retroactively capture returns from $t-1$ to $t$. If engines have equal final NAV but different holdings, offsetting errors may be hidden. Compare by date and instrument and identify first divergence, then attribute it to data, strategy rule, execution, valuation or cost.
+
+\sub{Statistical tests for two Monte Carlo pricers}
+
+For two estimators using the same innovations, form discounted payoff differences $D_i=Y_i^B-Y_i^A$. Mean $\bar D$, SE $s_D/\sqrt N$. This measures differences precisely by reducing common noise; do not combine SEs as if estimators were independent. If independent, difference variance is the sum of variances. A confidence interval containing zero does not prove equivalence: for business tolerance $\delta$, require the confidence interval for the difference to lie entirely within $[-\delta,\delta]$ when the statistical protocol permits. Also control discretisation bias and convention differences. Repeated tests over thousands of trades require false-positive management and materiality thresholds; do not automatically reject every two-SE deviation.
+
+\sub{Operational migration criterion} For paired differences, compute $[\bar D-1.96s_D/\sqrt N,\bar D+1.96s_D/\sqrt N]$. Declare the test compliant if this interval lies entirely within the materiality band defined before the test. For a deterministic quantity, use the absolute and relative tolerances defined in Chapter 1.
+
+Invariant tests: nonnegative calls/puts within bounds, put-call parity, decreasing convex calls in strike, volatility monotonicity in Black--Scholes, $T\to0$ limit to payoff (except discontinuity conventions), American $\ge$ European, seed reproducibility and Greek stability. Property tests: sample admissible random inputs and check relations, not only fixed examples. Regression tests: compare with approved versioned reference outputs. A golden file created by the old engine may contain errors; also use analytical references and independent tests. Profiling: time after warm-up, separate data construction, calibration and pricing, report repetitions, CPU/threads and memory. The supplied script is educational, not a production framework or model certification.
+
+\topic{19 / CORE TOPIC}{Interview drills and references}
+\sub{How to answer an interview question}
+Start with the method's purpose, state the assumptions, give the formula and explain how it is evaluated. Finish with the main numerical risk and a validation test. For example, for a single-asset American option, explain the obstacle and backward calculation before mentioning PSOR. For a multi-asset autocall, explain events and correlation before mentioning Monte Carlo.
+
+\textbf{Why use Monte Carlo for an autocall?} It simulates many correlated factors and path-dependent contractual events naturally, but needs enough paths, correct observation dates, discounting and bias control.
+
+\textbf{Why use a PDE for American puts?} Low dimensionality, deterministic boundary handling and obstacle problem give accurate continuation and Greeks. Trees are also practical; ordinary MC needs optimal stopping estimation.
+
+\textbf{Can increasing MC paths fix Euler bias?} No. Statistical variance decays as $1/N$ but time-discretisation bias remains.
+
+\textbf{Why not invert a covariance matrix?} Solving a system avoids explicit inverse and helps stability; regularise if condition number is high.
+
+\textbf{Why is Newton IV unstable in wings?} Tiny vega implies poor conditioning; price noise is amplified. Use bracketing and meaningful bounds.
+
+\textbf{Which Greek estimator for a digital?} Naive pathwise fails; likelihood ratio, conditional smoothing or carefully coupled finite differences are alternatives.
+
+\textbf{Validation of two pricers?} Standardise inputs and compare analytic tests first, then numerical convergence, intermediate cash flows, scenario/Greek marks and realistic portfolios.
+
+\textbf{References.} Chan et al. (2024), chapters 21--23 and 25--26; Alòs and Merino (2023), chapters 5--7; Privault (2023), chapters 3--8 and optimal stopping. Additional classic methods: Longstaff and Schwartz (2001), Carr and Madan (1999), Andersen (2008). Illustrations are independently generated.
+
+
+\phantomsection\pdfbookmark[2]{Interview questions, derivations and common traps}{sec-0}\sub{Interview questions, derivations and common traps}
+
+\begin{enumerate}[leftmargin=*,itemsep=4pt]
+
+\item \textbf{What distinguishes model risk, numerical bias and statistical error?} A model can misrepresent markets even when solved exactly. Numerical bias is the gap between the discretised and exact targets. Statistical error is fluctuation around the simulated target. Refining a grid does not validate model assumptions.
+
+\item \textbf{What does $O(h^2)$ mean?} There is a constant $C$ and neighbourhood of zero such that error magnitude is bounded by $Ch^2$. It is not equality and does not guarantee a coarse grid is already in the asymptotic regime.
+
+\item \textbf{How do you derive Richardson extrapolation?} Write $V_h=V+ch^p+o(h^p)$, multiply $V_{h/2}$ by $2^p$ and subtract $V_h$. The $ch^p$ term cancels. Divide by $2^p-1$; remainder is $o(h^p)$, not necessarily order $p+1$ without further expansion.
+
+\item \textbf{Why can too small a bump degrade a Greek?} Pricing evaluation errors are divided by $h$ for delta or $h^2$ for gamma. Cancellation of significant digits and MC noise eventually dominate truncation.
+
+\item \textbf{Are conditioning and stability the same?} No: conditioning concerns intrinsic sensitivity of the solution to data. Stability concerns propagation of perturbations by the algorithm. A stable algorithm cannot make an ill-conditioned problem well-conditioned.
+
+\item \textbf{Why does bisection converge?} Continuity and sign change guarantee a root in every retained interval; width halves. Nested intervals converge to a point where the function vanishes.
+
+\item \textbf{When is Newton quadratically convergent?} Near a simple root with regular derivatives and nonzero first derivative. Expansion gives $e_{n+1}=f''(x^*)e_n^2/(2f'(x^*))+o(e_n^2)$. Bad initialisation can cause divergence.
+
+\item \textbf{What advantage does Brent's method offer?} It combines fast interpolation steps and a robust sign-change bracket, reverting to bisection when acceptance safeguards fail.
+
+\item \textbf{Why is IV hard to invert for far OTM options?} Vega is small: a small price change creates potentially large $\delta\sigma\simeq\delta C/\nu$. Check price bounds and spread; a mathematical root need not be economically identifiable.
+
+\item \textbf{Why not directly interpolate volatility with a cubic spline?} The spline can overshoot knots and produce derivatives implying negative density or calendar arbitrage. Check prices, convexity and maturity in appropriate coordinates.
+
+\item \textbf{What distinguishes natural spline and PCHIP?} Natural spline is $C^2$ and sets second derivatives to zero at endpoints. PCHIP is generally $C^1$ and chooses slopes to preserve monotone shape, without a convexity guarantee.
+
+\item \textbf{Why interpolate the logarithm of discount factors?} Positivity is automatic and instantaneous forward $-\partial_T\ln P$ is piecewise constant. This does not make the curve smooth at pillars.
+
+\item \textbf{Where does Simpson's factor $1/3$ come from?} On $[-h,h]$, exactness for $1$ and $x^2$ gives $2A+B=2h$ and $2Ah^2=2h^3/3$. Hence $A=h/3,B=4h/3$; odd moments cancel by symmetry.
+
+\item \textbf{Why split an integral at the strike?} The positive-part payoff has a kink. High-order quadrature assumes smoothness; splitting at the kink avoids polynomial approximation across that singularity.
+
+\item \textbf{Why solve $Ax=b$ instead of computing $A^{-1}$?} Factorisation and substitutions directly compute the solution, reduce operations and memory for a single right-hand side and aid stability diagnostics. Intrinsic difficulty due to $\kappa(A)$ remains.
+
+\item \textbf{Why can Cholesky fail on an empirical matrix?} Standard Cholesky requires positive definiteness. A singular covariance or correlation estimated from misaligned observations may fail. Check eigenvalues and data coherence before repair.
+
+\item \textbf{Why QR instead of normal equations for LSM?} Forming $A^\top A$ squares the 2-norm condition number for full rank. QR or SVD avoid this additional amplification and handle collinear basis functions better.
+
+\item \textbf{Why does Cholesky simulate a target covariance?} If $Z$ has covariance $I$, then $\Cov(LZ)=LIL^\top=LL^\top$. A spectral square root also works, including rank-deficient cases.
+
+\item \textbf{Which law is used for Monte Carlo pricing?} The pricing measure consistent with the numeraire and tradable assets, not an unadjusted historical law. Discount cash flows under the model; with random rates discount path by path.
+
+\item \textbf{What distinguishes path count and step count?} Paths control statistical variance. Steps control discretisation bias and sometimes monitoring error. For exact terminal GBM one normal draw per path suffices.
+
+\item \textbf{How do you determine simulation count for target precision?} For asymptotic 95\% half-width $\varepsilon$, choose $N\simeq(1.96s/\varepsilon)^2$ using pilot variance; check bias separately and use conservative margin if needed.
+
+\item \textbf{Is an unbiased Monte Carlo estimator always convergent?} Unbiasedness alone is insufficient. For an iid average with finite absolute mean the law of large numbers gives convergence; finite variance is needed for the classical CLT.
+
+\item \textbf{Why does squared error split into squared bias and variance?} Write $\widehat V-V=(\widehat V-\E\widehat V)+(\E\widehat V-V)$. The cross term has zero mean since the first bracket is centred.
+
+\item \textbf{Why does Euler use $\sqrt h Z$?} A Brownian increment has law $\mathcal N(0,h)$. Multiplying a standard normal by $\sqrt h$ gives variance $h$; $hZ$ would give variance $h^2$.
+
+\item \textbf{What is the Milstein correction for GBM?} For $b(S)=\sigma S$, $bb'=\sigma^2S$. Add $\tfrac12\sigma^2 S[(\Delta W)^2-h]$ to Euler, obtained by integrating the Itô expansion of $b$.
+
+\item \textbf{How do you measure strong order?} Simulate reference and approximation with identical Brownian innovations, aggregate fine increments for coarse grids, compute terminal path RMSE, estimate log-log slope against $h$.
+
+\item \textbf{Does high weak order imply accurate hedging?} No. Weak order controls expectations of test functions, not pathwise error. Hedging can depend on strong error, monitoring and rebalancing discretisation.
+
+\item \textbf{Why not simply replace negative CIR variance by zero?} True CIR is nonnegative; raw Euler can become negative. Modifying a scheme changes its law and bias. Full truncation uses the positive part for coefficients while retaining raw state; exact marginal transition or QE are alternatives.
+
+\item \textbf{Is Feller's condition a nonnegativity constraint?} CIR remains nonnegative even if $2\kappa\theta<\xi^2$ under positive parameters. Feller ensures zero is not reached from positive initial value. Violation requires suitable simulation.
+
+\item \textbf{Why is exact marginal CIR simulation insufficient for Heston?} Log spot depends on integrated variance and increments correlated with variance. Terminal variance alone does not determine their joint law.
+
+\item \textbf{Do antithetics always halve variance?} No. At equal cost the factor is $1+\rho_A$ relative to independent samples. Monotone payoffs often have negative covariance; others may have positive covariance.
+
+\item \textbf{Which control for an arithmetic Asian?} Geometric Asian with identical dates and strike, analytically priced under GBM. It is highly correlated; share paths and verify the reference expectation.
+
+\item \textbf{Why estimate beta on an independent pilot?} Conditional on the pilot beta is fixed and $\E[X-m_X]=0$ on production paths. This ensures unbiasedness if the control mean is correct.
+
+\item \textbf{Is importance sampling a model change?} No when the $p/q$ weight is applied correctly and support is covered. Sampling law changes, target measure and price stay the same.
+
+\item \textbf{How do you quantify uncertainty for Sobol?} A deterministic sequence is not iid. Use independent scrambles and variance across complete estimates, then SE of their mean.
+
+\item \textbf{Why can a Brownian bridge help QMC?} It places coarse path features in early coordinates, potentially reducing effective dimension. Gains depend on the payoff and dominant risk directions.
+
+\item \textbf{What is the MLMC principle?} Telescope expectations across levels. Simulate many cheap coarse paths and fewer expensive coupled differences at fine levels; retain a bound on final discretisation bias.
+
+\item \textbf{Why is a discretely monitored up-and-out worth more than a continuous one?} For nonnegative terminal payoff without rebate, paths surviving the continuous barrier also survive all discrete observations. Discrete survival set contains the other.
+
+\item \textbf{Why is a Brownian bridge not always an exact correction?} Exact exponential crossing formula assumes Brownian log process with constant diffusion and drift on the interval. Local/stochastic volatility or jumps alter conditional law; control bias.
+
+\item \textbf{How do you efficiently simulate an autocall?} Simulate fixings and required states, maintain an alive mask, process cash flows in contractual order, stop redeemed paths and discount payment dates. Unit-test branches; monitoring must follow contract.
+
+\item \textbf{Why is forward MC insufficient for an American option?} Optimal exercise needs conditional expected continuation. Observing all future cash flows and choosing the best is anticipative; use LSM regression, tree, PDE or suitable stopping method.
+
+\item \textbf{Why does LSM regress realised future cash flows instead of the max of fitted values?} Fitted values decide exercise. Targets are realised cash flows from the estimated policy, discounted to current date. Regressing already fitted values changes the algorithm.
+
+\item \textbf{Why evaluate LSM policy out of sample?} A trained policy tested on independent paths is admissible and its expectation is a lower bound on optimum. In-sample can implicitly use future information through overfitting.
+
+\item \textbf{How do you obtain an upper bound on optimal stopping?} Subtract a martingale $M$ of zero initial value from discounted payoffs and take expected maximum. Optional stopping gives $\E M_\tau=0$; the bound holds for every admissible policy.
+
+\item \textbf{Why is $p=(e^{(r-q)h}-d)/(u-d)$ in CRR?} Require risk-neutral expected spot multiplier equal carry $e^{(r-q)h}$: $pu+(1-p)d=e^{(r-q)h}$. In the complete binomial market this equals replication.
+
+\item \textbf{Why do trees sometimes converge with oscillations?} Strike and barriers align differently with nodes as $n$ changes. Errors can alternate; test odd/even grids and do not extrapolate blindly.
+
+\item \textbf{What distinguishes a trinomial transition from true replication?} With three states and two assets, arbitrary replication is generally not possible. Trinomial discretisation probabilities are chosen for moment consistency and limiting model.
+
+\item \textbf{Why solve the PDE in time to maturity?} Payoff condition is at $t=T$. Set $\tau=T-t$ to transform the backward problem into initial evolution $U(0)=H$, with reversed time sign.
+
+\item \textbf{What is the central gamma stencil?} Add Taylor expansions at $S+h$ and $S-h$ then subtract $2V(S)$: $h^2V_{SS}+O(h^4)$. Divide by $h^2$ for second-order approximation.
+
+\item \textbf{Why is explicit Euler conditionally stable?} For heat equation $G=1-4\lambda\sin^2(\omega/2)$. Need $|G|\le1$ for every frequency, hence $\lambda=\alpha h/(\Delta x)^2\le1/2$. This imposes time step quadratic in space step.
+
+\item \textbf{Why can stable CN oscillate?} Its factor $G=(1-z/2)/(1+z/2)$ tends to $-1$ for large $z$. High-frequency modes flip sign with little damping; nonsmooth payoff excites them.
+
+\item \textbf{What is Rannacher smoothing for?} Replace initial CN steps with implicit half-steps to damp high frequencies of payoff before second-order propagation. Convergence still needs testing.
+
+\item \textbf{Why is Thomas $O(n)$?} Each tridiagonal row needs only one elimination and one substitution involving at most one neighbour. Operations and memory grow linearly.
+
+\item \textbf{Why add an obstacle for an American option?} Value must dominate immediate payoff. In continuation the PDE holds; otherwise exercise. Complementarity enforces one of the two equalities at every state.
+
+\item \textbf{Why is a max after implicit solve not always sufficient?} Operator couples nodes. Componentwise projection after solve can violate $Ax-b\ge0$ or complementarity. Use projected solver, penalty or controlled splitting.
+
+\item \textbf{What do you check beyond PDE price convergence?} Delta/gamma convergence, domain sensitivity, boundary conditions, event handling, monotonicity, convexity and obstacle residual. Interpolated price may converge while Greeks remain noisy.
+
+\item \textbf{Why damp the call in Carr--Madan?} As log strike tends to minus infinity, call tends to prepaid share price and is not integrable. $e^{\alpha k}$ damps that tail; moment of order $\alpha+1$ must remain finite.
+
+\item \textbf{Are FFT and Fourier synonyms?} No. Fourier is the integral representation; FFT is a fast discrete-transform algorithm. Fourier inversion can price by direct quadrature without FFT.
+
+\item \textbf{What trade-off links FFT frequency and strike spacing?} They satisfy $\eta\lambda=2\pi/N$. At fixed $N$, decreasing $\eta$ increases $\lambda$ and reduces cutoff. Increasing $N$ lets both be controlled at greater cost.
+
+\item \textbf{Why does COS use half weight at zero?} The squared constant basis function integrates to $b-a$, versus $(b-a)/2$ for nonconstant cosines. Factor $2/(b-a)$ therefore requires half weight at $n=0$.
+
+\item \textbf{Why check COS interval width separately from $N$?} Increasing $N$ reduces series error on the interval but cannot recover omitted tails. A call payoff can amplify tiny tail probability by large value.
+
+\item \textbf{Why calibrate on vega-weighted price errors?} Small vol error gives $\delta C\simeq\nu\delta\sigma$. Weighting squared price error by $1/\nu^2$ approximates squared IV error. Guard against very small vega and illiquid prices.
+
+\item \textbf{What distinguishes Newton and Gauss--Newton?} Newton uses the exact objective Hessian. For least squares Gauss--Newton retains $J^\top J$ and drops $\sum e_i\nabla^2e_i$, appropriate near small residuals.
+
+\item \textbf{Why is Levenberg--Marquardt more robust?} Damping $\lambda I$ limits steps in poorly identified directions and makes the system invertible for $\lambda>0$. It does not guarantee a global minimum.
+
+\item \textbf{What is parameter identifiability?} Distinct parameters producing nearly identical observables are poorly identified. A small Jacobian singular value indicates a weakly constrained direction. Exotic prices may differ despite similar fits.
+
+\item \textbf{Why is reverse-mode AD efficient for Greeks?} One scalar output and many inputs: a reverse sweep propagates all adjoints rather than one bumped evaluation per factor. Intermediate memory and discontinuities still need treatment.
+
+\item \textbf{Why does pathwise fail for digital delta?} Indicator is locally constant for almost every path; naive derivative is zero. Derivative of expectation comes from paths crossing strike. LRM or conditional smoothing capture this contribution.
+
+\item \textbf{Why use common random numbers for bumps?} Positive covariance between bumped prices reduces variance of their difference. This does not remove bump bias or discontinuities of some payoffs.
+
+\item \textbf{How do you distinguish frozen and recalibrated Greeks?} The former differentiates price at constant model parameters. The latter includes dependence $\theta^*(m)$ of parameters on market quotes and recalibration rule.
+
+\item \textbf{Does an identical sum of prices validate two portfolios?} No: differences in holdings, marks or cash flows can offset. Compare trade by trade, date by date, sensitivities and events, then aggregate with attribution.
+
+\item \textbf{How do you test two MC engines on identical paths?} Form paired payoff differences, estimate mean and standard error. Check confidence interval inside business tolerance; distinguish failure to reject difference from statistical equivalence.
+
+\item \textbf{Why not compare only CPU time of pricers?} A faster but less accurate method need not be better. Compare same contract, target accuracy, hardware, memory, setup cost and repetitions.
+
+\item \textbf{What data must be retained for reproducibility?} Code/library versions, timestamped inputs, conventions, grid, seeds and random-stream policy, tolerances, outputs, environment and exceptions. A seed alone does not ensure cross-platform reproducibility.
+
+\item \textbf{Which method for a 20-asset worst-of basket?} MC is generally more practical than a 20-dimensional PDE. Handle dependence, correlation and monitoring, variance reduction and data. This choice alone does not establish model correctness.
+
+\item \textbf{Why must numerical schemes respect contractual dates?} Fixings, dividends, coupons, calls and exercise have precise dates and event ordering. Alignment or jump treatment affects payoff; fine grids cannot fix incorrect calendars.
+
+\item \textbf{What distinguishes unit tests from regression tests?} A unit test checks an isolated component and an independent expected result. Regression tests compare behaviour to an approved reference; they can reproduce old errors, so complement them with invariants and benchmarks.
+
+\end{enumerate}
+
+\phantomsection\pdfbookmark[2]{Worked problems: calculations and desk decisions}{sec-1}\sub{Worked problems: calculations and desk decisions}
+
+\sub{01. Extrapolation with unknown reference}
+
+\textbf{Problem.} A pricer returns $V_{.1}=12.08$, $V_{.05}=12.02$, $V_{.025}=12.005$. Estimate order and limiting price.
+
+\textbf{Solution.} Differences are $0.06$ and $0.015$. Ratio 4 gives $\widehat p=\log_2(4)=2$. Richardson on the finest two gives $(4\times12.005-12.02)/3=12$. This assumes second-order leading error; a fourth level would test it.
+
+\sub{02. IV precision and spread}
+
+\textbf{Problem.} Vega is 0.4 per volatility unit and price spread is 0.02. Can IV reported to six decimals be considered reliable?
+
+\textbf{Solution.} Linearisation gives IV spread $0.02/0.4=0.05$, or 5 vol points. Even a solver tolerance of $10^{-12}$ does not remove uncertainty. Invert admissible bid/ask prices separately; linearisation may be inaccurate at low vega.
+
+\sub{03. Monte Carlo budget}
+
+\textbf{Problem.} A 10,000-path pilot yields $s_Y=15$. How many paths for 95\% half-width 0.05?
+
+\textbf{Solution.} Standard error must be $0.05/1.96\simeq0.02551$. Since $s_Y/\sqrt N$ is SE, $N\ge(1.96\times15/0.05)^2=345744$. Use roughly 346,000 paths or more depending on pilot uncertainty. This does not control Euler bias.
+
+\sub{04. Control variate and effective cost}
+
+\textbf{Problem.} A payoff has standard deviation 12 and a control with correlation 0.95. What theoretical gain at optimal coefficient?
+
+\textbf{Solution.} Initial variance $144$, residual $144(1-0.95^2)=14.04$. Standard deviation $\sqrt{14.04}\simeq3.747$. At same path count, SE is divided by $12/3.747\simeq3.20$. Variance ratio $1/0.0975\simeq10.26$ is the ideal path-count gain excluding control cost.
+
+\sub{05. Milstein on one step}
+
+\textbf{Problem.} GBM $S=100,r=.05,q=0,\sigma=.2$, $h=.25$, draw $Z=-1$. Compute exact, Euler and Milstein.
+
+\textbf{Solution.} $\Delta W=\sqrt{.25}(-1)=-.5$. Exact $100e^{(.05-.02).25-.1}=100e^{-.0925}\simeq91.165$. Euler $100[1+.05(.25)+.2(-.5)]=91.25$. Milstein correction $\tfrac12(.2)^2(100)(.25-.25)=0$, so Euler and Milstein coincide here. For another shock correction is nonzero: higher order is statistical, not guaranteed pathwise.
+
+\sub{06. Brownian bridge between two fixings}
+
+\textbf{Problem.} Log spot endpoints $x=0,y=.1$, log barrier $b=.2$, $h=.25,\sigma=.2$. Conditional crossing probability?
+
+\textbf{Solution.} $\sigma^2h=.04(.25)=.01$; $2(b-x)(b-y)=2(.2)(.1)=.04$. Thus $p_{hit}=e^{-4}\simeq1.8316\%$. Conditional survival is 98.1684\%. Both observations are below the barrier but do not guarantee no continuous crossing.
+
+\sub{07. Two-step tree}
+
+\textbf{Problem.} Without dividends, $S=100,K=100,u=1.2,d=.8$, bank growth per step 1.05. Price two-step European call.
+
+\textbf{Solution.} $p=(1.05-.8)/(.4)=.625$. Terminal spots $144,96,64$, payoffs $44,0,0$. Only two ups pay. Price $44p^2/(1.05)^2\simeq15.589569$. At first date $V_u=44p/1.05$, $V_d=0$; another induction gives same price. For an American put compute max at each node before induction.
+
+\sub{08. Explicit scheme stability}
+
+\textbf{Problem.} Heat equation, $\alpha=.02,\Delta x=.05$, $h=.1$. Test stability and find maximum $h$.
+
+\textbf{Solution.} $\lambda=.02(.1)/.05^2=.8>1/2$. Alternating mode has $G=1-4(.8)=-2.2$, unstable. Maximum step $\Delta x^2/(2\alpha)=.0025/.04=.0625$. Halving $\Delta x$ makes maximum step .015625. For Black--Scholes with drift and discount test full coefficients.
+
+\sub{09. American complementarity}
+
+\textbf{Problem.} For $A=\begin{pmatrix}2&-1\\-1&2\end{pmatrix}$, $b=(0,0)^\top$, $g=(1,0)^\top$, solve the LCP.
+
+\textbf{Solution.} Linear solve gives $x=0$; max after solve gives $(1,0)$, but $Ax-b=(2,-1)$ violates positivity. Assume first node exercises $x_1=1$, second continues $-x_1+2x_2=0$, hence $x_2=.5$. Check $Ax-b=(1.5,0)$, $x-g=(0,.5)$; all nonnegative and products zero. This is the solution, unlike naive projection.
+
+\sub{10. FFT: grid calculation}
+
+\textbf{Problem.} Take $N=4096,\eta=.1$. Compute $\lambda$, half-width $b$ and final frequency.
+
+\textbf{Solution.} $\lambda=2\pi/(4096\times.1)\simeq.0153398$, $b=4096\lambda/2=\pi/.1\simeq31.416$, $u_{max}=4095(.1)=409.5$. Strike 100 has $k=\ln100\simeq4.60517$; it generally lies between knots. Reduce interpolation error by adjusting grid or direct quadrature for this strike.
+
+\sub{11. Underidentified calibration}
+
+\textbf{Problem.} At one maturity $T=1$, model $\sigma(T)=a+bT$. Two solutions $(a,b)=(.18,.02)$ and $(.15,.05)$ give identical calls. Why?
+
+\textbf{Solution.} Every Jacobian row equals $(\nu_i,\nu_i)$. Its rank is at most 1. Both parameter pairs yield $\sigma=.20$; vector $(1,-1)$ is in the null space. Add distinct maturities or fix one parameter. Regularisation may choose a solution but does not create market information.
+
+\sub{12. Implicit sensitivity}
+
+\textbf{Problem.} Calibrate vol by $C(\sigma)=c$, and an exotic has vega 20 while the calibration call has vega 40. Local effect of increase $dc=.01$?
+
+\textbf{Solution.} Differentiate $40\,d\sigma=dc$. Thus $d\sigma=.01/40=.00025$ and $dV=20\times.00025=.005$, assuming no other direct dependence on quote $c$. Greek to the calibration quote is $dV/dc=20/40=.5$, distinct from model vega.
+
+\sub{13. Paired migration validation}
+
+\textbf{Problem.} Two pricers share 40,000 paths. Discounted payoff differences have mean .008 and standard deviation .5. Tolerance is .01. Can equivalence be validated using the usual 95\% interval?
+
+\textbf{Solution.} SE $=.5/200=.0025$. Interval $.008\pm1.96(.0025)=[.0031,.0129]$. It excludes zero and exceeds .01. Even though point difference lies inside the band, this conservative criterion does not validate equivalence; improve precision, check bias and locate first divergence. The equivalence protocol must be approved.
+
+\sub{14. Dividend, cash flow and migration P\&L}
+
+\textbf{Problem.} Portfolio holds 10 shares at 100. Next day ex-dividend spot is 97, cash dividend 4 per share. Engine A counts dividend, B omits it. Explain difference.
+
+\textbf{Solution.} Spot change $10(97-100)=-30$. Dividends $10(4)=40$. Total gain before costs $+10$, while B gives $-30$; B-A difference $-40$. Check whether the other engine uses an already adjusted total-return series: never count dividend twice. This test locates a cash-flow convention, not a pricing numerical problem.
+
+\clearpage\phantomsection\pdfbookmark[2]{Glossary of notation and acronyms}{sec-2}\sub{Glossary of notation and acronyms}
+
+\begin{tabularx}{\linewidth}{>{\bfseries}p{.28\linewidth}Y}\toprule
+$S_t,K,T,t,\tau$ & Spot, strike, maturity, current date, time to maturity $T-t$.\\
+$r,q,\sigma$ & Annualised risk-free rate, dividend yield, volatility.\\
+$D(t,T),P(t,T)$ & Discount factor, price of default-free unit-payment zero coupon.\\
+$H,G_i,V,U$ & Payoff, immediate exercise, value, time-to-maturity value (or Snell envelope by section).\\
+$\mathbb P,\mathbb Q,\mathcal F_t$ & Historical measure, pricing measure, available information.\\
+$N,N',\varphi_X$ & Standard normal cumulative distribution function, normal density, characteristic function of $X$.\\
+$\Delta,\Gamma,\Theta,\nu$ & Delta, gamma, theta, vega (price derivatives). $
+ho$ can mean correlation or rate rho by context.\\
+$h,\Delta S,\Delta x,N,M$ & Time step or bump, spot/log-spot step, grid or sample sizes defined locally.\\
+MC, QMC, MLMC & Monte Carlo, quasi-Monte Carlo, multilevel Monte Carlo.\\
+SE, MSE, RMSE & Standard error, mean squared error, root mean squared error.\\
+EDS/SDE, EDP/PDE & Stochastic differential equation, partial differential equation.\\
+CRR, CN, PSOR & Cox--Ross--Rubinstein, Crank--Nicolson, projected successive over-relaxation.\\
+LSM, LCP & Least-squares Monte Carlo, linear complementarity problem.\\
+GBM, CIR, QE & Geometric Brownian motion, Cox--Ingersoll--Ross, quadratic exponential.\\
+FFT, DFT, COS & Fast/discrete Fourier transform, cosine expansion.\\
+LU, QR, SVD, PCA & Triangular, orthogonal-triangular, singular-value decompositions, principal component analysis.\\
+IV, AAD, LRM, CRN & Implied volatility, adjoint differentiation, likelihood ratio, common random numbers.\\
+CF, NAV, QIS & Cash flow, net asset value, quantitative investment strategy.\\
+\bottomrule\end{tabularx}
+\phantomsection\pdfbookmark[2]{Further reading and scope}{sec-3}\sub{Further reading and scope}
+
+Further reading: P. Glasserman, \emph{Monte Carlo Methods in Financial Engineering} (2004); F. Longstaff and E. Schwartz, \emph{Valuing American Options by Simulation: A Simple Least-Squares Approach} (2001); P. Carr and D. Madan, \emph{Option Valuation Using the Fast Fourier Transform} (1999); F. Fang and C. W. Oosterlee, \emph{A Novel Pricing Method for European Options Based on Fourier-Cosine Series Expansions} (2008/2009); M. Giles, \emph{Multilevel Monte Carlo Path Simulation} (2008); L. Andersen, \emph{Simple and Efficient Simulation of the Heston Stochastic Volatility Model} (2008). The exposition is an original teaching synthesis continuing Volumes 1--5. References are suggested reading; general convergence proofs for Milstein and non-Lipschitz SDEs, full QMC theorems and complete ADI/Heston QE-martingale schemes lie beyond this edition's scope. Pack includes standalone LaTeX, a pricing module inherited from Volume 4, new script and JSON outputs. All experiments use synthetic data; no regulatory validation or production certification is claimed.
+
+\end{document}

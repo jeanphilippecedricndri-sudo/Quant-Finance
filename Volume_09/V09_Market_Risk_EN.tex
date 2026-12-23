@@ -1,0 +1,1406 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=18mm,top=20mm,bottom=19mm,headheight=15pt]{geometry}
+\usepackage[T1]{fontenc}\usepackage[utf8]{inputenc}
+\usepackage{lmodern,amsmath,amssymb,mathtools,booktabs,tabularx,array,xcolor,enumitem,fancyhdr,microtype,hyperref,pgfplots,needspace}
+\pgfplotsset{compat=1.18}
+\pgfplotsset{revision/.style={width=.92\linewidth,height=5.1cm,axis lines=left,grid=major,grid style={gray!15},tick label style={font=\scriptsize},label style={font=\small},title style={font=\small\bfseries\color{navy}},legend style={font=\scriptsize,draw=none,fill=white},legend cell align=left,no markers}}
+\newcommand{\sub}[1]{\par\Needspace{4\baselineskip}\vspace{4pt}{\bfseries\color{navy}#1}\par}\allowdisplaybreaks[1]
+\definecolor{navy}{HTML}{18334D}\definecolor{teal}{HTML}{087F82}\definecolor{muted}{HTML}{536579}\definecolor{pale}{HTML}{EDF5F5}\definecolor{gold}{HTML}{B66A25}\definecolor{purple}{HTML}{74569A}
+\hypersetup{colorlinks=true,linkcolor=teal,urlcolor=teal,pdfauthor={Jean Philippe N'DRI, QIS Quant},pdftitle={Market Risk Management and P\&L Explain}}
+\pagestyle{fancy}\fancyhf{}\fancyhead[L]{\small\bfseries\color{navy}QUANT FINANCE / VOLUME 09}\fancyhead[R]{\small\color{muted}REVISION NOTES}\fancyfoot[L]{\footnotesize\color{muted}English edition}\fancyfoot[R]{\small\bfseries\thepage}\renewcommand{\headrulewidth}{0.4pt}
+\setlength{\parindent}{0pt}\setlength{\parskip}{6pt}\setlength{\abovedisplayskip}{7pt}\setlength{\belowdisplayskip}{7pt}
+\setlist[itemize]{leftmargin=*,nosep,topsep=3pt}\renewcommand{\arraystretch}{1.2}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcommand{\E}{\mathbb E}\newcommand{\Var}{\operatorname{Var}}\newcommand{\Cov}{\operatorname{Cov}}\newcommand{\R}{\mathbb R}\newcommand{\Q}{\mathbb Q}\newcommand{\Pp}{\mathbb P}\newcommand{\F}{\mathcal F}\newcommand{\ind}{\mathbf 1}\newcommand{\dd}{\mathrm d}\newcommand{\VaR}{\operatorname{VaR}}\newcommand{\ES}{\operatorname{ES}}\newcommand{\argmin}{\operatorname*{arg\,min}}\newcommand{\argmax}{\operatorname*{arg\,max}}
+\newcommand{\key}[1]{\par\smallskip\noindent\colorbox{pale}{\parbox{\dimexpr\linewidth-2\fboxsep\relax}{\textbf{\color{teal}Key point.} #1}}\par\smallskip}
+\newcommand{\qa}[2]{\par\Needspace{4\baselineskip}\textbf{#1}\par #2\par\smallskip}
+\emergencystretch=2em
+\setcounter{tocdepth}{1}
+\usepackage{tocloft}\setlength{\cftbeforesecskip}{0pt}
+\usepackage{titlesec}\titleformat{\section}{\Large\bfseries\color{navy}}{\color{teal}\thesection}{.8em}{}[\vspace{2pt}\titlerule]\titleformat{\subsection}{\large\bfseries\color{navy}}{\thesubsection}{.7em}{}
+\providecommand{\G}{\mathcal G}\providecommand{\HH}{\mathcal H}\providecommand{\step}[1]{\par\smallskip\textbf{\color{teal}#1}\par}\providecommand{\refnote}[1]{\par\smallskip{\footnotesize\color{muted}#1.}\par}
+\begin{document}
+{\color{teal}\small\bfseries QUANTITATIVE FINANCE INTERVIEW HANDBOOK / 09}\par
+{\Huge\bfseries\color{navy}Market Risk Management\par and P\&L Explain}\par
+{\large\color{muted}Quant interview preparation / Front Office and QIS}\par\vspace{4pt}{\normalsize\color{navy}\textbf{Author:} Jean Philippe N'DRI, QIS Quant}\par\vspace{5pt}\hrule height .7pt\vspace{6pt}
+\textbf{Revised and expanded edition — V4.} Definitions, derivations, numerical examples, worked interview questions. Data are synthetic unless stated otherwise. Model limitations and conventions are specified throughout. This educational material is neither production validation nor a regulatory manual.
+\begingroup\small\setlength{\parskip}{0pt}\setlength{\cftbeforesecskip}{0pt}\renewcommand{\baselinestretch}{0.94}\selectfont\renewcommand{\contentsname}{Contents}\tableofcontents\endgroup\clearpage
+\Needspace{6\baselineskip}\section{Market risk: language and economic balance sheet}
+Market risk is the possibility that a portfolio loses value because market prices move: spot, rates, volatility, FX, credit spreads or correlations. Distinguish it from credit risk (borrower default or deterioration), counterparty risk (derivative counterparty default), liquidity risk (inability to exit at the displayed price), funding risk (cash availability or cost), operational risk (processes, systems and people) and model risk (inadequate assumptions or implementation). They interact: a short option book can face a volatility shock, margin calls and liquidation costs at once.
+
+Let $V_t$ denote the euro market value at time $t$ and $CF_{t,t+h}$ the net cash flows received over horizon $h$, excluding external subscriptions and redemptions. Profit and loss (P\&L) is $X$; loss is $L=-X$. Positive loss is adverse. Throughout this chapter intermediate flows are not accrued unless specified. VaR and ES refer to $L$, not the signed return.
+\[X=V_{t+h}-V_t+CF_{t,t+h},\qquad L=-X.\]
+Example: a security worth 100 falls to 98 and pays a coupon of 3. P\&L is $98-100+3=1$, not $-2$. If prices already incorporate total return, do not add the coupon again. For positions $n_i$ in units and prices $p_i$ converted to reporting currency, value is $V=\sum_i n_i p_i+\text{cash}$. Gross exposure $\sum_i|n_ip_i|$ and net exposure $\sum_i n_ip_i$ are different. Long EUR 1m and short EUR 1m gives zero net and EUR 2m gross: relative risk remains. A futures contract with zero initial value has nonzero notional exposure; use notional or economic delta for leverage.
+
+\subsection{From the balance sheet to risk: units and horizon}
+A position of 100 shares priced at EUR 50 is worth EUR 5,000. A 2 percent fall produces a EUR 100 loss. A future with the same exposure may have zero initial value: risk is measured by exposure, not transaction price. A call purchased for EUR 200 may lose that premium yet have larger instantaneous spot exposure. Risk is not the amount invested.
+
+Let $V_t$ be net portfolio value, $C_{t,t+h}$ net external contributions over the interval and $h$ the horizon. Loss in currency units, positive for an adverse outcome, is defined by:
+
+\[
+L_{t,h}=-(V_{t+h}-V_t-C_{t,t+h}).
+\]
+Coupons and dividends received are internal flows: they increase cash and are not subtracted as external contributions. Frozen-position market risk differs from dynamic strategy risk: the latter may rebalance, face margin calls or switch regimes. Fix the convention before simulation.
+
+\subsection{Workflow: building a market risk measure}
+\textbf{Objective.} Turn a position inventory into a distribution of losses over an explicit horizon. A risk measure is not a certain prediction of tomorrow's P\&L; it summarises a collection of scenarios.
+\begin{enumerate}[leftmargin=*]
+\item Freeze positions at the reference date: signed quantities, multipliers, dates, currencies, cash and contractual events.
+\item Build the reference market state and verify the initial valuation $V_0$. Identify the factors that can change that value.
+\item Generate consistent shocks over horizon $h$ under a historical or stressed risk distribution. Specify time roll and cash-flow conventions.
+\item Revalue the same portfolio in each scenario $j$; compute $X_j=V_j-V_0+CF_j$ if cash flows are not already included in $V_j$, then $L_j=-X_j$.
+\item Aggregate losses scenario by scenario before computing quantiles, ES and risk contributions. Monitor exceptions and limits.
+\end{enumerate}
+\textbf{FX conversion example.} A USD asset initially costs 100 USD and the conversion rate is 0.90 EUR/USD. After a shock the asset costs 102 USD but the conversion rate becomes 0.87 EUR/USD. Its euro value falls from 90 to 88.74: P\&L is $-1.26$ euro despite the rise in the asset. Reporting-currency risk depends on the product of both factors and hence on their interaction.
+\key{Euro VaR must be built from euro P\&L; do not directly add returns, notionals and sensitivities expressed in different units.}
+
+\Needspace{6\baselineskip}\section{Risk factors and sensitivities}
+A factor is a market input $x_i$ of a pricer $V(t,\mathbf x)$. Specify its nature (absolute spot or return, decimal rate or basis points, decimal volatility or vol points), maturity and currency. Mapping assigns each instrument to the factors explaining its value. For a shock $\delta\mathbf x$, multivariate Taylor expansion at fixed time gives linear and quadratic terms. $g_i$ is the first derivative, $H_{ij}$ the cross derivative. Add $\Theta\,\delta t$ for time evolution, where $\Theta=\partial_t V$ at fixed contractual expiry.
+\begin{align*}
+g_i&=\partial_{x_i}V,\qquad H_{ij}=\partial_{x_i}\partial_{x_j}V,\\
+\Delta V&\simeq \Theta\Delta t+\sum_i g_i\Delta x_i
++\tfrac12\sum_{i,j}H_{ij}\Delta x_i\Delta x_j.
+\end{align*}
+For a call, $\Delta=\partial_S V$, $\Gamma=\partial_{SS}V$, Vega $=\partial_\sigma V$, Rho $=\partial_r V$ and Vanna $=\partial_{S\sigma}V$. Vega 30 per decimal volatility unit means 0.30 per one vol point. Vanna appears without a factor 1/2 after combining the two symmetric Hessian entries. Dollar delta $S\Delta$ approximates P\&L for a 100\% relative return; multiply by 1\% for a 1\% shock, and by contract count and multiplier.
+\[\Delta V\simeq\Delta\Delta S+\tfrac12\Gamma(\Delta S)^2+\mathrm{Vega}\,\Delta\sigma+\mathrm{Vanna}\,\Delta S\Delta\sigma+\tfrac12\mathrm{Volga}(\Delta\sigma)^2.\]
+\textbf{Rates and spreads.} For a bond with deterministic flows $CF_i$ at $T_i$ years and flat continuously compounded yield $y$, $B(y)=\sum_i CF_i e^{-yT_i}$. Differentiate term by term: $B'(y)=-\sum_i T_iCF_i e^{-yT_i}$ then $B''(y)=\sum_i T_i^2 CF_i e^{-yT_i}$. DV01 (dollar value of one basis point) is often reported positively as the loss for a one-bp increase: $-10^{-4}B'$. The signed shock sensitivity is the opposite. CS01 is analogous for credit spreads. One bp is $0.0001$ in decimal units. For nonflat curves, bump each pillar and rebuild: key rate DV01 reveals slope and curvature risk hidden by parallel DV01.
+
+\subsection{DV01, duration, key-rate and CS01: derivation}
+For a default-free bond with deterministic cash flows $CF_i$ at maturities $T_i$ in years, a flat continuously compounded zero rate $y$ gives $B(y)=\sum_i CF_i e^{-yT_i}$. Differentiate each term and normalise by the price. Here $D$ denotes duration and $J$ relative convexity.
+
+\[
+\begin{aligned}B'(y)&=-\sum_i T_i CF_i e^{-yT_i}=-BD,\\B''(y)&=\sum_i T_i^2 CF_i e^{-yT_i}=BJ,\\D&=\frac{\sum_i T_i CF_i e^{-yT_i}}{B},\quad J=\frac{\sum_i T_i^2 CF_i e^{-yT_i}}{B}.\end{aligned}
+\]
+One basis point (bp) is $10^{-4}$ in decimal rate units. Define positive DV01 as the linear loss for a one-bp increase. With $B=1\,000\,000$ and $D=4.5$, DV01 is EUR 450/bp. With $J=25$ and a 50-bp rise:
+
+\[
+\Delta B\approx-10^6(4.5)(0.005)+\tfrac12 10^6(25)(0.005)^2=-22\,187.50.
+\]
+A non-flat curve should be shocked by pillars. For factors $y_j$ and interpolation weights $a_{ij}$ with $y(T_i)=\sum_j a_{ij}y_j$, the sensitivity to $y_j$ equals $-\sum_i a_{ij}T_i CF_i e^{-y(T_i)T_i}$. If weights sum to one, summing pillar sensitivities recovers the parallel shock. CS01 is analogous for credit spreads, but default probabilities, recovery and curve conventions may also change.
+
+\subsection{Interest rate risk: forwards, swaps and multiple curve pillars}
+An interest-rate swap exchanges fixed and floating coupons. Let $N$ be notional, $K$ fixed rate, $\delta_i$ year fraction between payment dates, and $P(t,T_i)$ a default-free zero coupon paying one at $T_i$. In a simple single-curve setting, fixed receiver and floating payer value at a reset date is:
+
+\[
+V=N\left[K\sum_{i=1}^{n}\delta_iP(t,T_i)-1+P(t,T_n)\right].
+\]
+Floating leg equals $N(1-P(t,T_n))$ because forward coupons $F_i=[P(t,T_{i-1})/P(t,T_i)-1]/\delta_i$ discount to $N[P(t,T_{i-1})-P(t,T_i)]$, which telescope. Reverse sign for fixed payer. Sensitivity depends on whole curve, not merely quoted swap rate. In multicurve setting projection forwards and discount factors differ: telescoping does not generally apply.
+
+When bumping a curve distinguish direct zero-rate perturbation from market-quote perturbation (OIS, future, swap) followed by rebootstrap. The sensitivities differ by calibration Jacobian. If $z$ denotes zero pillars and $m$ quotes, $\partial_m V=(\partial_zV)(\partial_m z)$ under differentiability. For a desk specify mapping of each quote and check summed sensitivities under the actual applied shock.
+
+
+\subsection{Option sensitivities: derivations, curves and numerical calculation}
+
+Applied review from volume 4, included to make this chapter self-contained. 
+Here $S$ is spot, $K$ strike, $T$ maturity, $\tau$ time remaining, $r$ risk-free rate, $q$ dividend yield, $\sigma$ volatility, $D$ discount factor, $F$ forward and $N$ the standard normal cumulative distribution function.
+
+\subsubsection{Greeks: analytical derivations}
+
+
+The function $N(x)=\Pp(Z\leq x)$ is the standard normal cumulative distribution function for $Z\sim\mathcal N(0,1)$. Its density is $N'(x)=e^{-x^2/2}/\sqrt{2\pi}$ and $N''(x)=-xN'(x)$. For $S,K,\sigma,\tau>0$, with constant rates and dividends, define
+\[D=e^{-r\tau},\qquad F=Se^{(r-q)\tau},\qquad d_1=\frac{\ln(F/K)+\sigma^2\tau/2}{\sigma\sqrt\tau},\qquad d_2=d_1-\sigma\sqrt\tau.\]
+Here $N$ denotes the cumulative distribution function, not a scenario count or notional.
+
+\sub{Gaussian identity: key to the derivations}
+
+
+Write $A=Se^{-q\tau}$ (prepaid spot) and $B=Ke^{-r\tau}$ (discounted strike), with $C=A N(d_1)-B N(d_2)$ and $P=B N(-d_2)-A N(-d_1)$. In this paragraph $B$ is discounted strike, not the money-market account. Prove $AN'(d_1)=BN'(d_2)$, writing $a=\sigma\sqrt\tau$.
+
+
+\[\begin{aligned}
+\frac{N'(d_2)}{N'(d_1)}&=\exp((d_1^2-d_2^2)/2)\\
+&=\exp(a d_1-a^2/2)=\exp(\ln(F/K))=F/K,\\
+BN'(d_2)&=Ke^{-r\tau}(F/K)N'(d_1)=AN'(d_1).
+\end{aligned}\]
+
+
+This identity cancels terms arising from common derivatives of the $d_i$ and makes analytical Greeks much simpler. Delta is not obtained by just differentiating the first prefactor and assuming probabilities constant: their derivatives are nonzero but cancel exactly.
+
+
+\sub{Delta: full spot derivative}
+
+
+\[\partial_S d_1=\partial_S d_2=\frac1{S\sigma\sqrt\tau}.\]
+\[\begin{aligned}
+C_S&=e^{-q\tau}N(d_1)+AN'(d_1)\partial_Sd_1-BN'(d_2)\partial_Sd_2\\
+&=e^{-q\tau}N(d_1)+\frac{AN'(d_1)-BN'(d_2)}{S\sigma\sqrt\tau}\\
+&=\boxed{e^{-q\tau}N(d_1)}.
+\end{aligned}\]
+\[P_S=C_S-e^{-q\tau}=\boxed{-e^{-q\tau}N(-d_1)}.\]
+
+
+Delta is the option price change for a small absolute spot move, keeping volatility and other factors fixed. If $\Delta_C=.6$, a one-currency-unit spot rise increases call by approximately 0.6 per option unit. Delta is neither a percentage of option price, nor a return, nor generally ITM probability under $\Q$. Desks may quote deltas as percentages of notional, spot or forward deltas, premium-adjusted (FX) or not: verify conventions.
+
+
+\sub{Gamma: variation of delta}
+
+
+\[\Gamma_C=\partial_S\Delta_C=e^{-q\tau}N'(d_1)\partial_Sd_1
+=\boxed{\frac{e^{-q\tau}N'(d_1)}{S\sigma\sqrt\tau}}.\]
+\[\Gamma_P=\Gamma_C\quad\text{(put-call parity is linear in }S\text{)}.\]
+
+
+Gamma is positive for a long European call or put under Black--Scholes with $\sigma,\tau,S>0$. It measures price convexity and delta change per spot unit. Stock has delta 1 and zero gamma. Near ATM, a short-dated option has high gamma; far from strike $N'(d_1)$ decays quickly. Position gamma multiplies unit gamma by signed contract count and multiplier.
+
+
+\sub{Vega: volatility derivative}
+
+
+Write $d_1=\ln(F/K)/(\sigma\sqrt\tau)+\sigma\sqrt\tau/2$ and $d_2=d_1-\sigma\sqrt\tau$. At fixed spot, rates and dividends, $F$ is independent of $\sigma$. Hence
+
+
+\[\begin{aligned}
+\partial_\sigma d_1&=-\frac{\ln(F/K)}{\sigma^2\sqrt\tau}+\tfrac12\sqrt\tau=-\frac{d_2}{\sigma},\\
+\partial_\sigma d_2&=\partial_\sigma d_1-\sqrt\tau=-\frac{d_1}{\sigma},\\
+\nu=C_\sigma&=AN'(d_1)\partial_\sigma d_1-BN'(d_2)\partial_\sigma d_2\\
+&=AN'(d_1)(\partial_\sigma d_1-\partial_\sigma d_2)\\
+&=\boxed{Se^{-q\tau}N'(d_1)\sqrt\tau}.
+\end{aligned}\]
+
+
+Vega (here $\nu$, Greek nu) is strictly positive for interior parameters. By parity put vega is identical. Vega of 37.524 means a volatility change of 0.01 (20\% to 21\%) changes price by 0.37524 to first order, not 37.524. Divide raw vega by 100 for reporting per vol point. The relation $\nu=\sigma\tau S^2\Gamma$ follows by dividing the formulas: gamma and vega are not independent at a single maturity under BS.
+
+
+\sub{Rho and dividend sensitivity: derivation}
+
+
+At fixed spot, strike and volatility, $A_r=0$, $B_r=-\tau B$ and $\partial_r d_1=\partial_r d_2=\sqrt\tau/\sigma$. For dividend yield, $A_q=-\tau A$, $B_q=0$ and $\partial_q d_i=-\sqrt\tau/\sigma$. Apply the product rule:
+
+
+\[\begin{aligned}
+C_r&=\tau B N(d_2)+[AN'(d_1)-BN'(d_2)]\frac{\sqrt\tau}{\sigma}
+=\boxed{\tau Ke^{-r\tau}N(d_2)},\\
+C_q&=-\tau A N(d_1)-[AN'(d_1)-BN'(d_2)]\frac{\sqrt\tau}{\sigma}
+=\boxed{-\tau Se^{-q\tau}N(d_1)}.\end{aligned}\]
+\[\boxed{P_r=-\tau Ke^{-r\tau}N(-d_2)},\qquad\boxed{P_q=\tau Se^{-q\tau}N(-d_1)}.\]
+
+
+Call rho is positive at fixed spot because the strike payment becomes cheaper in present value as $r$ rises (and forward rises). Put rho is negative. Higher $q$ lowers forward: call loses, put gains. At fixed forward instead of fixed spot, rho differs: in Black-76 with $F,K,\sigma,\tau$ fixed, only discounting changes and $\partial_r C=-\tau C$. In practice curves and forwards can move together; distinguish a rate shock at fixed spot from a curve shock at fixed forward.
+
+
+\sub{Theta: time derivative and PDE identity}
+
+
+Theta is the derivative with respect to calendar time $t$ holding expiry $T$ fixed, so $\Theta=V_t=-V_\tau$. Isolate $V_t$ in the PDE. For a call substitute price, delta and gamma:
+
+
+\[\begin{aligned}
+\Theta_C&=rC-(r-q)S\Delta_C-\tfrac12\sigma^2S^2\Gamma\\
+&=r[A N(d_1)-B N(d_2)]-(r-q)A N(d_1)-\frac{\sigma AN'(d_1)}{2\sqrt\tau}\\
+&=\boxed{-\frac{\sigma AN'(d_1)}{2\sqrt\tau}-rB N(d_2)+qA N(d_1)}.\end{aligned}\]
+\[\boxed{\Theta_P=-\frac{\sigma AN'(d_1)}{2\sqrt\tau}+rB N(-d_2)-qA N(-d_1)}.\]
+
+
+The first negative term is diffusion-related time-value decay. Other terms reflect strike and stock carry. Deep ITM put theta may be positive at positive rates, and a high-dividend call may also have positive theta. Do not claim theta is always negative for a long option. Daily theta convention may divide annualised derivative by 365 or use exact one-day repricing; near expiry these differ.
+
+
+\sub{Numerical check and risk units}
+
+
+\begin{center}\begin{tabularx}{\linewidth}{lrrY}\toprule
+Greek & Call & Put & Unit / convention\\\midrule
+$\Delta$ & 0.636831 & $-0.363169$ & per unit of spot\\
+$\Gamma$ & 0.018762 & 0.018762 & per spot unit squared\\
+$\nu$ & 37.524035 & 37.524035 & per 1.00 absolute vol\\
+$\Theta$ & $-6.414028$ & $-1.657880$ & per calendar year\\
+$\rho$ & 53.232482 & $-41.890461$ & per 1.00 absolute rate\\
+$V_q$ & $-63.683065$ & 36.316935 & per 1.00 absolute yield\\\bottomrule
+\end{tabularx}\end{center}
+
+
+Inputs: $S=K=100$, $r=.05$, $q=0$, $\sigma=.20$, $\tau=1$. For the call, the four PDE terms are $-6.414028+3.184153+3.752403-0.522529\simeq0$. A bp (basis point) is 0.0001 in decimal rate. A 1 bp shock therefore changes call by about $53.232482\times0.0001=0.005323$. For 20 contracts with multiplier 100, multiply unit Greeks by 2000, and by $-1$ if short. Table entries are partial sensitivities holding BS parameters fixed; re-marking the surface changes delta and vega definitions.
+
+
+
+
+\subsubsection{Delta, gamma and vega profiles}
+
+
+All plots below use $K=100$, $r=2\%$, $q=0$, $\sigma=20\%$. Long options. Spot varies while model volatility is held fixed.
+
+\begin{center}
+\begin{minipage}[t]{.49\linewidth}\centering \begin{tikzpicture}
+\begin{axis}[width=.98\linewidth,height=4.1cm,axis lines=left,grid=major,grid style={gray!15},tick label style={font=\scriptsize},label style={font=\small},legend style={font=\tiny,draw=none,fill=white},legend cell align=left,legend pos=north west,xlabel={$S$},ylabel={Delta}]
+\addplot[thick,teal,no marks] coordinates {(50,9.6859153e-07) (51,1.9201467e-06) (52,3.6880418e-06) (53,6.8740552e-06) (54,1.2451741e-05) (55,2.1950816e-05) (56,3.7708675e-05) (57,6.3202472e-05) (58,0.0001034736) (59,0.00016565289) (60,0.00025958924) (61,0.00039857648) (62,0.00060016391) (63,0.00088702449) (64,0.0012878436) (65,0.0018381798) (66,0.0025812403) (67,0.0035685063) (68,0.0048601423) (69,0.0065251243) (70,0.0086410298) (71,0.011293444) (72,0.014574957) (73,0.018583738) (74,0.023421711) (75,0.029192363) (76,0.035998254) (77,0.043938299) (78,0.053104934) (79,0.063581269) (80,0.075438329) (81,0.088732524) (82,0.10350342) (83,0.11977192) (84,0.13753894) (85,0.1567846) (86,0.17746799) (87,0.1995275) (88,0.22288169) (89,0.24743071) (90,0.27305813) (91,0.29963317) (92,0.32701322) (93,0.3550466) (94,0.3835754) (95,0.41243838) (96,0.44147377) (97,0.470522) (98,0.49942817) (99,0.52804435) (100,0.55623146) (101,0.58386098) (102,0.61081624) (103,0.63699336) (104,0.66230192) (105,0.68666526) (106,0.71002055) (107,0.73231852) (108,0.75352302) (109,0.77361038) (110,0.79256861) (111,0.81039643) (112,0.8271023) (113,0.84270333) (114,0.8572242) (115,0.87069604) (116,0.8831554) (117,0.89464318) (118,0.90520369) (119,0.91488373) (120,0.92373178) (121,0.93179723) (122,0.93912975) (123,0.94577869) (124,0.95179257) (125,0.95721871) (126,0.96210287) (127,0.96648897) (128,0.97041888) (129,0.97393228) (130,0.97706659) (131,0.97985686) (132,0.9823358) (133,0.98453379) (134,0.9864789) (135,0.98819698) (136,0.98971176) (137,0.9910449) (138,0.99221615) (139,0.99324341) (140,0.99414291) (141,0.99492926) (142,0.99561561) (143,0.99621378) (144,0.9967343) (145,0.9971866) (146,0.99757907) (147,0.99791915) (148,0.99821343) (149,0.99846776) (150,0.99868726)};
+\addlegendentry{Call}
+\addplot[thick,gold,dashed,no marks] coordinates {(50,-0.99999903) (51,-0.99999808) (52,-0.99999631) (53,-0.99999313) (54,-0.99998755) (55,-0.99997805) (56,-0.99996229) (57,-0.9999368) (58,-0.99989653) (59,-0.99983435) (60,-0.99974041) (61,-0.99960142) (62,-0.99939984) (63,-0.99911298) (64,-0.99871216) (65,-0.99816182) (66,-0.99741876) (67,-0.99643149) (68,-0.99513986) (69,-0.99347488) (70,-0.99135897) (71,-0.98870656) (72,-0.98542504) (73,-0.98141626) (74,-0.97657829) (75,-0.97080764) (76,-0.96400175) (77,-0.9560617) (78,-0.94689507) (79,-0.93641873) (80,-0.92456167) (81,-0.91126748) (82,-0.89649658) (83,-0.88022808) (84,-0.86246106) (85,-0.8432154) (86,-0.82253201) (87,-0.8004725) (88,-0.77711831) (89,-0.75256929) (90,-0.72694187) (91,-0.70036683) (92,-0.67298678) (93,-0.6449534) (94,-0.6164246) (95,-0.58756162) (96,-0.55852623) (97,-0.529478) (98,-0.50057183) (99,-0.47195565) (100,-0.44376854) (101,-0.41613902) (102,-0.38918376) (103,-0.36300664) (104,-0.33769808) (105,-0.31333474) (106,-0.28997945) (107,-0.26768148) (108,-0.24647698) (109,-0.22638962) (110,-0.20743139) (111,-0.18960357) (112,-0.1728977) (113,-0.15729667) (114,-0.1427758) (115,-0.12930396) (116,-0.1168446) (117,-0.10535682) (118,-0.094796314) (119,-0.085116272) (120,-0.076268222) (121,-0.068202767) (122,-0.060870246) (123,-0.054221314) (124,-0.048207433) (125,-0.042781287) (126,-0.037897125) (127,-0.03351103) (128,-0.029581124) (129,-0.026067718) (130,-0.02293341) (131,-0.020143138) (132,-0.017664195) (133,-0.01546621) (134,-0.013521103) (135,-0.011803019) (136,-0.010288242) (137,-0.0089550994) (138,-0.0077838533) (139,-0.0067565878) (140,-0.0058570921) (141,-0.0050707428) (142,-0.0043843863) (143,-0.0037862237) (144,-0.0032656998) (145,-0.0028133958) (146,-0.0024209276) (147,-0.0020808497) (148,-0.0017865654) (149,-0.0015322425) (150,-0.0013127358)};
+\addlegendentry{Put}
+\end{axis}\end{tikzpicture}\end{minipage}
+\hfill
+\begin{minipage}[t]{.49\linewidth}\centering \begin{tikzpicture}
+\begin{axis}[width=.98\linewidth,height=4.1cm,axis lines=left,grid=major,grid style={gray!15},tick label style={font=\scriptsize},label style={font=\small},legend style={font=\tiny,draw=none,fill=white},legend cell align=left,legend pos=north west,xlabel={$S$},ylabel={Gamma}]
+\addplot[thick,teal,no marks] coordinates {(50,6.7867179e-07) (51,1.2831016e-06) (52,2.3508352e-06) (53,4.1804102e-06) (54,7.2257545e-06) (55,1.2156456e-05) (56,1.9931734e-05) (57,3.1887345e-05) (58,4.9832895e-05) (59,7.6155025e-05) (60,0.00011391974) (61,0.00016696507) (62,0.00023997368) (63,0.00033851389) (64,0.00046903768) (65,0.00063882538) (66,0.00085586883) (67,0.0011286883) (68,0.0014660831) (69,0.0018768203) (70,0.0023692716) (71,0.0029510127) (72,0.003628405) (73,0.0044061806) (74,0.0052870547) (75,0.0062713888) (76,0.0073569261) (77,0.0085386174) (78,0.0098085515) (79,0.011155998) (80,0.012567562) (81,0.014027452) (82,0.015517844) (83,0.017019324) (84,0.018511409) (85,0.01997309) (86,0.021383407) (87,0.022722011) (88,0.0239697) (89,0.025108902) (90,0.026124097) (91,0.027002159) (92,0.02773261) (93,0.028307784) (94,0.0287229) (95,0.028976049) (96,0.029068095) (97,0.02900251) (98,0.028785153) (99,0.02842399) (100,0.02792879) (101,0.027310799) (102,0.026582396) (103,0.025756767) (104,0.024847572) (105,0.023868646) (106,0.022833725) (107,0.021756193) (108,0.020648877) (109,0.019523869) (110,0.018392389) (111,0.017264679) (112,0.016149933) (113,0.015056263) (114,0.01399068) (115,0.012959112) (116,0.011966434) (117,0.011016522) (118,0.01011231) (119,0.009255867) (120,0.0084484771) (121,0.0076907192) (122,0.0069825539) (123,0.0063234065) (124,0.0057122481) (125,0.0051476734) (126,0.0046279728) (127,0.0041511994) (128,0.0037152295) (129,0.0033178173) (130,0.0029566426) (131,0.002629352) (132,0.0023335951) (133,0.0020670541) (134,0.0018274677) (135,0.0016126515) (136,0.0014205124) (137,0.0012490603) (138,0.0010964159) (139,0.00096081502) (140,0.0008406116) (141,0.00073427734) (142,0.00064040037) (143,0.00055768219) (144,0.00048493366) (145,0.0004210701) (146,0.00036510576) (147,0.00031614805) (148,0.00027339133) (149,0.00023611082) (150,0.0002036564)};
+\addlegendentry{6 months}
+\addplot[thick,gold,dashed,no marks] coordinates {(50,2.4406054e-53) (51,2.0338229e-50) (52,1.2294802e-47) (53,5.4776482e-45) (54,1.8254051e-42) (55,4.6135756e-40) (56,8.959317e-38) (57,1.3532267e-35) (58,1.6080686e-33) (59,1.5197123e-31) (60,1.1538565e-29) (61,7.1061254e-28) (62,3.5820047e-26) (63,1.490508e-24) (64,5.1612675e-23) (65,1.4986548e-21) (66,3.6753819e-20) (67,7.6652482e-19) (68,1.3683144e-17) (69,2.1035371e-16) (70,2.8012555e-15) (71,3.2493804e-14) (72,3.3005172e-13) (73,2.9503527e-12) (74,2.3321074e-11) (75,1.6374935e-10) (76,1.0257656e-09) (77,5.7563622e-09) (78,2.9053011e-08) (79,1.3237664e-07) (80,5.4647423e-07) (81,2.0509635e-06) (82,7.0210585e-06) (83,2.1992184e-05) (84,6.3221015e-05) (85,0.00016727566) (86,0.00040848927) (87,0.00092311071) (88,0.0019353238) (89,0.0037734347) (90,0.006858317) (91,0.011645804) (92,0.018515175) (93,0.027617942) (94,0.03872789) (95,0.051151237) (96,0.063751059) (97,0.075108084) (98,0.08379042) (99,0.088659126) (100,0.089117044) (101,0.085225244) (102,0.077657594) (103,0.067518545) (104,0.05608919) (105,0.044578436) (106,0.033940072) (107,0.024784294) (108,0.017379269) (109,0.011715894) (110,0.0076013256) (111,0.0047515809) (112,0.0028646481) (113,0.0016673373) (114,0.00093781057) (115,0.00051021483) (116,0.0002687392) (117,0.00013716082) (118,6.78921e-05) (119,3.2617893e-05) (120,1.522251e-05) (121,6.9063052e-06) (122,3.0483125e-06) (123,1.3099133e-06) (124,5.4840387e-07) (125,2.2383584e-07) (126,8.912865e-08) (127,3.4645148e-08) (128,1.3154534e-08) (129,4.8817897e-09) (130,1.7717731e-09) (131,6.2923102e-10) (132,2.1878898e-10) (133,7.4522515e-11) (134,2.4878438e-11) (135,8.1442785e-12) (136,2.6157135e-12) (137,8.2460111e-13) (138,2.5527965e-13) (139,7.7643261e-14) (140,2.3211219e-14) (141,6.8231489e-15) (142,1.9730836e-15) (143,5.6150804e-16) (144,1.5732138e-16) (145,4.3411777e-17) (146,1.1802604e-17) (147,3.1626897e-18) (148,8.3559869e-19) (149,2.1774651e-19) (150,5.5983869e-20)};
+\addlegendentry{0.6 month}
+\end{axis}\end{tikzpicture}\end{minipage}
+\end{center}
+Delta changes from near zero to near one for the call; the put curve is shifted down by one (no dividends). Gamma is the slope of delta; shortening maturity makes the transition sharper near strike. Peak gamma is not necessarily exactly ATM.
+
+\begin{center}\begin{tikzpicture}
+\begin{axis}[width=.78\linewidth,height=4.4cm,axis lines=left,grid=major,grid style={gray!15},tick label style={font=\scriptsize},label style={font=\small},legend style={font=\tiny,draw=none,fill=white},legend cell align=left,legend pos=outer north east,xlabel={$S$},ylabel={Vega / vol point}]
+\addplot[thick,teal,no marks] coordinates {(50,1.6966795e-06) (51,3.3373472e-06) (52,6.3566583e-06) (53,1.1742772e-05) (54,2.10703e-05) (55,3.6773278e-05) (56,6.2505919e-05) (57,0.00010360198) (58,0.00016763786) (59,0.00026509564) (60,0.00041011105) (61,0.00062127703) (62,0.00092245884) (63,0.0013435616) (64,0.0019211783) (65,0.0026990373) (66,0.0037281646) (67,0.0050666818) (68,0.0067791683) (69,0.0089355416) (70,0.011609431) (71,0.014876055) (72,0.018809651) (73,0.023480536) (74,0.028951912) (75,0.035276562) (76,0.042493605) (77,0.050625462) (78,0.059675227) (79,0.069624582) (80,0.080432397) (81,0.092034116) (82,0.10434198) (83,0.11724613) (84,0.1306165) (85,0.14430557) (86,0.15815168) (87,0.1719829) (88,0.18562136) (89,0.19888761) (90,0.21160518) (91,0.22360488) (92,0.23472881) (93,0.24483402) (94,0.25379555) (95,0.26150884) (96,0.26789156) (97,0.27288462) (98,0.27645261) (99,0.27858352) (100,0.2792879) (101,0.27859746) (102,0.27656325) (103,0.27325354) (104,0.26875134) (105,0.26315183) (106,0.25655973) (107,0.24908665) (108,0.2408485) (109,0.23196309) (110,0.22254791) (111,0.2127181) (112,0.20258476) (113,0.19225342) (114,0.18182288) (115,0.17138426) (116,0.16102034) (117,0.15080517) (118,0.1408038) (119,0.13107233) (120,0.12165807) (121,0.11259982) (122,0.10392833) (123,0.095666817) (124,0.087831527) (125,0.080432397) (126,0.073473696) (127,0.066954694) (128,0.06087032) (129,0.055211798) (130,0.049967259) (131,0.045122309) (132,0.040660562) (133,0.03656412) (134,0.032814011) (135,0.029390574) (136,0.026273797) (137,0.023443613) (138,0.020880144) (139,0.018563907) (140,0.016475987) (141,0.014598168) (142,0.012913033) (143,0.011404043) (144,0.010055584) (145,0.0088529988) (146,0.0077825944) (147,0.0068316431) (148,0.0059883636) (149,0.0052418962) (150,0.0045822691)};
+\addlegendentry{6 months}
+\addplot[thick,gold,dashed,no marks] coordinates {(50,6.1015136e-54) (51,5.2899734e-51) (52,3.3245143e-48) (53,1.5386714e-45) (54,5.3228811e-43) (55,1.3956066e-40) (56,2.8096418e-38) (57,4.3966335e-36) (58,5.4095428e-34) (59,5.2901187e-32) (60,4.1538834e-30) (61,2.6441892e-28) (62,1.3769226e-26) (63,5.9158262e-25) (64,2.1140552e-23) (65,6.3318166e-22) (66,1.6009963e-20) (67,3.4409299e-19) (68,6.3270857e-18) (69,1.001494e-16) (70,1.3726152e-15) (71,1.6380126e-14) (72,1.7109881e-13) (73,1.5722429e-12) (74,1.277062e-11) (75,9.2109008e-11) (76,5.9248223e-10) (77,3.4129471e-09) (78,1.7675852e-08) (79,8.2616262e-08) (80,3.4974351e-07) (81,1.3456372e-06) (82,4.7209598e-06) (83,1.5150416e-05) (84,4.4608748e-05) (85,0.00012085667) (86,0.00030211867) (87,0.0006987025) (88,0.0014987147) (89,0.0029889377) (90,0.0055552368) (91,0.0096438899) (92,0.015671244) (93,0.023886758) (94,0.034219964) (95,0.046163992) (96,0.058752976) (97,0.070669196) (98,0.080472319) (99,0.086894809) (100,0.089117044) (101,0.086938271) (102,0.080794961) (103,0.071630425) (104,0.060666068) (105,0.049147726) (106,0.038135065) (107,0.028375538) (108,0.020271179) (109,0.013919654) (110,0.009197604) (111,0.0058544228) (112,0.0035934146) (113,0.002129023) (114,0.0012187786) (115,0.00067475911) (116,0.00036161547) (117,0.00018775945) (118,9.453296e-05) (119,4.6190199e-05) (120,2.1920414e-05) (121,1.0111521e-05) (122,4.5371084e-06) (123,1.9817679e-06) (124,8.4322578e-07) (125,3.4974351e-07) (126,1.4150064e-07) (127,5.5879159e-08) (128,2.1552389e-08) (129,8.1237862e-09) (130,2.9942966e-09) (131,1.0798233e-09) (132,3.8121791e-10) (133,1.3182288e-10) (134,4.4671723e-11) (135,1.4842948e-11) (136,4.8380237e-12) (137,1.5476938e-12) (138,4.8615457e-13) (139,1.5001454e-13) (140,4.549399e-14) (141,1.3565102e-14) (142,3.9785257e-15) (143,1.1482278e-15) (144,3.2622161e-16) (145,9.1273262e-17) (146,2.515843e-17) (147,6.8342562e-18) (148,1.8302954e-18) (149,4.8341902e-19) (150,1.259637e-19)};
+\addlegendentry{0.6 month}
+\end{axis}\end{tikzpicture}\end{center}
+For fixed spot close to strike, $\Gamma$ scales roughly as $1/\sqrt\tau$ while vega scales as $\sqrt\tau$. Far from strike, both can become small; the exact relationship is
+
+\[\boxed{\nu=S^2\sigma\tau\Gamma}.\]
+\key{A short-dated ATM option can be very gamma-sensitive while having relatively little vega. A long-dated option can be an efficient vega hedge but changes other exposures.}
+
+
+\subsubsection{Theta, rho and higher-order Greeks}
+
+
+\sub{Cross and higher-order Greeks: calculations}
+
+
+Cross derivatives measure factor interactions. Under sufficient price smoothness, derivative order can be exchanged: $V_{S\sigma}=V_{\sigma S}$. Keep calendar-time convention $t$; charm and color signs may be reversed on desks using remaining time.
+
+
+\[\begin{aligned}
+\text{Vanna}&=\partial_\sigma\Delta=e^{-q\tau}N'(d_1)\partial_\sigma d_1
+=\boxed{-e^{-q\tau}N'(d_1)d_2/\sigma},\\
+\text{Volga}&=\partial_\sigma\nu=A\sqrt\tau N''(d_1)\partial_\sigma d_1
+=\boxed{\nu d_1d_2/\sigma}.
+\end{aligned}\]
+
+
+We used $N''(x)=-xN'(x)$ and $\partial_\sigma d_1=-d_2/\sigma$. Vanna sign depends on $d_2$; volga can be negative near some ATM configurations and positive in the wings. It is not vega itself: a long option can have positive vega but negative volga. Speed is the spot derivative of gamma. Since $\Gamma=e^{-q\tau}N'(d_1)/(S\sigma\sqrt\tau)$, differentiate log gamma to get
+
+
+\[\partial_S\ln\Gamma=-\frac1S-d_1\partial_Sd_1,
+\quad\boxed{\text{Speed}=-\frac\Gamma S\left(1+\frac{d_1}{\sigma\sqrt\tau}\right)}.\]
+
+
+For charm and color, first compute $\partial_\tau d_1$. Let $m_+=r-q+\sigma^2/2$; at fixed spot and strike, $d_1=\ln(S/K)/(\sigma\sqrt\tau)+m_+\sqrt\tau/\sigma$. Then
+
+
+\[b_\tau:=\partial_\tau d_1=-\frac{\ln(S/K)}{2\sigma\tau^{3/2}}+\frac{m_+}{2\sigma\sqrt\tau}.\]
+\[\begin{aligned}
+\text{Charm}_C&=-\partial_\tau\Delta_C
+=\boxed{q\Delta_C-e^{-q\tau}N'(d_1)b_\tau},\\
+\text{Charm}_P&=q\Delta_P-e^{-q\tau}N'(d_1)b_\tau,\\
+\text{Color}&=-\partial_\tau\Gamma
+=\boxed{\Gamma\left(q+d_1b_\tau+\frac1{2\tau}\right)}.
+\end{aligned}\]
+
+
+Charm describes delta changing over time even with unchanged spot. Color describes gamma changing. Vomma is another name for volga. Zomma often denotes $\partial_\sigma\Gamma=\Gamma(d_1d_2-1)/\sigma$, obtained by differentiating $\ln\Gamma$. Conventions vary: define derivatives rather than relying solely on names. These sensitivities become unstable near expiry and depend strongly on smile dynamics.
+
+
+\begin{center}
+\begin{minipage}[t]{.49\linewidth}\centering \begin{tikzpicture}
+\begin{axis}[width=.98\linewidth,height=4.1cm,axis lines=left,grid=major,grid style={gray!15},tick label style={font=\scriptsize},label style={font=\small},legend style={font=\tiny,draw=none,fill=white},legend cell align=left,legend pos=north west,xlabel={$S$},ylabel={Theta/day}]
+\addplot[thick,teal,no marks] coordinates {(50,-9.555125e-08) (51,-1.8808667e-07) (52,-3.5852208e-07) (53,-6.6282517e-07) (54,-1.1902875e-06) (55,-2.0791142e-06) (56,-3.5370784e-06) (57,-5.8678981e-06) (58,-9.5036765e-06) (59,-1.5043263e-05) (60,-2.3295744e-05) (61,-3.5327476e-05) (62,-5.2510244e-05) (63,-7.6567217e-05) (64,-0.00010961267) (65,-0.00015418088) (66,-0.00021323929) (67,-0.00029018137) (68,-0.00038879507) (69,-0.00051320378) (70,-0.00066777833) (71,-0.0008570204) (72,-0.0010854194) (73,-0.0013572871) (74,-0.001676577) (75,-0.0020466946) (76,-0.0024703098) (77,-0.0029491793) (78,-0.0034839895) (79,-0.0040742283) (80,-0.0047180951) (81,-0.0054124526) (82,-0.0061528261) (83,-0.0069334519) (84,-0.0077473723) (85,-0.0085865752) (86,-0.0094421725) (87,-0.01030461) (88,-0.0111639) (89,-0.01200987) (90,-0.012832407) (91,-0.013621712) (92,-0.014368521) (93,-0.015064321) (94,-0.015701526) (95,-0.016273629) (96,-0.016775306) (97,-0.017202495) (98,-0.017552431) (99,-0.017823641) (100,-0.018015912) (101,-0.018130228) (102,-0.018168677) (103,-0.018134342) (104,-0.018031172) (105,-0.01786385) (106,-0.017637648) (107,-0.017358281) (108,-0.017031774) (109,-0.01666432) (110,-0.016262164) (111,-0.015831483) (112,-0.015378293) (113,-0.014908358) (114,-0.014427124) (115,-0.013939662) (116,-0.013450624) (117,-0.012964217) (118,-0.012484185) (119,-0.012013804) (120,-0.011555887) (121,-0.011112795) (122,-0.010686458) (123,-0.010278399) (124,-0.0098897624) (125,-0.0095213447) (126,-0.0091736306) (127,-0.0088468251) (128,-0.0085408883) (129,-0.0082555687) (130,-0.0079904358) (131,-0.0077449099) (132,-0.0075182912) (133,-0.0073097854) (134,-0.0071185275) (135,-0.0069436029) (136,-0.0067840665) (137,-0.0066389583) (138,-0.006507318) (139,-0.0063881962) (140,-0.0062806647) (141,-0.0061838239) (142,-0.0060968089) (143,-0.0060187947) (144,-0.0059489991) (145,-0.005886685) (146,-0.0058311614) (147,-0.0057817842) (148,-0.0057379554) (149,-0.0056991223) (150,-0.0056647764)};
+\addlegendentry{Call}
+\addplot[thick,gold,dashed,no marks] coordinates {(50,0.005424835) (51,0.0054247425) (52,0.0054245721) (53,0.0054242678) (54,0.0054237403) (55,0.0054228515) (56,0.0054213935) (57,0.0054190627) (58,0.0054154269) (59,0.0054098873) (60,0.0054016349) (61,0.0053896031) (62,0.0053724204) (63,0.0053483634) (64,0.0053153179) (65,0.0052707497) (66,0.0052116913) (67,0.0051347492) (68,0.0050361355) (69,0.0049117268) (70,0.0047571523) (71,0.0045679102) (72,0.0043395112) (73,0.0040676435) (74,0.0037483536) (75,0.003378236) (76,0.0029546208) (77,0.0024757513) (78,0.0019409411) (79,0.0013507023) (80,0.00070683546) (81,1.2478038e-05) (82,-0.0007278955) (83,-0.0015085213) (84,-0.0023224417) (85,-0.0031616446) (86,-0.0040172419) (87,-0.0048796794) (88,-0.0057389698) (89,-0.006584939) (90,-0.0074074766) (91,-0.008196781) (92,-0.0089435902) (93,-0.0096393902) (94,-0.010276596) (95,-0.010848698) (96,-0.011350375) (97,-0.011777565) (98,-0.0121275) (99,-0.01239871) (100,-0.012590981) (101,-0.012705298) (102,-0.012743747) (103,-0.012709411) (104,-0.012606241) (105,-0.01243892) (106,-0.012212717) (107,-0.011933351) (108,-0.011606843) (109,-0.01123939) (110,-0.010837234) (111,-0.010406553) (112,-0.0099533622) (113,-0.0094834271) (114,-0.0090021934) (115,-0.0085147313) (116,-0.0080256935) (117,-0.0075392865) (118,-0.0070592545) (119,-0.0065888735) (120,-0.0061309564) (121,-0.0056878645) (122,-0.0052615278) (123,-0.0048534688) (124,-0.0044648318) (125,-0.0040964141) (126,-0.0037487) (127,-0.0034218945) (128,-0.0031159577) (129,-0.0028306381) (130,-0.0025655052) (131,-0.0023199793) (132,-0.0020933606) (133,-0.0018848548) (134,-0.0016935969) (135,-0.0015186723) (136,-0.0013591359) (137,-0.0012140277) (138,-0.0010823874) (139,-0.00096326565) (140,-0.00085573415) (141,-0.00075889326) (142,-0.00067187829) (143,-0.00059386412) (144,-0.00052406852) (145,-0.00046175438) (146,-0.00040623083) (147,-0.00035685362) (148,-0.0003130248) (149,-0.00027419172) (150,-0.00023984577)};
+\addlegendentry{Put}
+\end{axis}\end{tikzpicture}\end{minipage}
+\hfill
+\begin{minipage}[t]{.49\linewidth}\centering \begin{tikzpicture}
+\begin{axis}[width=.98\linewidth,height=4.1cm,axis lines=left,grid=major,grid style={gray!15},tick label style={font=\scriptsize},label style={font=\small},legend style={font=\tiny,draw=none,fill=white},legend cell align=left,legend pos=north west,xlabel={$S$},ylabel={Rho / 1 pp}]
+\addplot[thick,teal,no marks] coordinates {(50,2.3565424e-07) (51,4.7617247e-07) (52,9.318483e-07) (53,1.768936e-06) (54,3.2622312e-06) (55,5.852777e-06) (56,1.0228813e-05) (57,1.743578e-05) (58,2.902119e-05) (59,4.721958e-05) (60,7.5181351e-05) (61,0.00011724706) (62,0.00017926558) (63,0.00026895052) (64,0.00039626492) (65,0.00057381905) (66,0.00081726173) (67,0.0011456413) (68,0.001581709) (69,0.0021521364) (70,0.0028876187) (71,0.0038228371) (72,0.0049962601) (73,0.0064497672) (74,0.0082280892) (75,0.010378067) (76,0.012947744) (77,0.015985303) (78,0.019537904) (79,0.023650426) (80,0.028364196) (81,0.033715718) (82,0.039735479) (83,0.046446861) (84,0.053865215) (85,0.061997116) (86,0.070839853) (87,0.080381147) (88,0.090599126) (89,0.10146254) (90,0.11293124) (91,0.12495681) (92,0.13748348) (93,0.15044916) (94,0.16378655) (95,0.17742441) (96,0.19128885) (97,0.20530459) (98,0.21939626) (99,0.23348958) (100,0.24751246) (101,0.26139604) (102,0.27507553) (103,0.28849096) (104,0.30158776) (105,0.3143172) (106,0.32663668) (107,0.3385099) (108,0.34990685) (109,0.36080378) (110,0.37118294) (111,0.38103234) (112,0.3903454) (113,0.39912052) (114,0.40736067) (115,0.41507287) (116,0.42226774) (117,0.42895897) (118,0.43516289) (119,0.44089796) (120,0.44618433) (121,0.45104346) (122,0.45549767) (123,0.45956986) (124,0.46328318) (125,0.46666072) (126,0.46972532) (127,0.47249932) (128,0.47500446) (129,0.47726165) (130,0.47929097) (131,0.48111148) (132,0.48274127) (133,0.48419732) (134,0.48549558) (135,0.4866509) (136,0.48767708) (137,0.48858688) (138,0.48939205) (139,0.49010337) (140,0.49073072) (141,0.49128309) (142,0.49176865) (143,0.4921948) (144,0.49256825) (145,0.49289501) (146,0.49318051) (147,0.49342959) (148,0.49364661) (149,0.49383543) (150,0.4939995)};
+\addlegendentry{Call}
+\addplot[thick,gold,dashed,no marks] coordinates {(50,-0.49502468) (51,-0.49502444) (52,-0.49502399) (53,-0.49502315) (54,-0.49502165) (55,-0.49501906) (56,-0.49501469) (57,-0.49500748) (58,-0.4949959) (59,-0.4949777) (60,-0.49494974) (61,-0.49490767) (62,-0.49484565) (63,-0.49475597) (64,-0.49462865) (65,-0.4944511) (66,-0.49420766) (67,-0.49387928) (68,-0.49344321) (69,-0.49287278) (70,-0.4921373) (71,-0.49120208) (72,-0.49002866) (73,-0.48857515) (74,-0.48679683) (75,-0.48464685) (76,-0.48207717) (77,-0.47903961) (78,-0.47548701) (79,-0.47137449) (80,-0.46666072) (81,-0.4613092) (82,-0.45528944) (83,-0.44857806) (84,-0.4411597) (85,-0.4330278) (86,-0.42418506) (87,-0.41464377) (88,-0.40442579) (89,-0.39356237) (90,-0.38209368) (91,-0.37006811) (92,-0.35754143) (93,-0.34457576) (94,-0.33123837) (95,-0.31760051) (96,-0.30373607) (97,-0.28972033) (98,-0.27562865) (99,-0.26153534) (100,-0.24751246) (101,-0.23362888) (102,-0.21994939) (103,-0.20653396) (104,-0.19343716) (105,-0.18070772) (106,-0.16838824) (107,-0.15651502) (108,-0.14511806) (109,-0.13422114) (110,-0.12384198) (111,-0.11399258) (112,-0.10467952) (113,-0.095904394) (114,-0.087664246) (115,-0.079952046) (116,-0.072757181) (117,-0.066065946) (118,-0.059862024) (119,-0.054126956) (120,-0.048840582) (121,-0.043981461) (122,-0.03952725) (123,-0.035455054) (124,-0.031741737) (125,-0.028364196) (126,-0.025299601) (127,-0.022525595) (128,-0.020020461) (129,-0.017763263) (130,-0.015733949) (131,-0.013913434) (132,-0.012283652) (133,-0.010827598) (134,-0.0095293384) (135,-0.0083740163) (136,-0.0073478351) (137,-0.0064380368) (138,-0.0056328687) (139,-0.0049215438) (140,-0.0042941956) (141,-0.0037418296) (142,-0.0032562714) (143,-0.002830115) (144,-0.0024566694) (145,-0.0021299064) (146,-0.0018444091) (147,-0.0015953224) (148,-0.0013783056) (149,-0.0011894863) (150,-0.0010254186)};
+\addlegendentry{Put}
+\end{axis}\end{tikzpicture}\end{minipage}
+\end{center}
+Theta and rho profiles: $K=100$, $r=2\%$, $q=0$, $\sigma=20\%$, $\tau=0.5$. Calendar-day theta and rho per rate percentage point.
+
+
+
+
+\subsubsection{Numerical Greeks and differentiation}
+
+
+\sub{Bump-and-reprice: principle and proof}
+
+
+When no analytical Greek exists, perturb a market factor and reprice. With positive spot bump $h$, obtain forward, backward and central differences. The finite-difference Taylor expansion shows that the central difference cancels even terms in the function and yields a second-order derivative approximation.
+
+
+\[\begin{aligned}
+\Delta_{forward}&\approx\frac{V(S+h)-V(S)}h,\\
+\Delta_{central}&\approx\frac{V(S+h)-V(S-h)}{2h},\\
+\Gamma_{central}&\approx\frac{V(S+h)-2V(S)+V(S-h)}{h^2}.
+\end{aligned}\]
+
+
+For vega replace $S$ by $\sigma$ and use absolute volatility bump; for rho replace by $r$. For vanna perturb two variables simultaneously:
+
+
+\[\text{Vanna}\approx\frac{
+ V(S+h,\sigma+k)-V(S+h,\sigma-k)-V(S-h,\sigma+k)+V(S-h,\sigma-k)}{4hk}.\]
+
+
+$h$ and $k$ are absolute bump sizes. Too large a bump introduces Taylor truncation error; too small amplifies roundoff or Monte Carlo noise (subtracting nearly equal numbers). Gamma division by $h^2$ amplifies noise further. Test several bump sizes and look for a stable region. With curves and surfaces, specify whether parameters are frozen or recalibrated after the shock. Do not confuse single-flat-rate sensitivity with a curve bucket.
+
+
+\sub{Monte Carlo and common random numbers}
+
+
+For central Monte Carlo differences, reuse identical random draws $Z_i$ for bumped prices (common random numbers, CRN). If $Y_i^+$ and $Y_i^-$ are discounted payoffs for both spots, estimate delta by averaging $(Y_i^+-Y_i^-)/(2h)$. Per-path variance is
+
+
+\[\Var\left(\frac{Y^+-Y^-}{2h}\right)=\frac{\Var(Y^+)+\Var(Y^-)-2\Cov(Y^+,Y^-)}{4h^2}.\]
+
+
+Strong positive covariance between bumped scenarios reduces difference noise. Compute standard error on pathwise differences. This technique does not remove discretisation bias or problems caused by payoff discontinuities or exercise policy.
+
+
+\sub{Pathwise method: differentiate payoff}
+
+
+Under exact GBM simulation, $S_T=S A(Z)$ where $A(Z)=\exp((r-q-\sigma^2/2)\tau+\sigma\sqrt\tau Z)$ is independent of initial spot. Thus $\partial_S S_T=S_T/S$. When differentiation can pass through expectation (Lipschitz payoff, integrability), call delta is
+
+
+\[\Delta=\E\left[D\ind_{S_T>K}\frac{S_T}{S}\right].\]
+
+
+Point $S_T=K$ has probability zero for a nondegenerate lognormal law. Each scenario contributes to delta: zero OTM, $DS_T/S$ ITM. Its expectation gives $e^{-q\tau}N(d_1)$. For pathwise vega, $\partial_\sigma S_T=S_T(\sqrt\tau Z-\sigma\tau)$; hence
+
+
+\[\nu=\E\left[D\ind_{S_T>K}S_T(\sqrt\tau Z-\sigma\tau)\right].\]
+
+
+A digital payoff's classical derivative is zero almost everywhere, yet its delta is not zero. Naive pathwise differentiation fails for digitals and second-order call sensitivity: boundary contributions are lost. Conditional smoothing or likelihood-ratio methods can be used.
+
+
+\sub{Likelihood ratio method}
+
+
+Suppose $V(S)=D\int g(s)f(s;S)\dd s$ and payoff does not directly depend on initial spot $S$. Under conditions allowing differentiation under the integral, differentiate the density rather than payoff:
+
+
+\[V_S=D\int g(s)f(s;S)\partial_S\ln f(s;S)\dd s
+=D\E[g(S_T)\partial_S\ln f(S_T;S)].\]
+
+
+For GBM, $f(s;S)=N'(z)/(s\sigma\sqrt\tau)$ with $z=[\ln(s/S)-(r-q-\sigma^2/2)\tau]/(\sigma\sqrt\tau)$. At fixed $s$, $\partial_S z=-1/(S\sigma\sqrt\tau)$ and $\partial_z\ln N'(z)=-z$. Thus score is $z/(S\sigma\sqrt\tau)$, and
+
+
+\[\boxed{\Delta=D\E\left[g(S_T)\frac{Z}{S\sigma\sqrt\tau}\right]}.\]
+
+
+This approach also works for digitals (subject to integrability), but estimator variance can be high. Algorithmic differentiation (AAD, adjoint algorithmic differentiation) propagates derivatives through the calculation graph: reverse mode efficiently handles many inputs and few outputs. It differentiates the actual program executed and does not eliminate discontinuities, grid approximations or policy changes. Volume 8 develops these methods.
+
+\subsection{Building a hedge: which factor should be neutralised?}
+A hedge is not intended to eliminate every Greek automatically. It targets exposures that the desk does not wish to retain. The stock has unit delta and zero gamma and vega. An option simultaneously introduces several sensitivities.
+
+Suppose a portfolio has Greeks $(\Delta_0,\Gamma_0,\nu_0)=(80,12,400)$, with vega per unit of decimal volatility. Two hedging instruments A and B have $(0.5,0.2,5)$ and $(0.3,0.1,10)$, respectively. Let $n_A,n_B$ be their signed quantities. To neutralise gamma and vega:
+\[
+\begin{pmatrix}.2&.1\\5&10\end{pmatrix}\begin{pmatrix}n_A\\n_B\end{pmatrix}=\begin{pmatrix}-12\\-400\end{pmatrix}.
+\]
+The first row gives $2n_A+n_B=-120$. The second gives $n_A+2n_B=-80$ after division by 5. Thus $n_A=-160/3$, $n_B=-40/3$. The remaining delta is $80+0.5n_A+0.3n_B=49.3333$. Sell approximately 49.3333 shares to neutralise delta. Verify all three equations after applying the quantities and book the cash flows from trading.
+
+\textbf{Limitation.} The matrix determinant must be nonzero; if the two instruments have almost identical gamma/vega ratios, the system is ill-conditioned and notionals may become excessive. Discrete hedging leaves residual risk. In QIS, if the objective is to capture realised variance, neutralising gamma may instead eliminate the intended exposure.
+\subsection{Bump-and-reprice: example and unit checks}
+With $S=100$, an absolute bump $h=1$ and illustrative prices $V(99)=9.49$, $V(100)=10$, $V(101)=10.53$:
+\[
+\Delta_{\rm central}=\frac{10.53-9.49}{2}=0.52,\qquad
+\Gamma_{\rm central}=\frac{10.53-20+9.49}{1^2}=0.02.
+\]
+The first result is the number of underlying units per option; the second measures the change in delta per spot unit. For 20 contracts with multiplier 100, total delta is 1040 and total gamma is 40. Test several bump sizes, keep the same parameters and specify whether curves and surfaces are frozen or recalibrated. For Monte Carlo simulations, use common random numbers and compute the standard error from paired differences. A pricing engine can produce correct prices but unstable gamma when numerical errors are amplified by $1/h^2$.
+
+\Needspace{6\baselineskip}\section{Linear risk aggregation}
+Let $\Delta\mathbf x$ be the vector of random shocks with mean $\mu$ and covariance matrix $\Sigma$, where $\Sigma_{ij}=\Cov(\Delta x_i,\Delta x_j)$. Under the linear approximation $X=\mathbf g^\top\Delta\mathbf x$. Variance is not the sum of volatilities: covariances determine diversification. Expand variance by centering each variable.
+\begin{align*}
+\E X&=\mathbf g^\top\mu,\\
+\Var(X)&=\E\big[(\sum_i g_i(\Delta x_i-\mu_i))^2\big]\\
+&=\sum_i\sum_jg_ig_j\Sigma_{ij}=\mathbf g^\top\Sigma\mathbf g.
+\end{align*}
+Example: exposures EUR 600k and EUR 400k, daily volatilities 2\% and 1\%, correlation $\rho=0.3$. Covariance is $.02\times.01\times.3=.00006$. P\&L standard deviation is $\sqrt{12000^2+4000^2+2\times.3\times12000\times4000}=13740.45$ euros. To hedge $X+hY$, minimize $\Var(X)+2h\Cov(X,Y)+h^2\Var(Y)$: the derivative vanishes at $h^*=-\Cov(X,Y)/\Var(Y)$ when $Y$ has positive variance. Residual variance equals $\Var(X)(1-\rho^2)$, where $\rho$ is correlation of $X,Y$. Imperfect hedging leaves basis risk: the hedge does not track the factor exactly.
+\[\sigma_X=\sqrt{g^\top\Sigma g},\qquad h^*=-\frac{\Cov(X,Y)}{\Var(Y)}.\]
+
+\subsection{From covariance to orthogonal risk factors}
+Let $x$ be the centred shock vector, $g$ the monetary sensitivities and $\Sigma=\E[xx^\top]$. Diagonalise the positive semidefinite symmetric matrix as $\Sigma=U\Lambda U^\top$, with orthonormal eigenvectors in $U$ and non-negative eigenvalues $\lambda_j$ in $\Lambda$. For $z=U^\top x$, transformed shocks are uncorrelated.
+
+\[
+\begin{aligned}\Var(g^\top x)&=g^\top U\Lambda U^\top g\\&=\sum_j\lambda_j (u_j^\top g)^2.\end{aligned}
+\]
+Example: two rates with 10-bp volatility and 0.8 correlation. Covariance in squared bp is $\left(\begin{smallmatrix}100&80\\80&100\end{smallmatrix}\right)$. Vectors $(1,1)/\sqrt2$ and $(1,-1)/\sqrt2$ have eigenvalues 180 and 20. For sensitivities EUR 100 and -100 per bp, only slope matters: variance $20(100\sqrt2)^2=400000$, standard deviation EUR 632.46. A parallel-neutral portfolio may retain substantial slope risk.
+
+Principal component analysis (PCA) reduces dimensions, but dropping a low-variance component is justified only when its exposure is low. Uncorrelated factors are independent only under special assumptions, such as joint normality.
+
+\subsection{Minimum-variance hedging: why the optimal ratio?}
+The purpose is to reduce P\&L dispersion, not to replicate every scenario exactly. Let $X$ be the original P\&L and $Y$ the P\&L per unit of a hedge instrument. Hedged P\&L is $X+hY$, where $h$ is the signed quantity. Expand its variance:
+\[
+f(h)=\Var(X)+2h\Cov(X,Y)+h^2\Var(Y).
+\]
+\[
+f'(h)=2\Cov(X,Y)+2h\Var(Y),\qquad f''(h)=2\Var(Y)>0.
+\]
+The stationary point is therefore the global minimum $h^*=-\Cov(X,Y)/\Var(Y)$. Substituting $h^*$:
+\[
+\Var(X+h^*Y)=\Var(X)-\frac{\Cov(X,Y)^2}{\Var(Y)}=\Var(X)(1-\rho^2).
+\]
+For example, with $\sigma_X=1000$, $\sigma_Y=500$ and $\rho=.8$, covariance is 400000, $h^*=-1.6$ and residual standard deviation is 600. High correlation does not guarantee a good crisis hedge: covariances change. PCA is complementary: it identifies risk directions, whereas minimum-variance hedging determines hedge quantities.
+
+\Needspace{6\baselineskip}\section{Value at Risk: quantile and interpretation}
+Value at Risk at confidence $\alpha\in(0,1)$ and horizon $h$ is the quantile of loss $L$. A 99\% level means losses exceeding VaR should occur on at most roughly 1\% of days under the model; it is not maximum loss, a guarantee or a default probability. With a discrete distribution, use the generalized quantile because exact probability equality may be impossible.
+\[F_L(l)=\Pp(L\le l),\qquad \VaR_\alpha(L)=\inf\{l:F_L(l)\ge\alpha\}.\]
+\textbf{Gaussian derivation.} If $L=\mu_L+\sigma_L Z$, $Z\sim\mathcal N(0,1)$, $\sigma_L>0$, and $N$ is its CDF, then $\Pp(L\le l)=N((l-\mu_L)/\sigma_L)$. Set equal to $\alpha$ and invert to obtain $z_\alpha=N^{-1}(\alpha)$ and $l=\mu_L+\sigma_L z_\alpha$. In a delta-normal portfolio $\mu_L=-g^\top\mu$ and $\sigma_L=\sqrt{g^\top\Sigma g}$. The 95\%, 97.5\%, 99\% quantiles are about 1.645, 1.960 and 2.326.
+\[\boxed{\VaR_\alpha(L)=\mu_L+\sigma_L z_\alpha}.\]
+For the previous zero-mean book, 97.5\% VaR is EUR 26,930.79. Beware: $\sigma_L$ is euros per day, not annualized volatility. If daily increments are iid (independent and identically distributed) Gaussian, $h$-day loss is $h\mu_L+\sqrt h\sigma_L Z$. Square-root scaling is exact for centered VaR only under these assumptions. In general, $\Var(\sum_{i=1}^h X_i)=h\gamma_0+2\sum_{k=1}^{h-1}(h-k)\gamma_k$, where $\gamma_k$ is lag-$k$ autocovariance: count pairs separated by $k$. Changing positions, jumps and fat tails invalidate simple extrapolation.
+
+\subsection{Discrete quantiles, interpolation and ES conventions}
+The distribution function of a loss $L$ is $F_L(x)=\Pp(L\le x)$. Its generalised quantile is $q_u=\inf\{x:F_L(x)\ge u\}$. Unlike the continuous case, there may be an atom at the threshold. ES is defined as the average of quantiles above confidence level $\alpha$, not always as a strict conditional expectation.
+
+\[
+\ES_\alpha=\frac{1}{1-\alpha}\int_\alpha^1 q_u\,\dd u.
+\]
+Take five equally likely losses in thousands of euros: $-2,0,1,3,8$. At $\alpha=0.7$, the threshold is 3 because cumulative probability jumps from 0.6 to 0.8. The 0.3 tail contains the entire loss 8 (mass 0.2) and half of the mass at 3 (mass 0.1).
+
+\[
+\ES_{0.7}=\frac{0.1(3)+0.2(8)}{0.3}=6.3333.
+\]
+Averaging only losses strictly above 3 gives 8; averaging those at or above 3 gives 5.5. Neither equals the exact 70 percent ES. In validation, document quantile type, scenario weights and tie handling.
+
+\subsection{Reading VaR: level, horizon and sign}
+For one-day 99\% VaR of EUR 10,000, the probability of exceeding EUR 10,000 is at most 1\% in the model (equal to 1\% for a correctly calibrated continuous distribution). The confidence level is not the probability of losing money. The threshold may even be negative if almost all scenarios are profitable.
+
+\textbf{Two ways to compute a quantile.} If an analytical distribution is available, solve $F_L(v)=\alpha$ in the continuous strictly increasing case. Otherwise, sort losses and use the generalised empirical quantile. In both cases check horizon, sign convention, currency and portfolio definition. Linear interpolation between ranks is a different convention: it need not be the quantile of the empirical distribution.
+
+For the linear book with variance $188800000$ EUR$^2$, $\sigma_L=13740.45$ EUR. With zero mean, 95\% VaR is approximately EUR 22601.03, whereas 99\% VaR is approximately EUR 31965.07. The threshold increases with the confidence level. For nonzero Gaussian loss mean, retain the mean term instead of multiplying the entire quantile by the square root of time.
+
+\subsection{The three main VaR calculation methods}
+
+\textbf{Common objective.} Every method seeks a quantile of the loss distribution over a given horizon. The main difference is how that distribution is constructed. A separate decision concerns portfolio valuation under each scenario: delta approximation, delta-gamma approximation or full revaluation.
+
+\begin{center}
+\begin{tikzpicture}[>=stealth, every node/.style={align=center,font=\small}]
+\node[draw=navy,rounded corners,fill=navy!5,text width=5.8cm] (a) at (0,0) {Current portfolio and risk horizon};
+\node[draw=teal,rounded corners,text width=3.5cm] (b) at (-5,-1.7) {Historical\\Observed shocks};
+\node[draw=teal,rounded corners,text width=3.5cm] (c) at (0,-1.7) {Parametric\\Law and parameters};
+\node[draw=teal,rounded corners,text width=3.5cm] (d) at (5,-1.7) {Monte Carlo\\Simulated shocks};
+\node[draw=navy,rounded corners,fill=navy!5,text width=6.5cm] (e) at (0,-3.6) {Loss distribution $L$\\Analytical or scenario-based};
+\node[draw=teal,rounded corners,fill=pale,text width=5cm] (f) at (0,-5.2) {Confidence-level quantile: $\VaR_\alpha$};
+\draw[->] (a)--(b);\draw[->] (a)--(c);\draw[->] (a)--(d);
+\draw[->] (b)--(e);\draw[->] (c)--(e);\draw[->] (d)--(e);\draw[->] (e)--(f);
+\end{tikzpicture}
+\end{center}
+
+\textbf{Common example.} Return to the portfolio from the preceding chapter: two long equity positions, without intermediate cash flows, currently worth $w_A=600\,000$ euros and $w_B=400\,000$ euros. Let $R_A,R_B$ be daily simple returns. With fixed holdings, profit and loss and the loss variable are exactly
+\[
+X=w_A R_A+w_B R_B,\qquad L=-X.
+\]
+The horizon is one trading day. To illustrate ranks using a small sample of ten observations, choose $\alpha=90\%$. Results at 95 and 99\% are also provided for the parametric and Monte Carlo models. Both historical shocks and model parameters are synthetic; the parameters are not estimated from the ten observations in the table.
+
+\subsection{Method 1: Historical Simulation VaR}
+\textbf{Purpose.} Estimate risk without imposing a normal return distribution, by replaying market movements observed in a historical window.
+
+\step{Step 1: construct scenarios}
+For each historical date $j=1,\ldots,n$, calculate the simple return of each equity factor $R_{i,j}=S_{i,j}/S_{i,j-1}-1$, where $S_{i,j}$ is the price adjusted according to the risk convention. For rates, use absolute shocks, for example; for volatility, specify the shock convention. Keep dates synchronized to preserve empirical dependence between factors.
+
+\step{Step 2: apply shocks to the current portfolio}
+For equities, $S_i^{(j)}=S_i(1+R_{i,j})$. For a general portfolio valued at $V(t,\mathbf x)$, reprice at horizon $h$ with shocked factors $\mathbf x^{(j)}$ and the original holdings:
+\[
+L_j=-\big[V(t+h,\mathbf x^{(j)})-V(t,\mathbf x)+CF_j\big].
+\]
+$CF_j$ denotes internal cash flows received that are not already included in portfolio value. To isolate market risk at fixed time, one may instead retain date $t$; the convention must be explicit. Here $L_j=-600000R_{A,j}-400000R_{B,j}$.
+
+\begin{center}\small
+\begin{tabular}{rrrr}
+\toprule Scenario & $R_A$ & $R_B$ & Loss (kEUR)\\\midrule
+1 & $-4\%$ & $-1.5\%$ & 30\\
+2 & $-3\%$ & $-1\%$ & 22\\
+3 & $-2\%$ & $-1.5\%$ & 18\\
+4 & $-1\%$ & $-2\%$ & 14\\
+5 & $-1\%$ & $+0.5\%$ & 4\\
+6 & $0\%$ & $-0.5\%$ & 2\\
+7 & $+0.5\%$ & $+1\%$ & $-7$\\
+8 & $+1\%$ & $-0.5\%$ & $-4$\\
+9 & $+2\%$ & $+1.5\%$ & $-18$\\
+10 & $+3\%$ & $+1\%$ & $-22$\\\bottomrule
+\end{tabular}
+\end{center}
+In scenario 2, P\&L is $600000(-.03)+400000(-.01)=-22000$ euros. The loss is therefore positive and equals 22 kEUR.
+
+\step{Step 3: sort losses and extract the quantile}
+If $L_{(1)}\le\cdots\le L_{(n)}$ are losses sorted in ascending order, their empirical distribution function is
+\[
+\widehat F_L(l)=\frac1n\sum_{j=1}^n\ind_{\{L_j\le l\}}.
+\]
+At rank $k$, cumulative probability reaches at least $k/n$. The first rank reaching $\alpha$ is $k=\lceil n\alpha\rceil$, where $\lceil x\rceil$ is the smallest integer greater than or equal to $x$. Therefore,
+\[
+\boxed{\widehat{\VaR}^{\rm HS}_\alpha=L_{(\lceil n\alpha\rceil)}}.
+\]
+Sorted losses in kEUR: $-22,-18,-7,-4,2,4,14,18,22,30$. For $n=10$ and $\alpha=.90$, the rank is 9. Hence $\boxed{\VaR_{90\%}^{\rm HS}=22\,000\ \text{EUR}}$.
+
+\begin{center}\begin{tikzpicture}
+\begin{axis}[revision,width=.86\linewidth,xlabel={Loss rank},ylabel={Loss (kEUR)},xtick={1,...,10},ymin=-25,ymax=34]
+\addplot[only marks,mark=*,teal] coordinates {(1,-22)(2,-18)(3,-7)(4,-4)(5,2)(6,4)(7,14)(8,18)(9,22)(10,30)};
+\addplot[gold,dashed,thick] coordinates {(1,22)(10,22)};
+\addplot[only marks,mark=*,gold,mark size=3pt] coordinates {(9,22)};
+\end{axis}\end{tikzpicture}\par\small The ninth rank reaches the 90\% confidence level.\end{center}
+\textbf{Advantages and limitations.} Historical simulation preserves observed joint shocks and allows nonlinear repricing. However, it depends on the historical window, assumes past scenarios are representative of the future and does not create unprecedented shocks. Ten observations are insufficient for measuring a 99\% tail. In practice, check the depth of the history and quantile stability. With 250 observations at 99\%, rank 248 is the third-largest loss, with just two strictly larger observations in the absence of ties.
+
+\subsection{Method 2: Parametric VaR (variance-covariance)}
+\textbf{Purpose.} Compute the loss quantile quickly from an assumed distribution and estimated parameters: means, volatilities and correlations. The linear Gaussian case is called delta-normal.
+
+\step{Step 1: estimate the factor distribution}
+Let $\mathbf R=(R_A,R_B)^\top$, $\boldsymbol\mu=\E[\mathbf R]$ and $\Sigma=\Cov(\mathbf R)$ denote the return vector, mean and covariance matrix. With $n>1$ synchronous observations, classical estimators are
+\[
+\widehat{\boldsymbol\mu}=\frac1n\sum_j\mathbf R_j,\qquad
+\widehat\Sigma=\frac1{n-1}\sum_j(\mathbf R_j-\widehat{\boldsymbol\mu})(\mathbf R_j-\widehat{\boldsymbol\mu})^\top.
+\]
+The empirical covariance can be replaced by an EWMA or multivariate GARCH forecast. In this example assume $\boldsymbol\mu=0$, $\sigma_A=.02$, $\sigma_B=.01$ and $\rho=.30$ (daily volatilities).
+\[
+\Sigma=\begin{pmatrix}.0004&.00006\\.00006&.0001\end{pmatrix}.
+\]
+
+\step{Step 2: construct the P\&L distribution}
+For a linear portfolio $X=\mathbf w^\top\mathbf R$, the loss is $L=-\mathbf w^\top\mathbf R$. If $\mathbf R$ is jointly Gaussian, a linear combination is also Gaussian:
+\[
+\mu_L=-\mathbf w^\top\boldsymbol\mu,\qquad \sigma_L^2=\mathbf w^\top\Sigma\mathbf w.
+\]
+Expanding the variance for two assets gives
+\begin{align*}
+\sigma_L^2&=w_A^2\sigma_A^2+w_B^2\sigma_B^2+2w_Aw_B\rho\sigma_A\sigma_B\\
+&=12000^2+4000^2+2(.30)(12000)(4000)\\
+&=188800000.
+\end{align*}
+Therefore $\sigma_L=13740.45$ euros. Covariance explains why the individual volatilities cannot simply be added.
+
+\step{Step 3: invert the distribution function}
+Let $Z\sim\mathcal N(0,1)$, $N(z)=\Pp(Z\le z)$ be its cumulative distribution function and $z_\alpha=N^{-1}(\alpha)$ its quantile. Write $L=\mu_L+\sigma_L Z$. For $\sigma_L>0$,
+\begin{align*}
+\Pp(L\le v)&=\Pp\left(Z\le\frac{v-\mu_L}{\sigma_L}\right)\\
+&=N\left(\frac{v-\mu_L}{\sigma_L}\right)=\alpha.
+\end{align*}
+Inverting $N$ and isolating $v$ gives
+\[
+\boxed{\VaR_\alpha=\mu_L+z_\alpha\sigma_L=-\mathbf w^\top\boldsymbol\mu+z_\alpha\sqrt{\mathbf w^\top\Sigma\mathbf w}}.
+\]
+For a single asset with positive value $V_0$ and normally distributed return of mean $\mu_R$ and volatility $\sigma_R$, this becomes $V_0(-\mu_R+z_\alpha\sigma_R)$. Ignoring the mean yields $V_0 z_\alpha\sigma_R$. This is not a universal formula for options or non-Gaussian returns.
+
+\begin{center}\begin{tabular}{rrr}\toprule Confidence & $z_\alpha$ & VaR (EUR)\\\midrule
+90\% & 1.281552 & 17 609.10\\95\% & 1.644854 & 22 601.03\\99\% & 2.326348 & 31 965.07\\\bottomrule\end{tabular}\end{center}
+
+\textbf{Student extension.} A loss with mean $\mu_L$ and standard deviation $\sigma_L$ can be modelled as $L=\mu_L+\sigma_L\sqrt{(\nu-2)/\nu}\,U$, where $U$ is standard Student with $\nu>2$ degrees of freedom. If $t_{\nu,\alpha}$ is its quantile,
+\[
+\boxed{\VaR_\alpha^{\rm Student}=\mu_L+\sigma_L\sqrt{\frac{\nu-2}{\nu}}\,t_{\nu,\alpha}}.
+\]
+At equal standard deviation and $\nu=5$, 99\% VaR equals 35,813.99 euros versus 31,965.07 under the normal model. Standardized Student does not necessarily increase every quantile: at 90\%, the value is 15,708.29 euros here.
+
+\textbf{Advantages and limitations.} Very fast computation and straightforward risk attribution, but strong dependence on distributional assumptions, covariance estimation and linearity. A delta-neutral position can have zero delta-normal VaR despite substantial gamma exposure.
+
+\subsection{Method 3: Monte Carlo VaR}
+\textbf{Purpose.} Construct a loss distribution by generating a large number of scenarios from a risk-factor model and valuing the current positions. The loss distribution need not have an analytical quantile.
+
+\step{Step 1: choose a model and generate correlated shocks}
+In the preceding Gaussian example, write $\mathbf R=\boldsymbol\mu+A\mathbf Z$, where $\mathbf Z=(Z_1,Z_2)^\top$ consists of two independent standard normals. Cholesky factorization ensures $AA^\top=\Sigma$. Here
+\[
+A=\begin{pmatrix}.02&0\\.003&.01\sqrt{1-.3^2}\end{pmatrix}.
+\]
+This gives $R_A=.02Z_1$, $R_B=.003Z_1+.00953939Z_2$. Since $\Cov(\mathbf Z)=I$, the covariance of $A\mathbf Z$ is $AA^\top=\Sigma$. The two shocks thus have correlation 0.30.
+
+\step{Step 2: value each scenario}
+For $Z_1=-1.5$, $Z_2=-.5$, obtain $R_A=-.03$ and $R_B\simeq-.0092697$. The loss is approximately $600000(.03)+400000(.0092697)=21707.88$ euros. Repeat for $M$ independent draws. For options, evolve spot, volatility, curves and time, then reprice each contract including any relevant cash flows.
+
+\step{Step 3: extract the empirical quantile}
+Sort losses $L_1,\ldots,L_M$ and take rank $\lceil M\alpha\rceil$:
+\[
+\boxed{\widehat{\VaR}^{\rm MC}_\alpha=L_{(\lceil M\alpha\rceil)}}.
+\]
+An actual simulation of 100,000 independent Gaussian pairs (seed 42, NumPy PCG64 generator), with the matrix above, yields:
+\begin{center}\begin{tabular}{rrrr}\toprule Confidence & Rank & MC (EUR) & Analytical (EUR)\\\midrule
+90\% & 90 000 & 17 576.17 & 17 609.10\\
+95\% & 95 000 & 22 602.60 & 22 601.03\\
+99\% & 99 000 & 31 761.48 & 31 965.07\\\bottomrule\end{tabular}\end{center}
+The results are close but not identical: simulation contains sampling error. Under regularity conditions, with loss density $f_L$ strictly positive at quantile $q_\alpha$, the asymptotic standard error is
+\[
+SE(\widehat{\VaR}_\alpha)\simeq\frac{\sqrt{\alpha(1-\alpha)}}{\sqrt M\,f_L(q_\alpha)}.
+\]
+In the Gaussian case at 99\%, $f_L(q_\alpha)=N'(z_\alpha)/\sigma_L$, where $N'$ is the standard normal density; the standard error is around 162 euros. Increase $M$, repeat with distinct seeds and compare results. This sampling error does not measure model error.
+
+\textbf{Probability measures.} Future factor generation for VaR uses the historical measure $\Pp$ or a stress model. Derivative valuation within each scenario uses a pricer consistent with the pricing measure $\Q$. Simulating directly under $\Q$ to measure historical risk generally confuses pricing with risk measurement.
+
+\textbf{Advantages and limitations.} Flexible for nonlinear products, jump models, complex dependence and multiple horizons. It can be computationally expensive; simulated tails are only as reliable as the calibrated model.
+
+\subsection{Extension: Filtered Historical Simulation VaR}
+\textbf{Purpose.} Preserve the empirical shock distribution while adapting its magnitude to current risk. A 2\% decline in a quiet market is not the same standardized shock as a 2\% decline during a crisis.
+
+For factor $i$ at historical date $j$, let $\widehat\sigma_{i,j}$ be its volatility forecast available before that date, and $\widehat\mu_{i,j}$ the predicted mean. The standardized residual is
+\[
+z_{i,j}=\frac{R_{i,j}-\widehat\mu_{i,j}}{\widehat\sigma_{i,j}}.
+\]
+With current forecasts $\widehat\mu_{i,*}$ and $\widehat\sigma_{i,*}$, reconstruct the shock $R^*_{i,j}=\widehat\mu_{i,*}+\widehat\sigma_{i,*}z_{i,j}$. With zero means, multiply the historical shock by the volatility ratio. Forecasts can be obtained from EWMA or GARCH. Keep residuals synchronized; a multivariate version can whiten and recolour covariance.
+
+In the ten-scenario example, assume current-to-historical volatility ratios common to both factors on each date, respectively 2, 1, 1.5, 0.75, 1, 1, 1.25, 1, 1.5, 1. Filtered losses in kEUR are 60, 22, 27, 10.5, 4, 2, -8.75, -4, -27, -22. After sorting, the ninth rank equals 27 kEUR. Hence $\boxed{\VaR_{90\%}^{\rm FHS}=27000\ \text{EUR}}$ in this illustrative example. The result increases here because some shocks are amplified; it could decrease in another regime.
+
+\textbf{Limitations.} Volatility forecast quality is crucial. Residuals may remain nonstationary or exhibit tail dependence. Avoid look-ahead: historical forecasts must be calculated without using future observations.
+
+\subsection{Delta-gamma and full revaluation: distinguish two decisions}
+The preceding methods describe how to generate a scenario distribution. One must then decide how to calculate the corresponding P\&L. For a spot factor, at fixed time and other parameters,
+\[
+L_{\Delta}\simeq-\Delta\,\delta S,\qquad
+L_{\Delta\Gamma}\simeq-\left(\Delta\,\delta S+\tfrac12\Gamma(\delta S)^2\right).
+\]
+Full revaluation uses $L=V(S)-V(S+\delta S)$ and can include all other factors and cash flows. The delta-gamma chapter discusses this in further detail.
+
+\textbf{Example:} a delta-neutral book with gamma $-10$ euros per squared euro has an approximate loss $\tfrac12(10)(\delta S)^2$ for a spot shock. If $\delta S=2Z$ euros with standard normal $Z$, the loss is $20Z^2$. Delta-normal VaR is zero, whereas 99\% delta-gamma VaR is $20[N^{-1}(.995)]^2\simeq132.70$ euros. The two-sided quantile is used because $Z^2$ depends on magnitude rather than sign. This is exact for the quadratic model, not necessarily for the actual option prices.
+
+\subsection{Comparison and operational choice}
+\begin{center}\small\begin{tabularx}{\linewidth}{@{}lYrr@{}}\toprule
+Method & Data or assumptions & VaR 90\% & VaR 99\%\\\midrule
+Historical & 10 illustrative shocks & 22 000 & ---\\
+Parametric & Gaussian, fixed covariance & 17 609 & 31 965\\
+Monte Carlo & Same Gaussian law, 100,000 draws & 17 576 & 31 761\\
+FHS & Rescaled historical shocks & 27 000 & ---\\\bottomrule\end{tabularx}\end{center}
+Amounts in euros; ten shocks do not allow reliable estimation at 99\%. The example does not rank the methods by quality: differences arise in particular from the assumed shock distributions. Parametric and Monte Carlo methods converge to the same quantile when assumptions coincide and valuation is linear.
+
+\key{For a QIS engine, separate scenario generation, position repricing and quantile computation. Compare methods using the same book, horizon and conventions. Backtest exceptions and complement VaR with Expected Shortfall and stress tests.}
+
+
+\Needspace{6\baselineskip}\section{Expected Shortfall: average of the tail}
+Expected Shortfall (ES) measures average severity in the worst $1-\alpha$ scenarios. The definition valid even for atoms integrates quantiles. For a continuous distribution with a well-defined quantile, it agrees with $\E[L\mid L>\VaR_\alpha]$. With atoms, strict conditioning above the threshold can omit a required fraction of the probability at the threshold.
+\[\ES_\alpha(L)=\frac1{1-\alpha}\int_\alpha^1\VaR_u(L)\dd u.\]
+\textbf{Gaussian proof.} Write $N'(z)=e^{-z^2/2}/\sqrt{2\pi}$ for the normal density. Since $N''(z)=-zN'(z)$, integrate directly:
+\begin{align*}
+\E[Z\mid Z>z_\alpha]&=\frac{\int_{z_\alpha}^\infty zN'(z)\dd z}{1-\alpha}\\
+&=\frac{[-N'(z)]_{z_\alpha}^\infty}{1-\alpha}
+=\frac{N'(z_\alpha)}{1-\alpha},\\
+\boxed{\ES_\alpha(L)}&\boxed{=\mu_L+\sigma_L\frac{N'(z_\alpha)}{1-\alpha}}.
+\end{align*}
+For the EUR 1m book, 97.5\% ES is EUR 32,122.47. VaR answers ``which threshold?'', ES ``what average severity beyond it?''. For four equally likely losses $0,10,20,30$ and $\alpha=62.5\%$, VaR is 20; the worst 37.5\% contains the entire atom at 30 (25\%) and half the atom at 20 (12.5\%). ES $=(30\times.25+20\times.125)/.375=26.6667$. The mean strictly above 20, namely 30, would be wrong.
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=.82\linewidth,height=6.2cm,grid=major,grid style={gray!15},tick label style={font=\small},label style={font=\small},legend style={font=\scriptsize,draw=none,fill=white},legend pos=north east,xlabel={Standardized loss},ylabel={Density},]
+\addplot[teal,thick,no marks] coordinates {
+(-4,0.00013383023) 
+(-3.95,0.00016325641) 
+(-3.9,0.00019865547) 
+(-3.85,0.00024112658) 
+(-3.8,0.00029194693) 
+(-3.75,0.00035259568) 
+(-3.7,0.00042478027) 
+(-3.65,0.00051046497) 
+(-3.6,0.00061190193) 
+(-3.55,0.00073166446) 
+(-3.5,0.0008726827) 
+(-3.45,0.0010382813) 
+(-3.4,0.0012322192) 
+(-3.35,0.0014587308) 
+(-3.3,0.0017225689) 
+(-3.25,0.0020290481) 
+(-3.2,0.0023840882) 
+(-3.15,0.0027942584) 
+(-3.1,0.0032668191) 
+(-3.05,0.0038097621) 
+(-3,0.0044318484) 
+(-2.95,0.0051426409) 
+(-2.9,0.0059525324) 
+(-2.85,0.0068727667) 
+(-2.8,0.0079154516) 
+(-2.75,0.0090935625) 
+(-2.7,0.010420935) 
+(-2.65,0.011912244) 
+(-2.6,0.013582969) 
+(-2.55,0.015449347) 
+(-2.5,0.0175283) 
+(-2.45,0.019837354) 
+(-2.4,0.02239453) 
+(-2.35,0.02521822) 
+(-2.3,0.028327038) 
+(-2.25,0.031739652) 
+(-2.2,0.035474593) 
+(-2.15,0.039550042) 
+(-2.1,0.043983596) 
+(-2.05,0.048792019) 
+(-2,0.053990967) 
+(-1.95,0.059594706) 
+(-1.9,0.065615815) 
+(-1.85,0.072064874) 
+(-1.8,0.078950158) 
+(-1.75,0.086277319) 
+(-1.7,0.094049077) 
+(-1.65,0.10226492) 
+(-1.6,0.11092083) 
+(-1.55,0.120009) 
+(-1.5,0.1295176) 
+(-1.45,0.13943057) 
+(-1.4,0.14972747) 
+(-1.35,0.16038333) 
+(-1.3,0.17136859) 
+(-1.25,0.18264909) 
+(-1.2,0.19418605) 
+(-1.15,0.20593627) 
+(-1.1,0.21785218) 
+(-1.05,0.22988214) 
+(-1,0.24197072) 
+(-0.95,0.25405906) 
+(-0.9,0.26608525) 
+(-0.85,0.27798489) 
+(-0.8,0.28969155) 
+(-0.75,0.30113743) 
+(-0.7,0.31225393) 
+(-0.65,0.32297236) 
+(-0.6,0.3332246) 
+(-0.55,0.34294386) 
+(-0.5,0.35206533) 
+(-0.45,0.36052696) 
+(-0.4,0.36827014) 
+(-0.35,0.37524035) 
+(-0.3,0.38138782) 
+(-0.25,0.38666812) 
+(-0.2,0.39104269) 
+(-0.15,0.39447933) 
+(-0.1,0.39695255) 
+(-0.05,0.39844391) 
+(0,0.39894228) 
+(0.05,0.39844391) 
+(0.1,0.39695255) 
+(0.15,0.39447933) 
+(0.2,0.39104269) 
+(0.25,0.38666812) 
+(0.3,0.38138782) 
+(0.35,0.37524035) 
+(0.4,0.36827014) 
+(0.45,0.36052696) 
+(0.5,0.35206533) 
+(0.55,0.34294386) 
+(0.6,0.3332246) 
+(0.65,0.32297236) 
+(0.7,0.31225393) 
+(0.75,0.30113743) 
+(0.8,0.28969155) 
+(0.85,0.27798489) 
+(0.9,0.26608525) 
+(0.95,0.25405906) 
+(1,0.24197072) 
+(1.05,0.22988214) 
+(1.1,0.21785218) 
+(1.15,0.20593627) 
+(1.2,0.19418605) 
+(1.25,0.18264909) 
+(1.3,0.17136859) 
+(1.35,0.16038333) 
+(1.4,0.14972747) 
+(1.45,0.13943057) 
+(1.5,0.1295176) 
+(1.55,0.120009) 
+(1.6,0.11092083) 
+(1.65,0.10226492) 
+(1.7,0.094049077) 
+(1.75,0.086277319) 
+(1.8,0.078950158) 
+(1.85,0.072064874) 
+(1.9,0.065615815) 
+(1.95,0.059594706) 
+(2,0.053990967) 
+(2.05,0.048792019) 
+(2.1,0.043983596) 
+(2.15,0.039550042) 
+(2.2,0.035474593) 
+(2.25,0.031739652) 
+(2.3,0.028327038) 
+(2.35,0.02521822) 
+(2.4,0.02239453) 
+(2.45,0.019837354) 
+(2.5,0.0175283) 
+(2.55,0.015449347) 
+(2.6,0.013582969) 
+(2.65,0.011912244) 
+(2.7,0.010420935) 
+(2.75,0.0090935625) 
+(2.8,0.0079154516) 
+(2.85,0.0068727667) 
+(2.9,0.0059525324) 
+(2.95,0.0051426409) 
+(3,0.0044318484) 
+(3.05,0.0038097621) 
+(3.1,0.0032668191) 
+(3.15,0.0027942584) 
+(3.2,0.0023840882) 
+(3.25,0.0020290481) 
+(3.3,0.0017225689) 
+(3.35,0.0014587308) 
+(3.4,0.0012322192) 
+(3.45,0.0010382813) 
+(3.5,0.0008726827) 
+(3.55,0.00073166446) 
+(3.6,0.00061190193) 
+(3.65,0.00051046497) 
+(3.7,0.00042478027) 
+(3.75,0.00035259568) 
+(3.8,0.00029194693) 
+(3.85,0.00024112658) 
+(3.9,0.00019865547) 
+(3.95,0.00016325641) 
+(4,0.00013383023)
+};
+\addlegendentry{Density}
+\addplot[gold,thick,dashed] coordinates {(1.959964,0) (1.959964,0.12)};
+\addlegendentry{VaR}
+\addplot[purple,thick,dashed] coordinates {(2.3378028,0) (2.3378028,0.12)};
+\addlegendentry{ES}
+\end{axis}
+\end{tikzpicture}
+\par\small 97.5\% VaR threshold and ES, standard normal distribution.
+\end{center}
+
+\subsection{Deriving ES by minimisation: Rockafellar--Uryasev representation}
+For an integrable loss $L$, set $H(a)=a+\E[(L-a)^+]/(1-\alpha)$, where $a$ is a real threshold and $x^+=\max(x,0)$. The maximum of two affine functions is convex, hence $H$ is convex. For a continuous distribution differentiate under the expectation:
+
+\[
+H'(a)=1-\frac{\Pp(L>a)}{1-\alpha}=\frac{F_L(a)-\alpha}{1-\alpha}.
+\]
+Thus an $\alpha$-quantile minimises $H$ (with atoms use left and right derivatives). At the minimum $a=q_\alpha$, expand $(L-a)^+=(L-a)\ind_{L>a}$; in the continuous case $\Pp(L>a)=1-\alpha$ and the terms in $a$ cancel.
+
+\[
+\boxed{\ES_\alpha(L)=\inf_{a\in\R}\left[a+\frac{\E[(L-a)^+]}{1-\alpha}\right].}
+\]
+For $m$ equally likely scenarios with affine loss $L_j(w)$ in positions $w$, introduce $u_j\ge0$, $u_j\ge L_j(w)-a$. Minimising $a+\sum_j u_j/[m(1-\alpha)]$ gives a linear program if constraints on $w$ are linear. This is the origin of CVaR allocation (see vol. 10) and a practical approach to risk budgets.
+
+\subsection{Empirical ES: an exact weighted algorithm}
+ES measures average tail severity, not just its threshold. Let losses be sorted in decreasing order $l_1\ge\cdots\ge l_n$ with probabilities $p_j>0$ summing to one. For $\beta=1-\alpha$, successively select the masses
+\[
+a_j=\min\left(p_j,\max\left(0,\beta-\sum_{k<j}p_k\right)\right).
+\]
+Then $\sum_j a_j=\beta$ and
+\[\boxed{\ES_\alpha=\frac{\sum_j a_j l_j}{\beta}.}\]
+With equal weights, if $m=n(1-\alpha)$, $k=\lfloor m\rfloor$ and $\delta=m-k$, this gives $(\sum_{j=1}^k l_j+\delta l_{k+1})/m$; omit the last term when $\delta=0$. This avoids changing the confidence level by rounding the number of tail scenarios.
+
+\textbf{Example.} At 97.5\% with 100 scenarios, the tail comprises 2.5 observations. If the three worst losses are EUR 50k, 40k and 30k, ES is $(50+40+0.5\times30)/2.5=42$ kEUR. Empirical VaR is 30 kEUR. ES is greater than the threshold but does not represent the worst possible loss.
+\key{ES accuracy depends on the quality and number of tail scenarios. Sort losses of the aggregate portfolio, not those of each position separately.}
+
+\Needspace{6\baselineskip}\section{Coherent risk measures and a VaR counterexample}
+A monetary risk measure $\rho$ is coherent if it is monotone ($L_1\le L_2\Rightarrow\rho(L_1)\le\rho(L_2)$), translation invariant ($\rho(L+c)=\rho(L)+c$), positively homogeneous ($\rho(aL)=a\rho(L)$, $a\ge0$), and subadditive ($\rho(L_1+L_2)\le\rho(L_1)+\rho(L_2)$). Subadditivity formalizes the absence of a diversification penalty.
+
+Counterexample: two independent bonds each lose 100 with probability 4\%, otherwise zero. At 95\%, each VaR is zero because $\Pp(L_i=0)=96\%$. Together, $\Pp(L_1+L_2=0)=.96^2=.9216<.95$ and $\Pp(L_1+L_2\le100)=1-.04^2=.9984$. Hence aggregate VaR is 100, strictly above 0+0. VaR is not always subadditive.
+\[\ES_\alpha(L)=\min_{z\in\R}\left(z+\frac{\E[(L-z)^+]}{1-\alpha}\right).\]
+This variational representation (Rockafellar--Uryasev) follows by differentiating with respect to $z$ for a continuous law: $1-\Pp(L>z)/(1-\alpha)=0$ at the quantile. With atoms, left and right derivatives bracket zero at a quantile; substitution gives the tail integral. For subadditivity, take $z=z_1+z_2$ where $z_i$ minimizes each loss objective. The inequality $(a+b)^+\le a^++b^+$ bounds the aggregate objective by the sum of individual objectives. Taking the aggregate minimum completes the proof. The other three axioms follow directly from the quantile definition. The formula is also useful in portfolio optimization (volume 10).
+
+\subsection{The four axioms: intuition and verification}
+Monotonicity says a larger loss in every scenario must not reduce risk. Translation invariance says that adding a certain loss $c$ increases risk by $c$. Positive homogeneity expresses the scaling of positions. Subadditivity means combined portfolio risk should not exceed the sum of stand-alone risks.
+
+For the two-bond counterexample, 95\% ES of each bond is $100\times.04/.05=80$. Total loss equals 200 with probability $.0016$, 100 with probability $.0768$, and zero with probability $.9216$. In the worst 5\% mass, include all mass at 200 and $.0484$ at 100:
+\[\ES_{.95}(L_1+L_2)=\frac{.0016(200)+.0484(100)}{.05}=103.2<160.\]
+Thus stand-alone VaR may be zero even though ES already reveals a rare risk. Mathematical coherence does not guarantee good empirical estimation: the dependence model and scenario selection remain essential.
+
+\Needspace{6\baselineskip}\section{Historical, parametric and Monte Carlo simulation}
+\textbf{Historical simulation (HS).} Take synchronized factor shocks observed over $n$ dates, apply each vector to today's portfolio, reprice and sort losses. Do not use historical P\&L of different positions. For empirical losses $l_{(1)}\le\cdots\le l_{(n)}$, the generalized quantile is $l_{(\lceil n\alpha\rceil)}$. ES integrates partial atoms. With 250 days, 99\% VaR depends on roughly the three largest losses and ES on just 2.5 effective observations: high uncertainty.
+
+\textbf{Parametric.} Estimate a shock distribution (e.g., Gaussian or multivariate Student) and compute analytically or simulate. Standard Student with $\nu>2$ degrees of freedom has variance $\nu/(\nu-2)$; multiply by $\sqrt{(\nu-2)/\nu}$ to impose unit variance. Fatter tails change extreme quantiles. Tail dependence is difficult to estimate; changing marginals alone is not enough.
+
+\textbf{Monte Carlo.} Simulate shocks under a historical or stressed risk measure, then reprice each contract under its pricing measure. The distinction matters: $\Pp$ for future risk scenarios, $\Q$ inside the pricer. Correlate via Cholesky if $\Sigma=AA^\top$, then $AZ$ has covariance $\Sigma$ for a standard normal vector $Z$. Rebuild surfaces and curves under consistent constraints; negative volatility shocks or inconsistent curves must not create nonsensical prices.
+
+\subsection{Heavy tails: Student and extreme-event risk}
+Let $X$ be centred Student with $\nu>2$ degrees of freedom, variance $\nu/(\nu-2)$. To obtain loss with mean $m$ and standard deviation $s$, use $L=m+s\sqrt{(\nu-2)/\nu}X$. Denote its density $t_\nu$ and its $\alpha$ quantile $a$. Its density is proportional to $(1+x^2/\nu)^{-(\nu+1)/2}$. The derivative of $(1+x^2/\nu)t_\nu(x)$ is $-(\nu-1)x t_\nu(x)/\nu$.
+
+\[
+\begin{aligned}\int_a^\infty xt_\nu(x)\dd x&=\frac{\nu+a^2}{\nu-1}t_\nu(a),\\\ES_\alpha(L)&=m+s\sqrt{\frac{\nu-2}{\nu}}\frac{\nu+a^2}{\nu-1}\frac{t_\nu(a)}{1-\alpha}.\end{aligned}
+\]
+This derivation shows why the tail beyond the quantile matters. Two models may give similar VaR but very different ES. Extreme-value theory offers another approach: above a high threshold $u$, model excess $Y=L-u$ by a generalised Pareto with shape $\xi$ and scale $\beta>0$. For $\xi<1$, its mean is $\beta/(1-\xi)$; for $\xi\ge1$ it diverges. Threshold selection trades modelling bias against estimation variance; do not blindly extrapolate a sparsely observed tail.
+
+\subsection{Filtered historical simulation: from standardised shock to current scenario}
+Raw history treats each return as if generated under the same risk scale. For factor $r_t$ with predictable mean $m_t$ and conditional vol $\sigma_t>0$, compute residual $z_t=(r_t-m_t)/\sigma_t$ using parameters known before $t$. Apply historical residuals to today's vol $\sigma_*$: $r_t^*=m_*+\sigma_*z_t$. This retains empirical standardised shocks while adapting scale.
+
+Example: a historical -4 percent return occurred under forecast vol 2 percent, a -2-standard-deviation shock. If current vol is 3 percent, filtered scenario is -6 percent. Historical -2 percent under 1 percent vol also gives -6 percent. This does not guarantee correct tails: residual distribution can change and a poor volatility forecast distorts scenarios.
+
+In the multivariate case one approach whitens shocks $x_t$ via $z_t=A_t^{-1}(x_t-m_t)$ where $A_tA_t^\top=\Sigma_t$, then recolours $x_t^*=m_*+A_*z_t$. Residual vectors remain synchronous, preserving empirical dependence. Ill-conditioned covariance makes whitening unstable; prefer linear solves and regularisation. A univariate-by-factor variant preserves more empirical correlations but does not explicitly adapt their dynamics.
+
+
+\subsection{Factor dependence and multivariate scenarios}
+
+Applied review from volume 2, included to make this chapter self-contained. 
+
+\subsubsection{Joint laws, covariance and correlation}
+
+\sub{Joint, marginal and conditional distributions}
+For a joint density $f_{X,Y}$, $f_X(x)=\int f_{X,Y}(x,y)\dd y$. If $f_X(x)>0$,
+\[f_{Y\mid X=x}(y)=\frac{f_{X,Y}(x,y)}{f_X(x)}.\]
+Independence is equivalent to factorisation of the joint law (or joint CDF); for densities, $f_{X,Y}=f_X f_Y$ almost everywhere. For continuous variables, conditioning on $X=x$ is defined via conditional laws, not division by $\Pp(X=x)=0$.
+\sub{Covariance and portfolio variance}
+\[\Cov(X,Y)=\E[XY]-\E[X]\E[Y],\qquad \rho_{XY}=\frac{\Cov(X,Y)}{\sigma_X\sigma_Y}.\]
+Expand the square of the centred sum:
+\[\boxed{\Var(aX+bY)=a^2\sigma_X^2+b^2\sigma_Y^2+2ab\rho_{XY}\sigma_X\sigma_Y}.\]
+Cauchy--Schwarz implies $|\Cov(X,Y)|\le\sigma_X\sigma_Y$ and $|\rho|\le1$. For a vector $R$, $\Sigma=\E[(R-\mu)(R-\mu)^\top]$ and $\Var(w^\top R)=w^\top\Sigma w\ge0$. Every covariance matrix is positive semidefinite because the quadratic form is a variance.
+\begin{center}
+\begin{minipage}{.48\linewidth}\centering
+\begin{tikzpicture}\begin{axis}[revision,height=4.4cm,title={Positive correlation},xlabel={$X$},ylabel={$Y$},]
+\addplot[teal,only marks,mark=*,mark size=1pt,opacity=.65] coordinates {(0.304717,0.643005) (-1.03998,-0.891079) (0.750451,0.346382) (0.940565,0.704621) (-1.95104,-2.57323) (-1.30218,-1.91001) (0.12784,-0.691347) (-0.316243,-0.851342) (-0.0168012,0.226424) (-0.853044,-1.22572) (0.879398,0.476621) (0.777792,1.40177) (0.0660307,-0.160934) (1.12724,1.3443) (0.467509,-0.186163) (-0.859292,-0.810697) (0.368751,-0.275013) (-0.958883,-0.970526) (0.87845,1.20695) (-0.0499259,-1.07633) (-0.184862,0.112764) (-0.68093,-0.402102) (1.22254,0.621543) (-0.154529,-0.991258) (-0.428328,-0.299385) (-0.352134,-0.599402) (0.532309,0.565453) (0.365444,0.305467) (0.412733,1.29125) (0.430821,0.201043) (2.14165,1.09922) (-0.406415,-0.217567) (-0.512243,-0.277796) (-0.813773,0.164494) (0.615979,0.99385) (1.12897,1.1173) (-0.113947,0.786824) (-0.840156,-1.38538) (-0.824481,-1.04344) (0.650593,-0.0354713) (0.743254,0.360717) (0.543154,-0.391488) (-0.66551,-0.151317) (0.232161,0.0523954) (0.116686,-0.789135) (0.218689,-0.434397) (0.871429,0.885251) (0.223596,0.681752) (0.678914,1.74117) (0.0675791,1.80238) (0.289119,0.479941) (0.631288,-0.0886923) (-1.45716,-2.44495) (-0.319671,-0.0951101) (-0.470373,-0.864063) (-0.638878,-0.760317) (-0.275142,-0.587372) (1.49494,1.11148) (-0.865831,-0.0530768) (0.968278,0.868852) (-1.68287,-1.44148) (-0.334885,-0.8893) (0.162753,-0.874607) (0.586222,0.177193) (0.711227,0.536712) (0.793347,1.69544) (-0.348725,-0.200815) (-0.462352,0.219762) (0.857976,0.386803) (-0.191304,-0.86401) (-1.27569,-1.59962) (-1.13329,-1.34177) (-0.919452,0.54152) (0.497161,-0.0951034) (0.142426,0.617034) (0.690485,0.010632) (-0.427253,0.217142) (0.15854,0.357802) (0.62559,0.40649) (-0.309347,-0.271935) (0.456775,-0.0274524) (-0.661926,-0.261897) (-0.363054,-0.563433) (-0.381738,-1.04075) (-1.19584,-1.72343) (0.486972,0.493131) (-0.469402,0.571933) (0.0124941,0.10599) (0.480747,0.313414) (0.446531,0.528721)};
+\end{axis}\end{tikzpicture}
+\end{minipage}\hfill\begin{minipage}{.48\linewidth}\centering
+\begin{tikzpicture}\begin{axis}[revision,height=4.4cm,title={Nonlinear dependence},xlabel={$X$},ylabel={$X^2$},]
+\addplot[teal,only marks,mark=*,mark size=1pt,opacity=.65] coordinates {(0.304717,0.0928525) (-1.03998,1.08157) (0.750451,0.563177) (0.940565,0.884662) (-1.95104,3.80654) (-1.30218,1.69567) (0.12784,0.0163432) (-0.316243,0.100009) (-0.0168012,0.000282279) (-0.853044,0.727684) (0.879398,0.773341) (0.777792,0.60496) (0.0660307,0.00436005) (1.12724,1.27067) (0.467509,0.218565) (-0.859292,0.738384) (0.368751,0.135977) (-0.958883,0.919456) (0.87845,0.771675) (-0.0499259,0.0024926) (-0.184862,0.0341741) (-0.68093,0.463665) (1.22254,1.49461) (-0.154529,0.0238794) (-0.428328,0.183465) (-0.352134,0.123998) (0.532309,0.283353) (0.365444,0.133549) (0.412733,0.170348) (0.430821,0.185607) (2.14165,4.58665) (-0.406415,0.165173) (-0.512243,0.262393) (-0.813773,0.662226) (0.615979,0.379431) (1.12897,1.27458) (-0.113947,0.012984) (-0.840156,0.705863) (-0.824481,0.679769) (0.650593,0.423271) (0.743254,0.552427) (0.543154,0.295017) (-0.66551,0.442903) (0.232161,0.0538989) (0.116686,0.0136156) (0.218689,0.0478247) (0.871429,0.759388) (0.223596,0.049995) (0.678914,0.460924) (0.0675791,0.00456693) (0.289119,0.08359) (0.631288,0.398525) (-1.45716,2.1233) (-0.319671,0.10219) (-0.470373,0.22125) (-0.638878,0.408165) (-0.275142,0.0757033) (1.49494,2.23485) (-0.865831,0.749664) (0.968278,0.937563) (-1.68287,2.83205) (-0.334885,0.112148) (0.162753,0.0264886) (0.586222,0.343657) (0.711227,0.505843) (0.793347,0.6294) (-0.348725,0.121609) (-0.462352,0.213769) (0.857976,0.736123) (-0.191304,0.0365973) (-1.27569,1.62738) (-1.13329,1.28434) (-0.919452,0.845393) (0.497161,0.247169) (0.142426,0.0202851) (0.690485,0.47677) (-0.427253,0.182545) (0.15854,0.0251348) (0.62559,0.391363) (-0.309347,0.0956953) (0.456775,0.208644) (-0.661926,0.438146) (-0.363054,0.131808) (-0.381738,0.145724) (-1.19584,1.43003) (0.486972,0.237142) (-0.469402,0.220339) (0.0124941,0.000156103) (0.480747,0.231117) (0.446531,0.19939)};
+\end{axis}\end{tikzpicture}
+\end{minipage}
+\end{center}
+\textbf{Zero correlation is not independence.} Take $X\sim\mathcal N(0,1)$ and $Y=X^2$. Then $\Cov(X,Y)=\E[X^3]=0$ but $Y$ is determined by $X$. Zero covariance implies independence for jointly Gaussian variables, not for arbitrary variables (nor merely Gaussian marginals).
+\sub{Financial intuition: diversification}
+For two equally weighted assets, each with $20\%$ volatility, portfolio volatility is $20\%\sqrt{(1+\rho)/2}$. At $\rho=0$, it is $14.14\%$; at $\rho=1$, $20\%$. Correlations can change in stress and do not capture all joint tail risk. A covariance matrix used for allocation must be consistent across all pairs.
+\key{Independence implies zero covariance when moments exist; the converse requires extra assumptions. Correlation is a linear dependence measure, not a complete description of dependence.}
+
+
+\sub{Why does covariance enter diversification?}
+For constants $a,b$ and square-integrable $X,Y$, write $\widetilde X=X-\E X$, $\widetilde Y=Y-\E Y$. Then
+\begin{align*}
+\Var(aX+bY)&=\E[(a\widetilde X+b\widetilde Y)^2]\\
+&=a^2\Var X+b^2\Var Y+2ab\Cov(X,Y).
+\end{align*}
+Negative covariance reduces variance for a combination of positive weights. For $d$ assets, $\Sigma_{ij}=\Cov(R_i,R_j)$: diagonal elements are variances, off-diagonal elements covariances. With weights $w_i$, expanding $(\sum_iw_i(R_i-\E R_i))^2$ gives $\Var R_p=\sum_{i,j}w_iw_j\Sigma_{ij}=w^\top\Sigma w$. PSD means positive semidefinite.
+
+
+\sub{Read a discrete joint distribution: marginals and conditionals}
+Let $X,Y$ be loss indicators for two assets. Their joint distribution is given below. The marginal of $X$ is obtained by summing over $Y$, and the marginal of $Y$ by summing over $X$.
+\begin{center}\begin{tabular}{lrrr}\toprule &$Y=0$&$Y=1$&$\Pp(X=x)$\\\midrule $X=0$&.70&.10&.80\\$X=1$&.05&.15&.20\\\midrule $\Pp(Y=y)$&.75&.25&1\\\bottomrule\end{tabular}\end{center}
+\[\Pp(Y=1\mid X=1)=.15/.20=.75,\qquad \E[XY]=.15.\]
+\[\Cov(X,Y)=.15-(.2)(.25)=.10,\qquad \rho=\frac{.10}{\sqrt{.2(.8)\,.25(.75)}}\approx .5774.\]
+Covariance is positive: losses tend to occur together. A correlation of 0.5774 does not mean a 57.74\% probability of simultaneous losses. Correlation is a standardised measure of linear dependence, not a probability. The joint probability can be reconstructed here because the variables are Bernoulli with known marginals.
+\sub{Pearson, Spearman and Kendall: three notions of dependence}
+Pearson $\rho$ measures linear dependence, uses numerical values and can be sensitive to extremes. Spearman computes Pearson on ranks. For continuous marginals, $\rho_S=\operatorname{Corr}(F_X(X),F_Y(Y))$. Kendall compares two independent pairs $(X,Y),(X',Y')$:
+\[\tau_K=\Pp((X-X')(Y-Y')>0)-\Pp((X-X')(Y-Y')<0).\]
+Concordant pairs contribute +1 and discordant pairs -1. Without ties, for $n$ observations, $\widehat\tau_K=(N_c-N_d)/\binom n2$ where $N_c,N_d$ count concordant and discordant pairs. With ties use a corrected convention. Example: $X=(1,2,3)$, $Y=(1,3,2)$. Two pairs are concordant and one discordant: Kendall equals $1/3$, Spearman equals $1/2$. Rank measures are invariant under strictly increasing transformations of marginals, unlike Pearson.
+\sub{Copulas and tail dependence: why correlation is insufficient}
+A copula is a joint cumulative distribution on $[0,1]^2$ with uniform marginals. If $X,Y$ have continuous marginals, Sklar's theorem gives a unique copula $C$ such that
+\[F_{X,Y}(x,y)=C(F_X(x),F_Y(y)).\]
+Set $U=F_X(X)$, $V=F_Y(Y)$. Tail dependence coefficients (when the limits exist) are
+\[\lambda_L=\lim_{u\downarrow0}\frac{C(u,u)}u,\qquad\lambda_U=\lim_{u\uparrow1}\frac{1-2u+C(u,u)}{1-u}.\]
+The first expression is the limit of $\Pp(V\le u\mid U\le u)$; the second corresponds to simultaneous upper extremes. Under independence, $C(u,v)=uv$ and both limits are 0. Under perfect comonotonicity, $C(u,v)=\min(u,v)$ and both equal 1. A Gaussian copula with correlation strictly between -1 and 1 has zero asymptotic tail dependence; a Student copula can have positive coefficients despite similar correlations. This does not mean a Gaussian copula is always poor: a correlation fit alone does not validate joint extremes.
+\textbf{Worst-of application.} If each asset has a 10\% probability of falling below its barrier, two independent assets have probability $1-.9^2=19\%$ that at least one falls below (at the observation date). Under comonotonicity with the same marginal probabilities, it is 10\%. Product price also depends on loss severity and paths; these probabilities alone do not determine it.
+
+
+
+\subsubsection{Multivariate Gaussian and correlated simulation}
+
+A vector $X\sim\mathcal N_d(\mu,\Sigma)$ is jointly Gaussian if every linear combination $a^\top X$ is Gaussian (allowing degenerate combinations). Its mean vector is $\mu$, covariance matrix $\Sigma$, and
+\[a^\top X\sim\mathcal N(a^\top\mu,a^\top\Sigma a).\]
+For positive definite $\Sigma$ its density is
+\[f(x)=\frac{\exp[-\tfrac12(x-\mu)^\top\Sigma^{-1}(x-\mu)]}{(2\pi)^{d/2}\sqrt{\det\Sigma}}.\]
+\sub{Construct two correlated Gaussian shocks}
+Let $Z_1,Z_2$ be independent standard normals and $\rho\in[-1,1]$. Define
+\[X=Z_1,\qquad Y=\rho Z_1+\sqrt{1-\rho^2}\,Z_2.\]
+Then $\Var(Y)=\rho^2+1-\rho^2=1$ and $\Cov(X,Y)=\rho$. Thus their correlation is exactly $\rho$ in the model, not necessarily in a finite sample.
+\sub{Conditional Gaussian law: derive it rather than memorise it}
+From the construction above, given $X=x$, the remaining uncertainty is the independent $Z_2$. Therefore
+\[\boxed{Y\mid X=x\sim\mathcal N(\rho x,1-\rho^2)}.\]
+For general means and standard deviations, conditional mean is $\mu_Y+\rho\sigma_Y(x-\mu_X)/\sigma_X$ and conditional variance is $\sigma_Y^2(1-\rho^2)$. In the general jointly Gaussian block case with invertible $\Sigma_{XX}$,
+\[\E[Y\mid X]=\mu_Y+\Sigma_{YX}\Sigma_{XX}^{-1}(X-\mu_X),\]
+\[\Var(Y\mid X)=\Sigma_{YY}-\Sigma_{YX}\Sigma_{XX}^{-1}\Sigma_{XY}.\]
+This is the Schur complement; the residual is uncorrelated with $X$ and jointly Gaussian, hence independent of $X$.
+\sub{Cholesky simulation for multiple assets}
+For positive definite $\Sigma=LL^\top$, simulate $Z\sim\mathcal N_d(0,I)$ and set $X=\mu+LZ$. Indeed, $\Cov(LZ)=LIL^\top=\Sigma$. For singular positive semidefinite matrices, use an eigenvalue square root; repair invalid estimated correlations before simulation.
+
+\key{Why multiply row-oriented observations by $L^\top$? Each observation is a row, whereas the mathematical formula $LZ$ treats a shock as a column. Gaussian dependence may underestimate joint crashes; correlation alone is insufficient for non-Gaussian baskets.}
+
+
+\sub{Worked example: two assets and Cholesky}
+Two assets have volatilities $20\%$ and $30\%$, and correlation $0.5$. Their centred annual shocks can be written as $X=0.2Z_1$ and $Y=0.3(0.5Z_1+\sqrt{0.75}Z_2)$, with independent standard normals $Z_1,Z_2$. The covariance matrix and its factorisation are
+\[\Sigma=\begin{pmatrix}.04&.03\\.03&.09\end{pmatrix},\qquad L=\begin{pmatrix}.2&0\\.15&.3\sqrt{.75}\end{pmatrix}.\]
+Check that $LL^\top=\Sigma$. Conditional on $X=0.1$, $Z_1=0.5$, so $\E[Y\mid X=0.1]=0.075$ and $\Var(Y\mid X=0.1)=0.0675$. Knowing the first shock reduces uncertainty about the second without eliminating it.
+
+
+\sub{Covariance matrix: validity, decomposition and conditioning}
+A matrix $\Sigma$ is positive semidefinite if $a^\top\Sigma a\ge0$ for every vector $a$. Financial reason: this quantity represents the variance of a portfolio with weights $a$. For three standardised variables a correlation matrix is
+\[R=\begin{pmatrix}1&\rho_{12}&\rho_{13}\\\rho_{12}&1&\rho_{23}\\\rho_{13}&\rho_{23}&1\end{pmatrix}.\]
+Besides bounds $|\rho_{ij}|\le1$, require $\det R=1+2\rho_{12}\rho_{13}\rho_{23}-\rho_{12}^2-\rho_{13}^2-\rho_{23}^2\ge0$. With $(.9,.9,-.9)$, each correlation is individually admissible, but the determinant equals $-2.888$: the matrix is impossible. If A is strongly positively correlated with B and C, B and C cannot be strongly opposed. Estimation on misaligned dates is a typical source of this problem.
+For positive definite $\Sigma$, Cholesky constructs a lower triangular matrix $L$ with $\Sigma=LL^\top$. Match each matrix entry:
+\[L_{jj}=\sqrt{\Sigma_{jj}-\sum_{k<j}L_{jk}^2},\qquad L_{ij}=\frac{\Sigma_{ij}-\sum_{k<j}L_{ik}L_{jk}}{L_{jj}},\quad i>j.\]
+Strictly positive radicands ensure nonzero pivots. If $\Sigma$ is singular but valid, use $\Sigma=U\Lambda U^\top$ (orthonormal eigenvectors $U$, nonnegative eigenvalues $\Lambda$), then $X=\mu+U\Lambda^{1/2}Z$ for a vector $Z$ of independent normals. This works even if some eigenvalues are zero. For an invalid matrix, spectral repair followed by renormalisation is a modelling choice to document, not a mathematical identity.
+\sub{Principal component analysis (PCA) and risk factors}
+PCA (Principal Component Analysis) diagonalises covariance to construct orthogonal factors. The variance of factor $Y_j=u_j^\top(X-\mu)$ is $\lambda_j$. The first component maximises $a^\top\Sigma a$ subject to $a^\top a=1$: writing $a=Ub$ gives $\sum_j\lambda_jb_j^2\le\lambda_1$ for sorted eigenvalues. The share of variance explained by $m$ factors is $\sum_{j=1}^m\lambda_j/\operatorname{tr}\Sigma$.
+Example: two assets with the same volatility $\sigma$ and correlation $\rho>0$. Vectors $(1,1)/\sqrt2$ and $(1,-1)/\sqrt2$ have eigenvalues $\sigma^2(1+\rho)$ and $\sigma^2(1-\rho)$. For $\rho=.8$, the common factor explains 90\% of total variance. PCA helps reduce simulation dimensionality and analyse index risk; discarding a small factor can nevertheless remove a key risk for a spread or nonlinear product.
+
+\subsection{Three risk engines: inputs, calculations and choice}
+\textbf{Historical simulation (HS).} Input: matrix of past synchronous shocks. Each row represents a joint market scenario. For positive price factors, a log shock $x_j$ is applied as $S_j^*=S_0e^{x_j}$; a rate shock in bp is converted to decimal. Revalue, sort and extract VaR and ES. Advantage: few distributional assumptions. Limitation: the historical window can omit future crises; observations need not be independent.
+
+\textbf{Variance-covariance method (delta-normal).} Inputs: exposures $g$, shock mean $\mu$, covariance $\Sigma$. P\&L is approximated by $g^\top x$. Under normality, loss has mean $-g^\top\mu$ and variance $g^\top\Sigma g$. Closed-form VaR and ES apply. Advantage: fast, useful for attribution and benchmarking. Limitation: a delta-neutral short-gamma option can have zero linear VaR despite quadratic losses.
+
+\textbf{Risk Monte Carlo.} Inputs: calibrated joint factor distribution under $\Pp$, scenario count $M$ and pricer. Generate $x_j=\mu+AZ_j$ in the Gaussian case ($AA^\top=\Sigma$, $Z_j$ independent standard normal vectors), or a more general distribution. Revalue under $\Q$ conditional on each simulated market. The outer simulation measures risk; the inner simulation, if required, values options. Control variance and cost if both loops are stochastic. Results depend on the risk distribution, pricer quality and sample size.
+
+\begin{center}\small\begin{tabularx}{\linewidth}{@{}lYYY@{}}\toprule
+Method & Nonlinearity & Dependence & Main limitation\\\midrule
+HS & Repricing possible & Synchronous empirical & Finite window\\
+Delta-normal & Ignored at first order & Covariance & Gaussian assumption\\
+Monte Carlo & Repricing possible & Modelled & Model and cost\\\bottomrule\end{tabularx}\end{center}
+\subsection{Comparing Gaussian and Student on the same scale}
+Take a centred loss with standard deviation EUR 10,000. In the Gaussian model, 99\% VaR = EUR 23,263.48 and 99\% ES = EUR 26,652.14. With a Student distribution with 5 degrees of freedom scaled to the same variance, the values become EUR 26,064.64 and EUR 34,488.37. The volatilities are identical but the tail distributions differ. This is not a simple volatility adjustment: it changes the entire distributional shape.
+\begin{center}\begin{tikzpicture}\begin{axis}[revision,width=.8\linewidth,height=4.8cm,ybar,bar width=18pt,symbolic x coords={VaR,ES},xtick=data,ymin=0,ymax=40,ylabel={Risk (kEUR)},enlarge x limits=.4,legend pos=north west]
+\addplot[fill=navy!75,draw=navy] coordinates {(VaR,23.26348) (ES,26.65214)};\addlegendentry{Gaussian}
+\addplot[fill=teal!75,draw=teal] coordinates {(VaR,26.06464) (ES,34.48837)};\addlegendentry{Student 5}
+\end{axis}\end{tikzpicture}\end{center}
+
+\Needspace{6\baselineskip}\section{Filtered historical simulation and covariance models}
+Raw HS mixes calm and stressed periods. Standardize historical shocks by volatility forecast before each shock, then rescale to today's forecast. Let $r_t$ be return ending at close $t$, $h_t$ the conditional variance of $r_t$ known at $t-1$, and $\lambda\in(0,1)$ the EWMA (Exponentially Weighted Moving Average) memory parameter. With zero mean:
+\[h_{t+1}=\lambda h_t+(1-\lambda)r_t^2,\quad z_t=r_t/\sqrt{h_t},\quad r^{(s)}_{t+1}=\sqrt{h_{t+1}}z_s.\]
+In vector form, conditional covariance $\Sigma_s=A_sA_s^\top$ allows whitening $z_s=A_s^{-1}r_s$ and recoloring $A_{t+1}z_s$. Solve the linear system rather than explicitly invert. Dates must remain synchronized to preserve dependence. Example: a historical -2\% shock on a 1\% volatility day is a -2 residual; with today's forecast volatility 3\%, the filtered shock is -6\%. This reacts to regimes but does not magically make residuals iid. Test squared-return autocorrelation, tails and residual correlations. Matrix EWMA $\Sigma_{t+1}=\lambda\Sigma_t+(1-\lambda)r_tr_t^\top$ preserves positive semidefiniteness: for any $u$, $u^\top r_tr_t^\top u=(u^\top r_t)^2\ge0$.
+
+\subsection{Risk horizon and EWMA: when square-root time fails}
+For $h$ additive daily returns $R_t$, second-order stationary with variance $\gamma_0$ and autocovariance $\gamma_k=\Cov(R_t,R_{t+k})$, expand the square of their sum. Each lag $k$ occurs $h-k$ times in the upper triangle and equally often in the lower triangle.
+
+\[
+\Var\!\left(\sum_{t=1}^h R_t\right)=h\gamma_0+2\sum_{k=1}^{h-1}(h-k)\gamma_k.
+\]
+For independent returns variance is $h\gamma_0$. To scale Gaussian VaR, the mean grows with $h$ and the standard deviation with $\sqrt h$. But VaR of a general distribution need not obey that scaling even under independence. For an AR(1) with lag-one correlation 0.3 and two days, variance is $2.6\gamma_0$ instead of $2\gamma_0$; cumulative volatility is about 14 percent higher.
+
+An EWMA covariance obeys $\Sigma_{t+1}=\lambda\Sigma_t+(1-\lambda)x_tx_t^\top$, with $0<\lambda<1$. After $k$ iterations the historical shock weight is $(1-\lambda)\lambda^{k-1}$. Positivity: for any vector $v$, $v^\top\Sigma_{t+1}v=\lambda v^\top\Sigma_tv+(1-\lambda)(v^\top x_t)^2\ge0$ when the initial matrix is positive semidefinite. It therefore remains usable for simulating correlated shocks.
+
+\subsection{EWMA, GARCH and FHS: from forecast to scenario}
+\textbf{EWMA objective.} Give recent shocks greater weight. With $0<\lambda<1$, scalar variance is $h_{t+1}=\lambda h_t+(1-\lambda)r_t^2$ (zero mean). Historical weights are $(1-\lambda)\lambda^j$ after the initialisation term disappears; half-life is $\ln(.5)/\ln\lambda$. With $\lambda=.94$, $h_t=.0001$ and $r_t=-.02$, $h_{t+1}=.000118$, equivalent to daily volatility of 1.0863\%.
+
+\textbf{GARCH objective.} Model persistence and mean reversion to long-run variance. For $r_t=\mu+\sqrt{h_t}\epsilon_t$, with conditionally zero-mean and unit-variance innovation:
+\[h_{t+1}=\omega+\alpha(r_t-\mu)^2+\beta h_t,\quad \bar h=\frac{\omega}{1-\alpha-\beta}\quad(\alpha+\beta<1).\]
+The stationary mean follows by taking expectations: $\E[(r_t-\mu)^2]=\E h_t$. The $k$-day-ahead forecast is $\E_t h_{t+k}=\bar h+(\alpha+\beta)^{k-1}(h_{t+1}-\bar h)$. Unlike standard EWMA, the forecast reverts to $\bar h$. Volume 05 details calibration.
+
+\textbf{FHS workflow.} For each historical date $s$, compute the variance forecast using only observations before $s$, standardise the shock $z_s=(r_s-m_s)/\sqrt{h_s}$ and apply current variance $h_{t+1}$: $r_s^*=m_{t+1}+\sqrt{h_{t+1}}z_s$. For three past shocks $(-2\%,1\%,-3\%)$ and forecast volatilities $(1\%,2\%,3\%)$, residuals are $(-2,.5,-1)$. With a current volatility forecast of 2\%, scenarios become $(-4\%,1\%,-2\%)$. Replay these scenarios on the current book. Check residual quality, covariance stability and look-ahead bias. A covariance computed using observations future relative to $s$ invalidates the backtest.
+
+\Needspace{6\baselineskip}\section{Delta-gamma, full revaluation and stress}
+Delta-normal becomes inadequate for strongly nonlinear books. For Gaussian shock $x\sim\mathcal N(0,\Sigma)$, delta-gamma approximation is $X=g^\top x+\tfrac12x^\top Hx$ with symmetric $H$. Moments do not define its full distribution: diagonalization gives a weighted sum of chi-squares in the quadratic term. Its mean is $\tfrac12\operatorname{tr}(H\Sigma)$ because $\E[x_ix_j]=\Sigma_{ij}$. Linear/quadratic covariance vanishes since centered Gaussian odd moments are zero. Write $x=Az$, $AA^\top=\Sigma$, with standard $z$. Diagonalize $A^\top H A=U\Lambda U^\top$. Orthogonal invariance leaves $U^\top z$ iid standard normal. The quadratic variance is $\tfrac14\sum_i\lambda_i^2\Var(Z_i^2)=\tfrac12\sum_i\lambda_i^2$, since $\E Z_i^4=3$ and $\E Z_i^2=1$.
+\[\boxed{\Var(X)=g^\top\Sigma g+\tfrac12\operatorname{tr}(H\Sigma H\Sigma)}.\]
+\textbf{Stress tests.} A stress is not a probability forecast. A historical scenario replays observed shocks, a hypothetical scenario imposes economically plausible shocks (spot -20\%, vol +15 points, spreads +100 bp), and reverse stress searches shocks breaching a loss or capital threshold. Test crisis correlation shifts, bucketed volatility, nonparallel curves, gaps and liquidity events. Specify shock units in pricer conventions.
+
+Example: European call $S=K=100$, $T-t=.5$, $r=.02$, $q=0$, $\sigma=.2$. Reprice at $S'=92$, $\sigma'=.28$ at fixed time. The script calculates exact P\&L and compares delta-gamma-vega. Residual is not necessarily a bug: vanna, volga and higher orders are absent. For large stress, prefer full revaluation and analyze differences.
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=.82\linewidth,height=6.2cm,grid=major,grid style={gray!15},tick label style={font=\small},label style={font=\small},legend style={font=\scriptsize,draw=none,fill=white},legend pos=north east,xlabel={Shocked spot},ylabel={P\&L},]
+\addplot[teal,thick,no marks] coordinates {(75,-5.5006621) (75.5,-5.4511083) (76,-5.3985755) (76.5,-5.3429573) (77,-5.2841474) (77.5,-5.2220402) (78,-5.1565311) (78.5,-5.0875164) (79,-5.0148939) (79.5,-4.9385627) (80,-4.8584239) (80.5,-4.7743804) (81,-4.6863371) (81.5,-4.5942014) (82,-4.4978831) (82.5,-4.3972948) (83,-4.2923517) (83.5,-4.1829723) (84,-4.0690779) (84.5,-3.9505933) (85,-3.8274467) (85.5,-3.6995698) (86,-3.5668978) (86.5,-3.4293699) (87,-3.2869288) (87.5,-3.1395213) (88,-2.987098) (88.5,-2.8296138) (89,-2.6670272) (89.5,-2.499301) (90,-2.3264022) (90.5,-2.1483018) (91,-1.9649748) (91.5,-1.7764004) (92,-1.582562) (92.5,-1.3834467) (93,-1.179046) (93.5,-0.9693552) (94,-0.7543734) (94.5,-0.5341037) (95,-0.30855295) (95.5,-0.077731709) (96,0.15834585) (96.5,0.399662) (97,0.64619556) (97.5,0.89792201) (98,1.1548136) (98.5,1.4168393) (99,1.6839652) (99.5,1.9561544) (100,2.2333673) (100.5,2.5155613) (101,2.8026916) (101.5,3.0947107) (102,3.3915689) (102.5,3.6932141) (103,3.9995924) (103.5,4.3106477) (104,4.6263221) (104.5,4.9465562) (105,5.2712886) (105.5,5.6004567) (106,5.9339966) (106.5,6.271843) (107,6.6139295) (107.5,6.9601886) (108,7.3105522) (108.5,7.664951) (109,8.0233153) (109.5,8.3855748) (110,8.7516586) (110.5,9.1214953) (111,9.4950136) (111.5,9.8721416) (112,10.252807) (112.5,10.636939) (113,11.024465) (113.5,11.415314) (114,11.809413) (114.5,12.206692) (115,12.60708) (115.5,13.010506) (116,13.4169) (116.5,13.826193) (117,14.238315) (117.5,14.653199) (118,15.070777) (118.5,15.490982) (119,15.913748) (119.5,16.339009) (120,16.766701) (120.5,17.196761) (121,17.629125) (121.5,18.063731) (122,18.50052) (122.5,18.939431) (123,19.380405) (123.5,19.823384) (124,20.268312) (124.5,20.715133) (125,21.163791)};
+\addlegendentry{Exact}
+\addplot[gold,thick,no marks] coordinates {(75,-2.9437363) (75.5,-3.0112394) (76,-3.0717602) (76.5,-3.1252989) (77,-3.1718553) (77.5,-3.2114296) (78,-3.2440216) (78.5,-3.2696315) (79,-3.2882592) (79.5,-3.2999046) (80,-3.3045679) (80.5,-3.302249) (81,-3.2929479) (81.5,-3.2766645) (82,-3.253399) (82.5,-3.2231513) (83,-3.1859214) (83.5,-3.1417093) (84,-3.090515) (84.5,-3.0323385) (85,-2.9671798) (85.5,-2.8950389) (86,-2.8159158) (86.5,-2.7298105) (87,-2.636723) (87.5,-2.5366533) (88,-2.4296014) (88.5,-2.3155673) (89,-2.194551) (89.5,-2.0665525) (90,-1.9315719) (90.5,-1.789609) (91,-1.6406639) (91.5,-1.4847366) (92,-1.3218272) (92.5,-1.1519355) (93,-0.97506163) (93.5,-0.79120557) (94,-0.60036731) (94.5,-0.40254685) (95,-0.1977442) (95.5,0.014040653) (96,0.2328077) (96.5,0.45855695) (97,0.6912884) (97.5,0.93100204) (98,1.1776979) (98.5,1.4313759) (99,1.6920362) (99.5,1.9596786) (100,2.2343032) (100.5,2.51591) (101,2.8044991) (101.5,3.1000703) (102,3.4026237) (102.5,3.7121593) (103,4.0286771) (103.5,4.3521772) (104,4.6826594) (104.5,5.0201238) (105,5.3645704) (105.5,5.7159992) (106,6.0744102) (106.5,6.4398034) (107,6.8121788) (107.5,7.1915364) (108,7.5778762) (108.5,7.9711982) (109,8.3715023) (109.5,8.7787887) (110,9.1930573) (110.5,9.6143081) (111,10.042541) (111.5,10.477756) (112,10.919954) (112.5,11.369133) (113,11.825295) (113.5,12.288439) (114,12.758565) (114.5,13.235673) (115,13.719764) (115.5,14.210837) (116,14.708892) (116.5,15.213929) (117,15.725948) (117.5,16.24495) (118,16.770933) (118.5,17.303899) (119,17.843848) (119.5,18.390778) (120,18.94469) (120.5,19.505585) (121,20.073462) (121.5,20.648321) (122,21.230163) (122.5,21.818986) (123,22.414792) (123.5,23.01758) (124,23.62735) (124.5,24.244102) (125,24.867837)};
+\addlegendentry{Taylor}
+\end{axis}
+\end{tikzpicture}
+\par\small Volatility shocked to 28\%; delta-gamma-vega approximation and full repricing.
+\end{center}
+
+\subsection{Delta-gamma distribution: moments and asymmetry}
+For a centred Gaussian shock vector $x$ with covariance $\Sigma$, approximate gain $G$ by $g^\top x+\tfrac12 x^\top Hx$, where $H$ is the symmetric second-order sensitivity Hessian. The linear term has zero mean. Expanding the quadratic term, $\E[x_ix_j]=\Sigma_{ij}$, gives its mean as half the trace of $H\Sigma$.
+
+\[
+\begin{aligned}\E[G]&=\tfrac12\operatorname{tr}(H\Sigma),\\\Var(G)&=g^\top\Sigma g+\tfrac12\operatorname{tr}(H\Sigma H\Sigma).\end{aligned}
+\]
+To prove the second relation, write $x=Az$ with $AA^\top=\Sigma$ and independent standard normal $z$. Diagonalise $A^\top H A$; an orthogonal rotation preserves the law of $z$. The quadratic term becomes $\sum_i\eta_i z_i^2$; the squared normals are independent with variance 2. Covariance between linear and quadratic parts is zero because all odd centred Gaussian moments vanish. The variance of the half-quadratic term is therefore $\tfrac12\sum_i\eta_i^2$.
+
+Example: short-gamma portfolio with zero delta, $H=-0.2$ currency units per spot-unit squared, spot shock standard deviation 5. Gain is $-0.1x^2$, hence loss is distributed as $2.5\chi_1^2$. The 95 percent VaR is approximately $2.5\times3.8415=9.60$, while a delta-normal model gives zero. A barrier option generally requires full repricing.
+
+\subsection{Option stress tests: full repricing and units}
+Consider European call $S=K=100$, remaining expiry $\tau=0.5$, rate $r=2\%$, no dividend, vol 20 percent. Its Black-Scholes value is $C=SN(d_1)-Ke^{-r\tau}N(d_2)$, with $d_1=[\ln(S/K)+(r+\sigma^2/2)\tau]/(\sigma\sqrt\tau)$ and $d_2=d_1-\sigma\sqrt\tau$. Under spot shock $-8$ and vol $+0.08$ recompute both $d_i$ using $S'=92,\sigma'=0.28$, then compare values.
+
+At frozen time the delta-gamma-vega approximation uses initial sensitivities: $\Delta C\approx\Delta\,\Delta S+\tfrac12\Gamma(\Delta S)^2+\nu\,\Delta\sigma$. Vega $\nu$ per unit of vol is 100 times vega per vol point. For a long call, spot and vol contribute with opposite signs. Exact-minus-approximation residual includes vanna $\partial_{S\sigma} C\,\Delta S\Delta\sigma$ and volga $\tfrac12\partial_{\sigma\sigma}C(\Delta\sigma)^2$.
+
+A full surface may be shocked in level, skew and curvature. Specify coordinates (fixed strike or forward log-moneyness), maturities and reconstruction method. A shock generating negative volatility, violating call convexity or inconsistent prices must not be silently accepted. For barriers, initial crossing status must be fixed then evolve according to stress convention; a terminal shock alone does not capture path risk.
+
+\subsection{Why delta-normal fails for a short-gamma position}
+Consider P\&L $X=-0.1x^2$ of a delta-neutral position, where $x=5Z$ and $Z\sim\mathcal N(0,1)$ is the spot shock. Loss is $L=2.5Z^2$. Delta-normal gives zero, whereas delta-gamma reveals a nonnegative loss. Since $\Pp(Z^2\le a^2)=N(a)-N(-a)=2N(a)-1$, the level-$\alpha$ quantile is obtained with $a=N^{-1}((1+\alpha)/2)$:
+\[\boxed{\VaR_\alpha(L)=2.5[N^{-1}((1+\alpha)/2)]^2.}\]
+At 99\%, $a\approx2.5758$ and VaR is about EUR 16.59. ES is higher still. This is exact within the quadratic approximation, but a real option has higher-order terms and may change regime near a barrier. Full revaluation is then the natural benchmark.
+
+\textbf{Full revaluation example.} For the call in the preceding section, the initial Black--Scholes price is EUR 6.120654. After the shock $S=92$ and $\sigma=.28$, the price is EUR 4.538092; exact P\&L $=-1.582562$. The Taylor curve gives $-1.321827$ in this scenario. The difference $-0.260735$ results from the approximation, not necessarily an engine error. For a spot/vol stress matrix, revalue each combination and compare with the local expansion.
+
+\Needspace{6\baselineskip}\section{VaR backtesting: Kupiec and Christoffersen}
+At close $t$, forecast tomorrow's loss VaR $L_{t+1}$ using only information available at $t$. Define exception indicator $I_{t+1}=\ind_{\{L_{t+1}>\VaR_{\alpha,t}\}}$. For a calibrated continuous law, conditional exception probability is $p=1-\alpha$. A sequence of $n$ observations contains $k=\sum I_i$ exceptions. Under iid Bernoulli, likelihood is $p^k(1-p)^{n-k}$ (the combinatorial coefficient cancels in the ratio). Log likelihood and derivative are:
+\begin{align*}\ell(p)&=k\log p+(n-k)\log(1-p),\\
+\ell'(p)&=k/p-(n-k)/(1-p)=0\quad\Rightarrow\quad\hat p=k/n,\\
+LR_{uc}&=2[\ell(\hat p)-\ell(1-\alpha)].\end{align*}
+Under the null and asymptotically, $LR_{uc}\sim\chi^2_1$ (Kupiec test). Handle $k=0,n$ with $0\log0=0$; asymptotics are unreliable with few exceptions, so supplement with an exact binomial test. A good overall hit rate can conceal clustered exceptions: the model fails to react to volatility.
+
+\textbf{Independence.} Count transitions $n_{ij}$ from state $i$ to $j$, $i,j\in\{0,1\}$. Under Markov, $\hat p_{01}=n_{01}/(n_{00}+n_{01})$, $\hat p_{11}=n_{11}/(n_{10}+n_{11})$; under independence, $\hat p=(n_{01}+n_{11})/\sum n_{ij}$. The likelihood ratio compares one- and two-parameter models. Alternative log likelihood sums row log likelihoods; null log likelihood pools them.
+\[LR_{ind}=2(\ell_{Markov}-\ell_{iid}),\qquad LR_{cc}=LR_{uc}+LR_{ind}.\]
+Asymptotic degrees of freedom are 1 and 2 respectively (usual convention: consistent treatment of the first observation). Christoffersen conditional coverage tests coverage and independence. Do not mix overlapping horizons and iid tests without adjustment. Example: 1,000 days, 16 exceptions at 99\%, $LR_{uc}=3.0766$, p-value 0.0794. At 5\%, do not reject, but that is not proof of good calibration. Check power and stress episodes.
+
+\subsection{Backtesting: building likelihoods from exceptions}
+Let $I_t=\ind_{L_t>q_t}$ indicate a breach, and $p=1-\alpha$ be its expected rate. Across $n$ days with $x$ breaches the null likelihood is $p^x(1-p)^{n-x}$; under the alternative estimate unknown $\pi$ by setting the derivative of $x\ln\pi+(n-x)\ln(1-\pi)$ to zero, giving $\hat\pi=x/n$. The likelihood ratio is:
+
+\[
+LR_{uc}=2\left[x\ln\frac{\hat\pi}{p}+(n-x)\ln\frac{1-\hat\pi}{1-p}\right].
+\]
+For $n=250$, $x=8$ and 99 percent VaR, $\hat\pi=0.032$. The statistic is about 7.73 (asymptotic $\chi_1^2$ under regular conditions), above 3.84 at the 5 percent level. Small exception counts also motivate an exact binomial test. For independence count transitions $n_{ij}$ from $I_{t-1}=i$ to $I_t=j$; under the Markov alternative $\hat p_i=n_{i1}/(n_{i0}+n_{i1})$. Under independence a common parameter is used.
+
+\[
+\begin{aligned}\ell_1&=\sum_{i=0}^1[n_{i0}\ln(1-\hat p_i)+n_{i1}\ln\hat p_i],\\\ell_0&=(n_{00}+n_{10})\ln(1-\hat p)+(n_{01}+n_{11})\ln\hat p,\\LR_{ind}&=2(\ell_1-\ell_0).\end{aligned}
+\]
+Conditional coverage combines frequency and independence on the same transition sample. Clustered breaches often indicate stale volatility updating. Overlapping-horizon backtests create mechanical dependence: standard asymptotic thresholds do not apply without adjustment.
+
+\subsection{Kupiec: interpreting a frequency test result}
+The null hypothesis $H_0$ imposes the expected frequency $p=1-\alpha$; the alternative estimates frequency $\pi$ freely. The ratio compares maximised likelihoods under each hypothesis. If exceptions are far too frequent or too rare, null likelihood becomes small.
+
+For 250 days, 99\% VaR and 8 exceptions, $\hat\pi=.032$ and
+\[LR_{uc}=2[8\ln(3.2)+242\ln(.968/.99)]=7.73355.\]
+Under the $\chi_1^2$ approximation the p-value is about .00542: at a 5\% significance level, reject $H_0$. The exact binomial probability of at least 8 exceptions is .00403 (one-sided underestimation test). These tests are not identical. A p-value is not the probability that $H_0$ is true.
+\subsection{Christoffersen: same frequency, different clustering}
+The independence test seeks dependence between consecutive exceptions. Consider two illustrative 12-day sequences, each with 3 exceptions:
+\[A=(0,0,1,0,0,1,0,0,1,0,0,0),\]
+\[B=(0,0,0,0,1,1,1,0,0,0,0,0).\]
+\begin{center}\begin{tabular}{lrrrr}\toprule
+Sequence & $n_{00}$ & $n_{01}$ & $n_{10}$ & $n_{11}$\\\midrule
+A & 5 & 3 & 3 & 0\\
+B & 7 & 1 & 1 & 2\\\bottomrule\end{tabular}\end{center}
+Both have the same total frequency, but in B, $\hat p_{11}=2/3$ and $\hat p_{01}=1/8$: an exception is followed by another much more often. In A, $\hat p_{11}=0$ and $\hat p_{01}=3/8$. The test compares these probabilities with the independent model; it can detect both clustering and unusual alternation. Twelve observations are insufficient for a reliable asymptotic conclusion.
+
+\textbf{Daily workflow.} Produce the forecast before observing P\&L, record exceptions and transitions, compute statistics with the same first-day convention, and examine dates and causes of breaches. A statistical threshold is not a complete model validation.
+
+\Needspace{6\baselineskip}\section{ES backtesting and estimation uncertainty}
+Exceedances alone cannot test ES: models can have identical VaR but different tail losses. For a correctly forecast continuous distribution, conditionally on information at $t$: $\E_t[(L_{t+1}-v_t)^+]=(1-\alpha)(e_t-v_t)$ where $v_t$ is VaR and $e_t$ is ES. Proof: $(L-v)^+=(L-v)\ind_{\{L>v\}}$ and $\E_t[L\ind]=e_t(1-\alpha)$. Observed minus forecast excess has zero mean if both forecasts are correct. Construct a joint test or use joint proper scoring rules for VaR/ES; check dependence and estimate standard errors appropriately (block bootstrap or HAC). A single moment test does not characterize the distribution.
+\[Z_{t+1}=(L_{t+1}-v_t)^+-(1-\alpha)(e_t-v_t),\qquad \E_t Z_{t+1}=0.\]
+To estimate continuous-quantile uncertainty, assume iid sample and positive density $f_L$ at true quantile $v$. The CLT for indicators $\ind_{\{L_i\le v\}}$ gives variance $\alpha(1-\alpha)/n$ for empirical CDF at $v$. Linearize $F_L(v+\delta)\simeq\alpha+f_L(v)\delta$: quantile error is approximately CDF error divided by $f_L(v)$. The asymptotic standard error is $\sqrt{\alpha(1-\alpha)/n}/f_L(v)$. Low tail density means high uncertainty; bootstrap or order-statistic intervals are often more practical.
+
+\subsection{VaR test: binomial interval, power and P\&L data}
+Expected breach count is $np$, but standard deviation under independence is $\sqrt{np(1-p)}$. For 99 percent VaR and 250 days, mean 2.5, sd 1.573. Normal approximation is poor in this discrete tail; compute $\Pp(X\ge k)=\sum_{j=k}^n\binom njp^j(1-p)^{n-j}$ exactly or with stable numerical methods.
+
+If actual breach probability is 2 rather than 1 percent, mean count across 250 days is only 5. The two distributions overlap strongly; a test can lack power. Increasing observation frequency without addressing overlap does not mechanically increase information. Risk-underestimation diagnostics also examine severity, market context and model changes.
+
+Comparison needs P\&L compatible with forecast: portfolio forecast at prior close must be revalued with observed market, without new activity excluded from forecast. Actual P\&L may contain intraday trades, commissions, reserves and corrections. Retain both series and explanation of differences. A breach caused by portfolio change need not reflect failure of frozen-position risk model.
+
+\subsection{Testing exceedance severity: example}
+Consider forecast VaR of 100 and forecast ES of 140 at 95\%. Expected positive excess is $.05(140-100)=2$. If observed losses are 80, 120 and 200, positive excesses are 0, 20 and 100. Test residuals are therefore $-2,18,98$. This tiny sample cannot support a statistical rejection but shows how ES reacts to loss severity, even though only two exceptions are counted.
+
+For a longer series, calculate $\bar Z=n^{-1}\sum Z_t$; under independence and finite variance, standard error is $s_Z/\sqrt n$, where $s_Z$ is empirical residual standard deviation. Test whether the mean is compatible with zero. If residuals are dependent, use a long-run variance (HAC, heteroskedasticity and autocorrelation consistent) or suitable block bootstrap. This test concerns VaR and ES jointly: it does not identify which forecast is individually incorrect.
+
+\Needspace{6\baselineskip}\section{P\&L explain: from accounting to Greeks}
+Economic accounting distinguishes realized P\&L (trades/settlements) and unrealized P\&L (mark-to-market of remaining positions). Hypothetical P\&L freezes starting positions and applies market moves under explicit aging, cash-flow and fee conventions. Actual P\&L reflects effective trades; clean P\&L conventions vary across organizations. Never compare inconsistent definitions.
+
+Write $V(t,\mathbf x)$ and construct sequential states: time $t+h$, new spot, new curve, new vol, other factors. The sum of value differences telescopes exactly to total change. Factor order changes attribution of cross terms but not the total. Greek explain is more economic but leaves an approximation residual. Example: option delta 0.55, gamma 0.03, vega 28 per unit, theta -5 per year, spot shock -2, vol +0.01, one day $1/252$. Delta -1.10, gamma +0.06, vega +0.28, theta -0.01984, total -0.77984. If revaluation gives -0.81, residual -0.03016. Document higher orders and surface changes, then check data, conventions, fees and trades.
+\[\mathrm{Residual}=X_{\mathrm{full}}-X_{\mathrm{explained}}.\]
+Carry is expected P\&L under fixed market conditions and a given financing convention; roll-down is moving along a nonflat curve. Theta is the time derivative of price holding factors fixed. It may include some carry depending on the pricer; avoid double counting. To validate a delta hedge, isolate hedge gains and financing, dividends, costs and gamma/vega residual. Delta neutrality does not imply VaR or ES neutrality.
+
+\subsection{Exact P\&L attribution and cross residual}
+P\&L explain identifies contributions to the change in value. For factors $x,y$ and price function $V$, a move from $(x_0,y_0)$ to $(x_1,y_1)$ can be decomposed by repricing spot first and then volatility, or in the reverse order. Denote $V_{ij}=V(x_i,y_j)$. Contributions depend on order when there is interaction.
+
+\[
+\begin{aligned}A_x&=\tfrac12[(V_{10}-V_{00})+(V_{11}-V_{01})],\\A_y&=\tfrac12[(V_{01}-V_{00})+(V_{11}-V_{10})],\\A_x+A_y&=V_{11}-V_{00}.\end{aligned}
+\]
+Example: initial price 5, spot alone 7, vol alone 6, both 8.6. Spot contributes 2.3 and vol 1.3. The 0.6 interaction is split equally. Shapley-style attribution generalises this principle by averaging permutations but is expensive. A Greek-based explain is cheaper but leaves a residual to monitor; exact repricing attribution must state the order or allocation rule.
+
+\subsection{P\&L explain workflow: reconciling two dates}
+\textbf{Objective.} Explain changes in value using market moves, time roll, cash flows and new trades, without double counting any contribution.
+\begin{enumerate}[leftmargin=*]
+\item Reconstruct the prior-close portfolio and valuation. Verify prices, positions, FX conventions and relevant reserves.
+\item Compute hypothetical P\&L at frozen positions, including daily fixings and flows. Distinguish it from actual P\&L, which includes real trading activity.
+\item Build a Greek explain and a sequential-revaluation explain. Add carry, coupons and funding explicitly only if not already included.
+\item Compare totals and classify residuals: interactions, higher orders, surface differences, data, trades or implementation anomalies.
+\end{enumerate}
+\textbf{Numerical case.} For the preceding delta-gamma-vega-theta example, full P\&L is EUR $-0.81$ per unit. With 100 contracts and multiplier 100, contributions are:
+\begin{center}\begin{tabular}{lr}\toprule
+Source & P\&L (EUR)\\\midrule
+Delta & -11000.00\\
+Gamma & 600.00\\
+Vega & 2800.00\\
+Theta & -198.41\\\midrule
+Greek explain & -7798.41\\
+Full revaluation & -8100.00\\
+Residual & -301.59\\\bottomrule\end{tabular}\end{center}
+If the desk also holds $-5500$ shares during the EUR $-2$ spot shock, the hedge generates EUR $+11000$ excluding dividends and funding. It neutralises the delta term but not gamma, vega or theta. Book hedge funding and costs to obtain final economic P\&L.
+
+\Needspace{6\baselineskip}\section{Liquidity, concentration, limits and model risk}
+Mid prices are not always executable. For quantity $Q$, mid $m$, half-spread $s$ in price units and average impact $I(Q)$, approximate cost is $|Q|[s+I(Q)]$ plus commission. An illustrative relative impact model is $Y\sigma\sqrt{|Q|/ADV}$, where $ADV$ is average daily volume in matching units, $Y$ a calibrated coefficient and $\sigma$ daily volatility. It is empirical, not a universal law. Example: 50,000 shares on ADV 200,000, $\sigma=.02$, $Y=1$ gives illustrative 1\% relative impact; spread is additional. Concentrated portfolios cannot assume instant liquidation.
+
+Liquidity stress can widen spread, reduce ADV, lengthen horizons and raise correlations. Reverse stress may solve $\min_x x^\top\Sigma^{-1}x$ subject to $-\Delta V(x)\ge L_{lim}$: minimize Mahalanobis distance for a given loss threshold, not an exact probability. In the linear zero-mean case the multiplier solution is $x^*=-L_{lim}\Sigma g/(g^\top\Sigma g)$, since $g^\top x=-L_{lim}$. Nonlinearity and local optima require multiple starts and plausible scenarios.
+
+Governance: factor and book limits, independent price verification (IPV), data controls, independent validation, exception tracking, escalation thresholds and action plans. Document factor coverage, approximations, calibration, stability and intended use. A result below limits does not replace judgment on liquidity or model risk.
+
+\subsection{Concentration, liquidity and counterparty risk}
+Concentration risk arises when a few exposures or factors dominate distribution. For long-only weights summing to one, Herfindahl index $H=\sum_iw_i^2$ ranges from $1/n$ (equal weights) to 1 (one asset). Effective position count $1/H$ diagnoses capital concentration, not risk. Equal-weight names with similar betas can concentrate risk on one factor.
+
+Market liquidity risk concerns ability to sell at expected price. Funding liquidity risk concerns ability to meet margin calls or refinance positions. An economic hedge may reduce VaR but increase near-term margin calls. Example: short futures hedge long equity exposure; market rise creates daily cash loss on futures while equity gains are unrealised. Cash must be available.
+
+Counterparty risk is default risk before settlement. For future value $V_t$ and eligible collateral $C_t$, simplified positive exposure $E_t=(V_t-C_t)^+$. EE (expected exposure) is its expectation, PFE (potential future exposure) a quantile. Unlike frozen-position loss VaR, exposure is positive and evaluated across future horizons. With wrong-way risk, default probability rises in high-exposure scenarios. Counterparty-credit regulatory models and conventions are not detailed here.
+
+\subsection{Liquidation cost and exit horizon}
+For a position of 50,000 shares at EUR 100, half-spread EUR 0.05 and illustrative average impact of 1\% of mid, estimated liquidation cost is $50000(0.05+1)=52500$ EUR, excluding commission. Market risk measured at mid does not automatically cover this cost.
+
+If average daily volume is 200,000 shares and participation is capped at 10\%, daily tradable quantity is 20,000 shares. Minimum horizon is $\lceil50000/20000\rceil=3$ sessions under this constant-liquidity assumption. In stress, accessible volume and impact may change. The impact model is only an empirical approximation requiring calibration.
+\key{Do not confuse price risk, liquidation risk and cash needs. A hedge may improve one metric while worsening another.}
+
+\Needspace{6\baselineskip}\section{Introduction to FRTB: prudential context}
+The Fundamental Review of the Trading Book (FRTB) is the Basel bank market-risk framework. The international standard distinguishes a standardized approach and internal models approach (IMA). In IMA, 97.5\% ES, liquidity horizons, stressed calibration, factor eligibility, backtesting and P\&L attribution tests are central. Non-modellable factors receive dedicated treatment. Regulatory attribution compares risk-theoretical P\&L with desk hypothetical P\&L; it is not identical to daily Greek explain. The standardized approach includes sensitivity, default and residual risk charges. These principles are not an exhaustive capital calculation. Local transposition, dates and scope depend on jurisdiction; no local timetable is asserted here. Indicative reference: Basel Framework, MAR10, MAR20--MAR23, MAR30--MAR33, MAR99.
+\url{https://www.bis.org/committees/bcbs/basel-framework/standard/mar}
+
+\subsection{Prudential framework: distinguish capital, risk and validation}
+FRTB (Fundamental Review of the Trading Book) is a Basel framework for market risk capital. A portfolio's economic ES is not regulatory capital. The standardised approach combines delta, vega and curvature sensitivity charges, default and residual risk charges; the internal models approach has desk eligibility and factor modellability requirements. Liquidity horizons and stress enter regulatory ES calculations.
+
+A non-modellable factor is not a zero-risk factor: insufficient eligible observations require special treatment. Regulatory P\&L attribution compares framework-defined measures, not simply front-office P\&L against accounting P\&L. Model migration must preserve those conventions and scopes, not just aggregate VaR.
+
+Reference: Basel Committee, \href{https://www.bis.org/committees/bcbs/basel-framework}{Basel Framework}, chapters MAR10, MAR31 and MAR33. Local rules and implementation dates may differ; this chapter explains concepts, not a complete regulatory calculation procedure.
+
+\subsection{Three objects that must not be confused}
+\begin{center}\small\begin{tabularx}{\linewidth}{@{}lYY@{}}\toprule
+Object & Question & Use\\\midrule
+Economic ES & What is average loss severity under the chosen model? & Risk management and limits\\
+Prudential capital & What amount follows from applicable rules? & Compliance and solvency\\
+P\&L attribution & Are the framework-defined P\&L series sufficiently consistent? & Model quality and factor mapping\\\bottomrule\end{tabularx}\end{center}
+Prudential calculation depends on entity-, jurisdiction- and period-specific rules. This chapter is conceptual: it supplies no local implementation dates or exhaustive capital formula. For a real implementation, use the applicable framework version and approved internal policy.
+
+\Needspace{6\baselineskip}\section{Numerical checks and interpretation}
+The synthetic benchmark from the previous edition, retained here without rerunning the simulation, uses 200,000 synchronous Gaussian shocks and checks empirical VaR and ES against analytical references. It handles empirical atoms without rounding tail size and implements likelihood ratios. Results are reproducible with seed 2026, subject to numerical library versions. On the EUR 1m book, MC VaR EUR 26,946.24 and MC ES EUR 32,120.13 versus theoretical EUR 26,930.79 and EUR 32,122.47. Tests verify simple cases, not real-world risk-model validity.
+
+\subsection{Migration validation: regression-testing protocol}
+The purpose is to verify that the target engine reproduces the source engine's conventions and economic target, except for approved differences. Proceed by layers: market data, unit prices, Greeks, instrument-by-instrument scenarios, aggregation, then VaR/ES. Compare identical scenarios rather than final quantiles alone.
+
+For each scenario $j$, compute $e_j=L_j^{\rm new}-L_j^{\rm ref}$ and test $|e_j|\le a_{\rm tol}+r_{\rm tol}|L_j^{\rm ref}|$. Absolute and relative thresholds are chosen according to units and risk. A one-cent price difference may be negligible for one option but material after multiplication by one million units. Also record maximum error, mean absolute error, quantiles and the scenarios responsible for differences.
+
+\textbf{Incremental validation.} Migrate one instrument family at a time, then cross-family interactions; isolate accepted differences and establish a versioned reference. Add boundary cases (zero spot where supported, admissible negative rates, low volatility, maturity, missing fixing, corporate action). For Monte Carlo use common shocks and separately control statistical error. Put-call parity, price bounds and replication cash-flow equality are useful independent tests. An identical aggregate result can mask two offsetting errors.
+
+\Needspace{6\baselineskip}\section{Risk attribution: contributions and ES allocation}
+A global risk amount does not identify the dominant instrument. Let $w_i$ be signed monetary exposure to factor $i$, and $X_i$ loss per unit exposure over the horizon. Total loss is $L(w)=\sum_iw_i X_i$. Under Gaussian assumptions let $\mu=\E X$ and $\Sigma=\Cov(X)$. For $s=\sqrt{w^\top\Sigma w}>0$, set $k_\alpha=N'(N^{-1}(\alpha))/(1-\alpha)$. Then $\ES_\alpha=w^\top\mu+k_\alpha s$. Marginal contribution measures change in ES per additional exposure unit; total contribution multiplies sensitivity by the existing exposure. Derive explicitly using the chain rule.
+\begin{align*}
+\frac{\partial}{\partial w_i}(w^\top\Sigma w)&=2(\Sigma w)_i,\\
+\frac{\partial s}{\partial w_i}&=\frac{(\Sigma w)_i}{s},\\
+M_i=\frac{\partial\ES_\alpha}{\partial w_i}&=\mu_i+k_\alpha\frac{(\Sigma w)_i}{s},\\
+RC_i&=w_iM_i,\\
+\sum_i RC_i&=w^\top\mu+k_\alpha\frac{w^\top\Sigma w}{s}=\ES_\alpha.
+\end{align*}
+In a general continuous distribution differentiable in $w$, the variational representation of ES permits differentiation while holding the optimal threshold $z$ fixed to first order (envelope theorem). If the quantile is unique, losses are integrable and differentiation under expectation is justified, then
+\begin{align*}
+\partial_{w_i}\ES_\alpha&=\frac{1}{1-\alpha}\E[X_i\ind_{L>z}],\\
+&=\E[X_i\mid L>\VaR_\alpha].
+\end{align*}
+This means a line's risk is measured in the worst scenarios of the entire portfolio, not in its own worst isolated scenarios. In discrete data, include a fraction of the threshold scenario and use a consistent tie rule; marginal contributions may not be unique. A hedge can have negative contribution: removing it increases risk. Factor limits and portfolio limits complement each other.
+
+\textbf{Numerical case.} Reuse $w=(600000,400000)$ and daily shock covariance $\Sigma_{11}=.0004$, $\Sigma_{22}=.0001$, $\Sigma_{12}=.00006$. Calculate the two variance contributions:
+\begin{align*}
+(\Sigma w)_1&=240+24=264,\\
+(\Sigma w)_2&=36+40=76,\\
+w_1(\Sigma w)_1&=158400000,\\
+w_2(\Sigma w)_2&=30400000,\\
+s^2&=188800000.
+\end{align*}
+Risk shares are 83.90\% and 16.10\%, while capital shares are 60\% and 40\%. With zero mean, Gaussian VaR and ES share the same relative allocation. Nonlinear attribution requires repricing instruments scenario by scenario and identifying contributors in the common tail.
+
+\subsection{Marginal contribution, total contribution and allocation}
+An asset's marginal risk is the derivative of the risk measure as its exposure changes; total contribution multiplies that derivative by exposure. For volatility $s(w)=\sqrt{w^\top\Sigma w}$, $RC_i=w_i(\Sigma w)_i/s$. Contributions sum exactly to $s$ by degree-one homogeneity.
+
+In the preceding example, total variance is 188800000. The volatility contributions in euros are:
+\[RC_1=\frac{158400000}{13740.45}\approx11528.0,\qquad RC_2=\frac{30400000}{13740.45}\approx2212.45.\] A 60/40 capital allocation is not a 60/40 risk allocation. Risk budgeting seeks weights satisfying $RC_i=b_i s$, with budgets $b_i$ summing to one. Volume 10 studies ERC and constrained optimisation.
+\subsection{Scenario-based ES attribution}
+For position losses $l_{ij}$ and total losses $L_j=\sum_i l_{ij}$, construct tail masses $a_j$ by sorting only $L_j$. Define $RC_i^{ES}=\sum_j a_j l_{ij}/(1-\alpha)$. Linearity gives $\sum_i RC_i^{ES}=\ES_\alpha(L)$. This allocation uses the common tail: an instrument may generate a gain in the worst book scenarios, hence a negative contribution. Threshold mass allocation must be consistent when losses are tied.
+
+\Needspace{6\baselineskip}\section{Worked example: historical VaR and exceptions}
+Suppose today's portfolio is long 1000 shares at EUR 50 and short 2 futures with EUR 10,000 exposure each. Shocks are synchronized relative returns. Ignore funding and fees over the day. Linear P\&L is $50000r_S-20000r_F$; loss is its opposite. Six teaching scenarios are available. The aim is to see the entire calculation; six observations are insufficient for actual tail estimation.
+\begin{center}\begin{tabular}{rrrrr}\toprule
+Scenario & $r_S$ & $r_F$ & P\&L (EUR) & $L$ (EUR)\\\midrule
+1 & 1\% & .5\% & 400 & -400\\
+2 & -2\% & -1\% & -800 & 800\\
+3 & .5\% & 1\% & 50 & -50\\
+4 & -4\% & -3\% & -1400 & 1400\\
+5 & 0\% & -1\% & 200 & -200\\
+6 & -1\% & 2\% & -900 & 900\\\bottomrule
+\end{tabular}\end{center}
+Sorted losses are $(-400,-200,-50,800,900,1400)$. Choose $\alpha=.75$: $\lceil6\alpha\rceil=5$, hence VaR=900. Worst 25\% represent 1.5 observations, the largest loss plus half the second largest. ES=$(1400+900/2)/1.5=1233.33$. Adding a hedge producing gains in scenario 4 may change which scenarios are worst: re-sort the whole portfolio.
+
+For daily monitoring, forecast $v_t$ before day $t$, then observe $L_t$. An exception is $I_t=\ind_{L_t>v_t}$. Under a correctly calibrated continuous model, indicators have conditional probability $p=1-\alpha$. For $n$ independent days, $K=\sum I_t\sim\mathcal B(n,p)$. Its mass function counts sequences having $k$ exceptions:
+\[\Pp(K=k)=\binom nkp^k(1-p)^{n-k}.\]
+With 250 days and 99\% VaR, expected $K$ is 2.5, not zero. One exception does not automatically imply a model error. A frequency test examines whether count is compatible with the model; an independence test examines clustering. For a small sample one can calculate an exact binomial tail probability instead of relying exclusively on an asymptotic test. Compare realized and hypothetical P\&L: realized includes intraday activity and fees according to convention; hypothetical freezes yesterday's positions and applies today's market. Document differences before judging VaR.
+
+\subsection{Exercise: allocating historical portfolio ES}
+Scenario 4 (total loss 1400) consists of EUR 2000 stock loss and EUR 600 futures gain, hence futures loss of $-600$. Scenario 6 (total loss 900) contains EUR 500 stock loss and EUR 400 futures loss. For 75\% ES, retain scenario 4 and half of scenario 6:
+\[RC_S=\frac{2000+.5(500)}{1.5}=1500,\qquad RC_F=\frac{-600+.5(400)}{1.5}=-266.67.\]
+The sum is EUR 1233.33, the portfolio ES. The hedge reduces risk in the common tail, even though some futures observations are adverse. Do not interpret these six scenarios as a reliable estimate of the real distribution.
+
+\Needspace{6\baselineskip}\section{Stress tests: curve, skew and reverse stress}
+A stress test reprices conditional on a specified scenario, with no requirement to assign it a probability. Unlike VaR it can explore events absent from history. For an option book, a spot-only shock can underestimate a crisis if volatility and skew shift simultaneously. Construct a table crossing spot and vol shocks, holding or changing skew under a documented rule. For a bond portfolio define level, slope and curvature shocks. Level: all zero rates $y(T)$ increase by $\delta$. Slope: short rates fall and long rates rise, or vice versa. Curvature: middle maturities move relative to endpoints. Recompute coherent discounts and forwards, not just one rate.
+\begin{center}\begin{tabularx}{\linewidth}{lYYY}\toprule
+Factor & Level & Slope & Curvature\\\midrule
+1Y & +50 bp & -25 bp & -25 bp\\
+5Y & +50 bp & 0 bp & +50 bp\\
+10Y & +50 bp & +25 bp & -25 bp\\\bottomrule\end{tabularx}\end{center}
+Example: portfolio with key rate DV01 of 200, -100, 400 EUR/bp at the three pillars, positive DV01 convention for loss upon a rise. Under parallel +50 bp, approximate loss is $50(200-100+400)=25000$. Slope loss $-25(200)+0(-100)+25(400)=5000$. Curvature loss $-25(200)+50(-100)-25(400)=-20000$ (gain). Aggregate DV01 of 500 EUR/bp is therefore insufficient for other scenarios. Convexity and interactions can make approximations inaccurate for large shocks.
+
+\textbf{Reverse stress.} Starting from loss limit $L^*$, seek scenarios that breach it. Under linear approximation $L=-g^\top x$, positive-definite covariance $\Sigma$ and Mahalanobis distance $x^\top\Sigma^{-1}x$, find minimum-distance shock satisfying $-g^\top x=L^*>0$. Lagrangian $\frac12 x^\top\Sigma^{-1}x+\lambda(g^\top x+L^*)$.
+\begin{align*}
+\Sigma^{-1}x+\lambda g&=0\quad\Rightarrow\quad x=-\lambda\Sigma g,\\
+-g^\top x&=\lambda g^\top\Sigma g=L^*,\\
+\boxed{x^*=-\frac{L^*}{g^\top\Sigma g}\Sigma g.}
+\end{align*}
+This gives a candidate scenario consistent with estimated covariance, not the only dangerous scenario. For nonlinear products, solve an optimization with full repricing, market constraints and multiple starting points. A shock very unlikely under Gaussian assumptions is not necessarily impossible: analyze tails, regime shifts, liquidity and default risk separately.
+
+\subsection{Reverse stress: interpreting minimum distance}
+The optimal scenario minimises distance, not loss. Substituting $x^*$ into $d^2=x^\top\Sigma^{-1}x$ gives:
+\[d_{\min}^2=\frac{(L^*)^2}{g^\top\Sigma g},\qquad d_{\min}=\frac{L^*}{\sigma_X}.\]
+For the EUR 1 million linear book with $g=(600000,400000)^\top$, $\Sigma$ from chapter 3 and target loss $L^*=50000$, $\Sigma g=(264,76)^\top$. The minimum-distance shock is
+\[x^*=-\frac{50000}{188800000}\begin{pmatrix}264\\76\end{pmatrix}\approx\begin{pmatrix}-.06992\\-.02013\end{pmatrix}.\]
+The assets therefore fall about 6.99\% and 2.01\%, respectively. Verify $-g^\top x^*=50000$; minimum distance is 3.64. This is a diagnostic under a given covariance, not a certain crisis probability. For an option book, verify the scenario by full revaluation and search for other scenarios exceeding the limit.
+
+\Needspace{6\baselineskip}\section{Case study: an option book under joint shocks}
+Consider a book long 100 calls and short 60 puts, same strike and expiry, unit multiplier. Both are European. Spot 100, strike 100, maturity one year, continuous rate 5\%, zero dividends and volatility 20\%. Compute per-unit Greeks with Black--Scholes. A short put reverses all its Greeks. Net exposure is therefore long 40 units of the common option gamma and vega, but delta is not the delta of 40 calls: put-call parity explains the difference.
+
+\[
+\begin{aligned} C-P&=S-Ke^{-r\tau},\\ \Delta_P&=\Delta_C-1,\\ \Gamma_C&=\Gamma_P,\quad \nu_C=\nu_P,\\ \Delta_{\rm book}&=100\Delta_C-60(\Delta_C-1)=40\Delta_C+60,\\ \Gamma_{\rm book}&=40\Gamma_C,\quad\nu_{\rm book}=40\nu_C.\end{aligned}
+\]
+The call is worth 10.45058 and the put 5.57353. Call delta is 0.636831, gamma 0.018762 and vega 37.5240 per unit volatility (0.37524 per vol point). The book is worth about 710.6468, with delta 85.4732, gamma 0.75048 and vega 1500.96 per unit. Shorting 85.4732 shares makes instantaneous delta zero; gamma and vega are unchanged. Cash from the sale must be booked to preserve value.
+
+Take an instantaneous spot shock of -10 and volatility shock of +5 points, with no passage of time or rate change. Delta-gamma-vega P\&L of the unhedged book is the sum of three terms. The delta hedge only cancels the first. The full-revaluation residual includes vanna, volga and higher orders; it is not operational unexplained P\&L until these terms are investigated.
+
+\[
+\begin{aligned}\Delta V_{\rm lin+quad}&=85.4732(-10)+\tfrac12(.75048)(-10)^2+1500.96(.05)\\&\simeq -742.16,\\ \Delta V_{\rm hedged}&\simeq 112.57.\end{aligned}
+\]
+The hedged loss becoming a gain does not make the book risk-free. A long gamma and vega position retains theta losses, financing, jump, smile and hedge-basis risks. In a real market scenario apply the shocked volatility surface using the specified moneyness convention, independently revalue puts and calls, then add cash positions. Put-call parity checks on the surface and Greeks are useful before aggregating risk.
+
+\subsection{Exact revaluation and hedge comparison}
+Recompute both option prices in the preceding case with $S'=90$, $\sigma'=.25$, unchanged strike and rates. Black--Scholes gives $C'=6.869814$, $P'=11.992757$. The table reconciles the results:
+\begin{center}\begin{tabularx}{\linewidth}{@{}Yrrr@{}}\toprule
+Position & Initial value & Shocked value & P\&L\\\midrule
+100 long calls & 1045.058 & 686.981 & -358.077\\
+60 short puts & -334.412 & -719.565 & -385.154\\\midrule
+Option book & 710.647 & -32.584 & -743.231\\
+Spot hedge & --- & --- & 854.732\\\midrule
+Hedged P\&L & --- & --- & 111.501\\\bottomrule\end{tabularx}\end{center}
+Hedged Taylor P\&L is about EUR 112.57 and exact hedged P\&L is EUR 111.50. The difference is approximately EUR $-1.07$. This case excludes time roll, dividends and funding costs. The market value of the hedge includes cash offsetting the initial share sale. For a QIS strategy, delta hedging rebalanced across dates requires self-financing accounting and explicit costs: comparing option prices alone is insufficient.
+\begin{center}\begin{tikzpicture}\begin{axis}[revision,width=.8\linewidth,height=4.8cm,ybar,bar width=15pt,symbolic x coords={Unhedged,Hedged},xtick=data,ymin=-850,ymax=250,ylabel={P\&L (EUR)},enlarge x limits=.4,legend pos=south east]
+\addplot[fill=navy!75,draw=navy] coordinates {(Unhedged,-742.16) (Hedged,112.57)};\addlegendentry{Taylor}
+\addplot[fill=teal!75,draw=teal] coordinates {(Unhedged,-743.231) (Hedged,111.501)};\addlegendentry{Exact repricing}
+\end{axis}\end{tikzpicture}\end{center}
+
+\Needspace{6\baselineskip}\section{Interview questions and worked exercises}
+\qa{1. Does 99\% VaR of EUR 10m mean maximum loss is EUR 10m?}{No; it is a quantile. Under continuous calibration, 1\% of losses exceed it. ES, not VaR, measures their severity.}
+\qa{2. Why can a zero-net book be risky?}{Two EUR 1m legs give EUR 2m gross. A 3\% return difference produces EUR 30k P\&L despite zero net.}
+\qa{3. Is VaR always subadditive?}{No: independent 4\% defaults with loss 100 each give 95\% VaR zero separately, but 100 together.}
+\qa{4. Why is ES harder to estimate?}{It uses rare tail losses, with effective count $n(1-\alpha)$. It is sensitive to extremes and dependence.}
+\qa{5. Why simulate shocks under P and price under Q?}{P describes future statistical risk; Q values cash flows in each state. Risk-neutral exercise probability is not a historical forecast.}
+\qa{6. When is square-root-of-time exact?}{For variance of iid finite-variance increments; it also scales centered Gaussian VaR. Drift, autocorrelation and nonlinearity require adjustment.}
+\qa{7. Does zero delta imply zero risk?}{No: gamma, vega, rates, gaps and costs remain. A vol rise can hurt a delta-neutral short straddle.}
+\qa{8. What does EUR 1,200 DV01 mean?}{Under positive-loss convention, a parallel one-bp increase costs about EUR 1,200. A 25-bp shock gives EUR -30,000 linear P\&L.}
+\qa{9. Why bucket vega?}{The surface can deform by maturity and strike; zero aggregate vega does not hedge term-structure steepening.}
+\qa{10. What is correlation stress?}{Change factor dependence and rebuild a valid matrix. Do not tweak isolated correlations until the matrix is non-PSD.}
+\qa{11. HS versus FHS?}{HS directly replays shocks; FHS standardizes old shocks by ex ante vol and scales by current vol.}
+\qa{12. How handle negative-vol scenarios?}{Use relative/log shocks or rebuild an admissible surface, document floors and assess impact.}
+\qa{13. What does Kupiec test?}{Exception frequency, not clustering. Christoffersen adds transition dependence.}
+\qa{14. Does nonrejection validate a model?}{No: absence of rejection is not proof, especially with few tail observations. Add stress, attribution and stability tests.}
+\qa{15. Why compare hypothetical P\&L to risk?}{Freezing positions separates market moves from new trades. Align cash flows, aging and factors too.}
+\qa{16. Is a P\&L explain residual necessarily a bug?}{No: truncated Taylor, factor interactions and conventions can explain it. Reprice exactly, isolate factors, then examine implementation.}
+\qa{17. Why is minimum-variance hedge not necessarily delta hedge?}{The former uses statistical P\&L covariances; the latter neutralizes a local derivative. They coincide only under particular conditions.}
+\qa{18. Market risk versus liquidity risk?}{The former concerns value changes; the latter execution costs and feasibility. They can reinforce one another.}
+\qa{19. Why is futures exposure not its market value?}{Variation margin resets contract value; future P\&L still depends on contract count, multiplier and price.}
+\qa{20. What does FRTB change conceptually?}{It combines tail risk, liquidity horizons, factor quality and desk tests. Capital is not simply scaled VaR.}
+\qa{21. Exercise: normal loss mean EUR 2k, sd EUR 10k; 95\% VaR and ES?}{VaR $=2+1.64485\times10=18.4485$ k. ES $=2+10N'(1.64485)/.05\approx22.627$ k. Mean is not multiplied by the quantile.}
+\qa{22. Exercise: two P\&Ls with vol 100 and 60, correlation -0.5.}{Variance $10000+3600-6000=7600$, sd 87.18. Compare with 160 for correlation 1.}
+\qa{23. Exercise: $\Cov(X,Y)=30$, $\Var(Y)=20$, $\Var(X)=100$.}{Hedge $h=-1.5$; residual variance $100-900/20=55$. Verify $\Var(Y)>0$.}
+\qa{24. Exercise: 250 days, 99\% VaR, expected exceptions?}{2.5 on average, sd $\sqrt{250(.01)(.99)}=1.573$. Count is integer, expectation is not.}
+\qa{25. Exercise: option stress, $\Delta=.4$, $\Gamma=.05$, Vega=20, spot -5 and vol +2 points.}{Approximate P\&L $-.4\times5+.5(.05)25+20(.02)=-.975$. Repricing residual includes vanna and volga.}
+\qa{26. Exercise: reverse stress of a book with EUR 10k volatility and EUR 50k loss target.}{In a linear Gaussian model, minimum Mahalanobis distance 5; vector proportional to $-\Sigma g$. Distance does not guarantee probability under non-Gaussian law.}
+
+\subsection{Additional reasoning questions}
+\qa{1. Can VaR be negative?}{Yes, if loss quantile is negative: selected confidence corresponds to a gain. Do not truncate without a convention.}
+\qa{2. Why must historical ES handle atoms?}{The tail must have exactly mass $1-\alpha$, possibly a fraction of scenarios at the quantile.}
+\qa{3. Zero delta, negative gamma: what risk?}{A spot move in either direction may create quadratic loss ignored by delta-normal.}
+\qa{4. What is a non-modellable factor?}{A factor failing regulatory eligible observation criteria, not a zero-risk factor.}
+\qa{5. How do stress and VaR differ?}{VaR is a distribution quantile at a given horizon; stress is a deterministic or conditional scenario, possibly without assigned probability.}
+\qa{6. What does negative DV01 mean?}{Under the loss-for-one-bp-rise convention the portfolio gains locally when rates rise.}
+\qa{7. Why can a level hedge fail?}{Slope and curvature risk are not cancelled by zero parallel exposure.}
+\qa{8. How to attribute a spot-vol interaction?}{Averaging contributions across the two repricing orders allocates interaction symmetrically.}
+\qa{9. Why may calm history underestimate ES?}{Few tail scenarios and correlations differ in stress; complement with scenarios and model diagnostics.}
+\qa{10. Is passing Kupiec sufficient?}{No. It tests breach frequency; independence, loss severity and stability also matter.}
+
+\subsection{Validation and production interview questions}
+\qa{37. Why compare scenarios individually during a migration?}{Opposing errors can cancel in aggregate price or VaR. Instrument-, factor- and scenario-level comparisons locate the source of differences.}
+\qa{38. What is the risk of using FHS volatilities estimated with the entire history?}{Volatility forecast for the date of a shock must use information available before that date; otherwise look-ahead bias is introduced.}
+\qa{39. Two models have identical 99\% VaR. Is their ES identical?}{No. VaR specifies a threshold, not the shape of the tail. Losses beyond that quantile may differ substantially.}
+\qa{40. Why is delta-normal VaR inadequate for a delta-neutral short straddle?}{A spot-only delta approximation ignores negative gamma and negative vega. Even including linear vega leaves out gamma. Full revaluation or a delta-gamma-vega approximation represents these risks.}
+\qa{41. A desk wishes to retain variance risk. Should gamma be neutralised?}{Not necessarily: gamma is precisely an intended exposure in a delta-hedged volatility strategy. Define the targeted factor before building the hedge.}
+\qa{42. Why does the sum of stand-alone ES values not provide risk contributions?}{Each stand-alone ES uses its own tail. Book ES allocation uses the same extreme scenarios of the aggregate portfolio.}
+
+\Needspace{6\baselineskip}\section{Formula sheet, notation and references}
+\begin{tabularx}{\linewidth}{lY}\toprule
+$L=-X$ & Loss; P\&L $X$\\
+$g,H,\Sigma$ & Gradient, Hessian, covariance\\
+$N,N',N'',z_\alpha$ & Gaussian CDF, density, quantile\\
+VaR, ES & Value at Risk, Expected Shortfall\\
+DV01, CS01 & Rate/spread sensitivity per basis point\\
+HS, FHS & Historical simulation, filtered historical simulation\\
+$LR_{uc},LR_{ind},LR_{cc}$ & Unconditional coverage, independence, conditional coverage\\
+FRTB, IMA, PLA & Fundamental Review of Trading Book, internal models approach, P\&L attribution\\\bottomrule
+\end{tabularx}
+Further reading (indicative bibliography, not reproduction): Jorion, \emph{Value at Risk}; McNeil, Frey, Embrechts, \emph{Quantitative Risk Management}; Rockafellar and Uryasev (2000), Optimization of Conditional Value-at-Risk; Kupiec (1995), Techniques for verifying the accuracy of risk measurement models; Christoffersen (1998), Evaluating interval forecasts; Basel Framework MAR (link in prudential chapter).
+\end{document}

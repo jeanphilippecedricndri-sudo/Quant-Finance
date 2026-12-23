@@ -1,0 +1,1251 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=18mm,top=20mm,bottom=19mm,headheight=15pt]{geometry}
+\usepackage[T1]{fontenc}\usepackage[utf8]{inputenc}
+\usepackage{lmodern,amsmath,amssymb,mathtools,booktabs,tabularx,array,xcolor,enumitem,fancyhdr,microtype,hyperref,pgfplots,needspace}
+\pgfplotsset{compat=1.18}
+\pgfplotsset{revision/.style={width=.92\linewidth,height=5.1cm,axis lines=left,grid=major,grid style={gray!15},tick label style={font=\scriptsize},label style={font=\small},title style={font=\small\bfseries\color{navy}},legend style={font=\scriptsize,draw=none,fill=white},legend cell align=left,no markers}}
+\newcommand{\sub}[1]{\par\Needspace{4\baselineskip}\vspace{4pt}{\bfseries\color{navy}#1}\par}\allowdisplaybreaks[1]
+\definecolor{navy}{HTML}{18334D}\definecolor{teal}{HTML}{087F82}\definecolor{muted}{HTML}{536579}\definecolor{pale}{HTML}{EDF5F5}\definecolor{gold}{HTML}{B66A25}\definecolor{purple}{HTML}{74569A}
+\hypersetup{colorlinks=true,linkcolor=teal,urlcolor=teal,pdfauthor={Jean Philippe N'DRI, QIS Quant},pdftitle={Volume 10 - Allocation d actifs et construction de portefeuille}}
+\pagestyle{fancy}\fancyhf{}\fancyhead[L]{\small\bfseries\color{navy}QUANT FINANCE / VOLUME 10}\fancyhead[R]{\small\color{muted}FICHES DE RÉVISION}\fancyfoot[L]{\footnotesize\color{muted}Édition française}\fancyfoot[R]{\small\bfseries\thepage}\renewcommand{\headrulewidth}{0.4pt}
+\setlength{\parindent}{0pt}\setlength{\parskip}{6pt}\setlength{\abovedisplayskip}{7pt}\setlength{\belowdisplayskip}{7pt}
+\setlist[itemize]{leftmargin=*,nosep,topsep=3pt}\renewcommand{\arraystretch}{1.2}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcommand{\E}{\mathbb E}\newcommand{\Var}{\operatorname{Var}}\newcommand{\Cov}{\operatorname{Cov}}\newcommand{\R}{\mathbb R}\newcommand{\Q}{\mathbb Q}\newcommand{\Pp}{\mathbb P}\newcommand{\F}{\mathcal F}\newcommand{\ind}{\mathbf 1}\newcommand{\dd}{\mathrm d}\newcommand{\VaR}{\operatorname{VaR}}\newcommand{\ES}{\operatorname{ES}}\newcommand{\argmin}{\operatorname*{arg\,min}}\newcommand{\argmax}{\operatorname*{arg\,max}}
+\newcommand{\key}[1]{\par\smallskip\noindent\colorbox{pale}{\parbox{\dimexpr\linewidth-2\fboxsep\relax}{\textbf{\color{teal}À retenir.} #1}}\par\smallskip}
+\newcommand{\qa}[2]{\par\Needspace{4\baselineskip}\textbf{#1}\par #2\par\smallskip}
+\emergencystretch=2em
+\setcounter{tocdepth}{1}
+\makeatletter\renewcommand*\l@section{\@dottedtocline{1}{0em}{2.2em}}\makeatother
+\usepackage{titlesec}\titleformat{\section}{\Large\bfseries\color{navy}}{\color{teal}\thesection}{.8em}{}[\vspace{2pt}\titlerule]\titleformat{\subsection}{\large\bfseries\color{navy}}{\thesubsection}{.7em}{}
+\providecommand{\N}{\mathcal N}\providecommand{\G}{\mathcal G}\providecommand{\HH}{\mathcal H}\providecommand{\step}[1]{\par\smallskip\textbf{\color{teal}#1}\par}\providecommand{\refnote}[1]{\par\smallskip{\footnotesize\color{muted}#1.}\par}
+\begin{document}
+{\color{teal}\small\bfseries QUANTITATIVE FINANCE INTERVIEW HANDBOOK / 10}\par
+{\raggedright\Huge\bfseries\color{navy}Allocation d’actifs et\par construction de portefeuille\par}
+{\large\color{muted}Préparation aux entretiens quantitatifs / Front Office et QIS}\par\vspace{4pt}{\normalsize\color{navy}\textbf{Auteur :} Jean Philippe N'DRI, QIS Quant}\par\vspace{4pt}\hrule height .7pt\vspace{6pt}
+Définitions, démonstrations, exemples numériques, questions corrigées. Les données sont synthétiques sauf indication contraire. Les limites des modèles et les conventions sont précisées dans les chapitres. Ce support pédagogique ne constitue ni une validation de production ni un manuel réglementaire.
+\begingroup\small\setlength{\parskip}{0pt}\renewcommand{\baselinestretch}{0.94}\selectfont\renewcommand{\contentsname}{Sommaire}\tableofcontents\endgroup\clearpage
+\Needspace{6\baselineskip}\section{Rendements, risque et construction de portefeuille}
+Un portefeuille est un ensemble de positions. Soit $P_{i,t}$ le prix du titre $i$ à la date $t$, $D_{i,t}$ les dividendes encaissés sur la période se terminant à $t$. Son rendement simple total est $R_{i,t}=(P_{i,t}+D_{i,t})/P_{i,t-1}-1$ (sans réinvestissement intermédiaire). Le log-rendement est $\log(1+R_{i,t})$ lorsque $1+R_{i,t}>0$. Les poids $w_i$ sont les fractions de richesse investies au début de la période. Dans un portefeuille entièrement investi, $\mathbf 1^\top w=1$, où $\mathbf 1$ est le vecteur de uns. Un poids négatif correspond à une vente à découvert. Il faut inclure le cash ou le financement quand les poids risqués ne somment pas à 1.
+\[R_p=w^\top R,\quad \mu=\E[R],\quad \Sigma=\E[(R-\mu)(R-\mu)^\top].\]
+$\mu$ est le vecteur des rendements espérés, $\Sigma$ la matrice de covariance, dont la diagonale contient les variances. Par linéarité de l'espérance et développement du carré :
+\begin{align*}\E[R_p]&=w^\top\mu,\\
+\Var(R_p)&=\E[(w^\top(R-\mu))^2]\\
+&=w^\top\E[(R-\mu)(R-\mu)^\top]w=w^\top\Sigma w.\end{align*}
+Pour deux actifs, $\sigma_p^2=w_1^2\sigma_1^2+w_2^2\sigma_2^2+2w_1w_2\rho\sigma_1\sigma_2$. Avec deux vols de 20\% et poids 50/50, la vol vaut 14.14\% si $\rho=0$, 20\% si $\rho=1$, zéro si $\rho=-1$ (cas idéal). Pour $n$ actifs équipondérés de même vol $\sigma$ et même corrélation $\rho\ge0$, développer la somme de $n$ diagonales et $n(n-1)$ hors diagonales : $\sigma_p^2=\sigma^2[1/n+(1-1/n)\rho]$. Lorsque $n$ grandit, le risque spécifique se diversifie mais le terme commun ne disparaît pas. La diversification dépend donc des facteurs, pas seulement du nombre de titres.
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=.82\linewidth,height=6.2cm,grid=major,grid style={gray!15},tick label style={font=\small},label style={font=\small},legend style={font=\scriptsize,draw=none,fill=white},legend pos=north east,xlabel={Nombre d'actifs},ylabel={Volatilité (\%)},]
+\addplot[teal,thick,no marks] coordinates {(1,20) (2,14.142136) (3,11.547005) (4,10) (5,8.9442719) (6,8.1649658) (7,7.5592895) (8,7.0710678) (9,6.6666667) (10,6.3245553) (11,6.0302269) (12,5.7735027) (13,5.547002) (14,5.3452248) (15,5.1639778) (16,5) (17,4.8507125) (18,4.7140452) (19,4.5883147) (20,4.472136) (21,4.3643578) (22,4.2640143) (23,4.1702883) (24,4.0824829) (25,4) (26,3.9223227) (27,3.8490018) (28,3.7796447) (29,3.7139068) (30,3.6514837) (31,3.592106) (32,3.5355339) (33,3.4815531) (34,3.4299717) (35,3.380617) (36,3.3333333) (37,3.2879797) (38,3.2444284) (39,3.2025631) (40,3.1622777) (41,3.1234752) (42,3.086067) (43,3.0499714) (44,3.0151134) (45,2.981424) (46,2.9488391) (47,2.9172998) (48,2.8867513) (49,2.8571429) (50,2.8284271) (51,2.8005602) (52,2.773501) (53,2.7472113) (54,2.7216553) (55,2.6967994) (56,2.6726124) (57,2.6490647) (58,2.6261287) (59,2.6037782) (60,2.5819889) (61,2.5607376) (62,2.5400025) (63,2.5197632) (64,2.5) (65,2.4806947) (66,2.4618298) (67,2.4433889) (68,2.4253563) (69,2.4077171) (70,2.3904572) (71,2.3735633) (72,2.3570226) (73,2.3408229) (74,2.3249528) (75,2.3094011) (76,2.2941573) (77,2.2792115) (78,2.2645541) (79,2.2501758) (80,2.236068) (81,2.2222222) (82,2.2086305) (83,2.1952852) (84,2.1821789) (85,2.1693046) (86,2.1566555) (87,2.1442251) (88,2.1320072) (89,2.1199958) (90,2.1081851) (91,2.0965697) (92,2.0851441) (93,2.0739034) (94,2.0628425) (95,2.0519567) (96,2.0412415) (97,2.0306923) (98,2.0203051) (99,2.0100756) (100,2)};
+\addlegendentry{$\rho=0$}
+\addplot[gold,thick,no marks] coordinates {(1,20) (2,15.165751) (3,13.165612) (4,12.041595) (5,11.313708) (6,10.801234) (7,10.419761) (8,10.124228) (9,9.8882646) (10,9.6953597) (11,9.5346259) (12,9.3985815) (13,9.2819096) (14,9.1807252) (15,9.0921211) (16,9.0138782) (17,8.9442719) (18,8.8819417) (19,8.8257995) (20,8.7749644) (21,8.7287156) (22,8.6864576) (23,8.6476938) (24,8.6120071) (25,8.5790442) (26,8.5485041) (27,8.5201287) (28,8.4936951) (29,8.4690104) (30,8.4459063) (31,8.4242354) (32,8.4038682) (33,8.3846902) (34,8.3666003) (35,8.3495081) (36,8.3333333) (37,8.3180039) (38,8.3034552) (39,8.289629) (40,8.2764727) (41,8.2639387) (42,8.2519839) (43,8.240569) (44,8.2296581) (45,8.2192187) (46,8.2092207) (47,8.1996367) (48,8.1904416) (49,8.181612) (50,8.1731267) (51,8.1649658) (52,8.1571111) (53,8.1495457) (54,8.1422538) (55,8.1352208) (56,8.1284333) (57,8.1218786) (58,8.1155449) (59,8.1094212) (60,8.1034972) (61,8.0977633) (62,8.0922105) (63,8.0868304) (64,8.0816149) (65,8.0765568) (66,8.0716488) (67,8.0668846) (68,8.0622577) (69,8.0577625) (70,8.0533933) (71,8.0491448) (72,8.0450123) (73,8.0409909) (74,8.0370762) (75,8.0332642) (76,8.0295507) (77,8.025932) (78,8.0224045) (79,8.0189649) (80,8.0156098) (81,8.0123362) (82,8.0091411) (83,8.0060218) (84,8.0029756) (85,8) (86,7.9970925) (87,7.9942508) (88,7.9914727) (89,7.9887561) (90,7.986099) (91,7.9834995) (92,7.9809556) (93,7.9784656) (94,7.9760279) (95,7.9736408) (96,7.9713027) (97,7.9690121) (98,7.9667677) (99,7.964568) (100,7.9624117)};
+\addlegendentry{$\rho=0.15$}
+\addplot[purple,thick,no marks] coordinates {(1,20) (2,17.320508) (3,16.329932) (4,15.811388) (5,15.491933) (6,15.275252) (7,15.118579) (8,15) (9,14.90712) (10,14.832397) (11,14.770979) (12,14.719601) (13,14.675988) (14,14.638501) (15,14.605935) (16,14.57738) (17,14.552138) (18,14.529663) (19,14.509525) (20,14.491377) (21,14.474937) (22,14.459976) (23,14.446302) (24,14.433757) (25,14.422205) (26,14.411534) (27,14.401646) (28,14.392458) (29,14.383899) (30,14.375906) (31,14.368424) (32,14.361407) (33,14.354811) (34,14.348601) (35,14.342743) (36,14.337209) (37,14.331971) (38,14.327008) (39,14.322297) (40,14.317821) (41,14.313562) (42,14.309504) (43,14.305634) (44,14.301939) (45,14.298407) (46,14.295028) (47,14.291792) (48,14.28869) (49,14.285714) (50,14.282857) (51,14.280111) (52,14.27747) (53,14.274929) (54,14.272481) (55,14.270121) (56,14.267846) (57,14.26565) (58,14.26353) (59,14.261481) (60,14.2595) (61,14.257584) (62,14.255729) (63,14.253933) (64,14.252193) (65,14.250506) (66,14.24887) (67,14.247283) (68,14.245742) (69,14.244246) (70,14.242793) (71,14.24138) (72,14.240006) (73,14.23867) (74,14.23737) (75,14.236104) (76,14.234872) (77,14.233671) (78,14.232502) (79,14.231361) (80,14.230249) (81,14.229165) (82,14.228107) (83,14.227074) (84,14.226066) (85,14.225081) (86,14.22412) (87,14.22318) (88,14.222262) (89,14.221364) (90,14.220486) (91,14.219627) (92,14.218787) (93,14.217965) (94,14.217161) (95,14.216373) (96,14.215602) (97,14.214846) (98,14.214106) (99,14.213381) (100,14.21267)};
+\addlegendentry{$\rho=0.5$}
+\addplot[navy,thick,no marks] coordinates {(1,20) (2,20) (3,20) (4,20) (5,20) (6,20) (7,20) (8,20) (9,20) (10,20) (11,20) (12,20) (13,20) (14,20) (15,20) (16,20) (17,20) (18,20) (19,20) (20,20) (21,20) (22,20) (23,20) (24,20) (25,20) (26,20) (27,20) (28,20) (29,20) (30,20) (31,20) (32,20) (33,20) (34,20) (35,20) (36,20) (37,20) (38,20) (39,20) (40,20) (41,20) (42,20) (43,20) (44,20) (45,20) (46,20) (47,20) (48,20) (49,20) (50,20) (51,20) (52,20) (53,20) (54,20) (55,20) (56,20) (57,20) (58,20) (59,20) (60,20) (61,20) (62,20) (63,20) (64,20) (65,20) (66,20) (67,20) (68,20) (69,20) (70,20) (71,20) (72,20) (73,20) (74,20) (75,20) (76,20) (77,20) (78,20) (79,20) (80,20) (81,20) (82,20) (83,20) (84,20) (85,20) (86,20) (87,20) (88,20) (89,20) (90,20) (91,20) (92,20) (93,20) (94,20) (95,20) (96,20) (97,20) (98,20) (99,20) (100,20)};
+\addlegendentry{$\rho=1$}
+\end{axis}
+\end{tikzpicture}
+\par\small Volatilité individuelle 20\%, pondérations égales.
+\end{center}
+
+\subsection{De la décision de poids à la richesse : calendrier de calcul}
+Le but de l'allocation est de transformer un univers de titres en un portefeuille respectant un mandat (rendement, risque, liquidité). Les poids ne sont pas constants entre deux transactions. Notons $w_{i,t}$ le poids cible exécuté à la date $t$, $R_{i,t+1}$ le rendement simple total de la période suivante et $V_t$ la richesse après transaction. En l'absence de flux externes et de frais sur la période, le montant de chaque position devient $V_tw_{i,t}(1+R_{i,t+1})$. En sommant, puis en divisant par la nouvelle richesse, on obtient les poids dérivants avant le prochain trade :
+\begin{align*}
+V_{t+1}^-&=V_t\left(1+\sum_i w_{i,t}R_{i,t+1}\right),\\
+w_{i,t+1}^-&=\frac{w_{i,t}(1+R_{i,t+1})}{1+w_t^\top R_{t+1}}.
+\end{align*}
+Exemple : deux lignes initialement 50/50, rendements +10\% et 0\%. La richesse passe de 100 à 105 et les poids deviennent $55/105=52.38\%$ et $50/105=47.62\%$. Revenir à 50/50 implique de vendre 2.5 euros du premier et d'acheter 2.5 euros du second, avant frais. Ce mécanisme explique pourquoi un indice équipondéré exige un rebalancement même si sa règle de poids ne change jamais.
+\Needspace{6\baselineskip}\section{Performance et risque relatif}
+Pour une série de rendements simples $r_t$ sans flux externes, la richesse $V_t=V_{t-1}(1+r_t)$. Le rendement cumulé est $\prod_t(1+r_t)-1$. Sur $T$ années, CAGR (compound annual growth rate) $=(V_T/V_0)^{1/T}-1$. Il diffère du rendement arithmétique annualisé $A\bar r$ pour $A$ observations annuelles. Vol annualisée $\sqrt A s_r$ sous hypothèse d'incréments non autocorrélés ; en présence de dépendance, utiliser variance de long terme. Le Sharpe historique est le rendement excédentaire moyen divisé par son écart-type, annualisé selon la même convention. Sortino utilise l'écart quadratique des rendements sous un seuil cible $m$ (inclure tous les jours dans la moyenne). Drawdown est la baisse relative au plus haut précédent. Calmar compare CAGR et drawdown maximal absolu.
+\begin{align*}SR&=\sqrt A\frac{\overline{r-r_f}}{s_{r-r_f}},\quad DD_t=\frac{V_t}{\max_{u\le t} V_u}-1,\\
+MDD&=-\min_t DD_t,\quad \mathrm{Calmar}=\mathrm{CAGR}/MDD,\\
+\mathrm{Sortino}&=\sqrt A\frac{\bar r-m}{\sqrt{n^{-1}\sum_t\min(r_t-m,0)^2}}.\end{align*}
+$r_f$ est le rendement sans risque de la période, $n$ le nombre d'observations. Pour benchmark $b_t$, rendement actif $a_t=r_t-b_t$, tracking error $TE=\sqrt A s_a$, information ratio $IR=A\bar a/TE$. Le bêta d'un actif par rapport à un marché $M$ est $\Cov(R_i,R_M)/\Var(R_M)$ : minimiser $\E[(R_i-a-\beta R_M)^2]$ impose $a=\mu_i-\beta\mu_M$ puis $\E[(R_i-a-\beta R_M)(R_M-\mu_M)]=0$, donnant cette formule. Exemple : covariance .024 et variance marché .04, bêta .6. Bêta nul ne signifie pas absence de risque spécifique. Sharpe peut être trompeur pour vente de volatilité et prix lissés ; vérifier asymétrie, ES, liquidité et P\&L en stress.
+
+\subsection{Performance composée, benchmark et attribution de Brinson}
+Le rendement simple d'une période est $r_t=V_t/V_{t-1}-1$ en l'absence de flux externes. Le rendement sur $n$ périodes n'est pas leur somme mais le produit des facteurs de croissance. Pour deux jours à +10 \% puis -10 \%, la somme est nulle mais la richesse passe de 100 à 99. Avec $A$ périodes par an et $n$ observations, le taux de croissance annualisé (CAGR) est :
+
+\[
+R_{1:n}=\prod_{t=1}^n(1+r_t)-1,\qquad CAGR=(1+R_{1:n})^{A/n}-1.
+\]
+Pour attribuer le rendement actif d'une période, soit $w^p_i,w^b_i$ les poids portefeuille et benchmark du secteur $i$, et $r^p_i,r^b_i$ leurs rendements. Le rendement du benchmark est $R_b=\sum_iw^b_ir^b_i$. On ajoute puis retranche $w^p_i r^b_i$ et $w^b_i r^p_i$. L'attribution de Brinson-Fachler donne :
+
+\[
+\begin{aligned}A_i&=(w_i^p-w_i^b)(r_i^b-R_b),\\S_i&=w_i^b(r_i^p-r_i^b),\\I_i&=(w_i^p-w_i^b)(r_i^p-r_i^b),\\R_p-R_b&=\sum_i(A_i+S_i+I_i).\end{aligned}
+\]
+La dernière égalité utilise $\sum_i(w_i^p-w_i^b)=0$. Exemple : technologie 60 \% portefeuille contre 50 \% benchmark, rendement sectoriel benchmark 10 \%, portefeuille 12 \% ; autre secteur 40 \% contre 50 \%, rendement 0 \% pour les deux. Benchmark 5 \%, portefeuille 7.2 \%. Allocation totale 1 \%, sélection 1 \%, interaction 0.2 \%. La somme donne 2.2 \%. Pour plusieurs périodes, il faut une méthode de chaînage explicite.
+
+
+\subsection{Choisir un critère de performance : objectif, calcul et pièges}
+Le Sharpe mesure le rendement excédentaire par unité de risque total ; l'IR mesure le rendement actif par unité de risque relatif ; le Sortino ne pénalise que les écarts défavorables à un seuil. Aucun ne résume seul le profil de pertes. Le CAGR répond à une autre question : à quel taux annuel constant la richesse aurait-elle dû croître pour atteindre la même valeur finale ?
+\[
+V_0=100,\quad V_1=120,\quad V_2=90,\quad V_3=108.
+\]
+Le plus haut après la première période est 120 ; le drawdown à la deuxième date est $90/120-1=-25\%$ et à la troisième $108/120-1=-10\%$. Le MDD vaut 25\%, alors que le rendement cumulé est +8\%. Un backtest profitable peut donc subir un drawdown considérable. Pour le tracking error, développer la variance du rendement actif :
+\[\mathrm{TE}^2=\sigma_p^2+\sigma_b^2-2\rho_{pb}\sigma_p\sigma_b.\]
+Ici $\rho_{pb}$ est la corrélation portefeuille-benchmark. Pour deux vols annuelles de 15\% et une corrélation de 0.9, le TE vaut 6.71\%, et non zéro. Avec rendement actif annualisé de 2\%, l'IR vaut environ 0.298. Les mesures doivent employer la même fréquence, la même devise et les mêmes conventions de frais. Une moyenne annualisée n'est pas le CAGR.
+\Needspace{6\baselineskip}\section{Markowitz : minimum variance et frontière efficiente}
+\step{Quel objectif pour Markowitz ?}
+On choisit les poids $w$, pas les rendements réalisés. Le GMV minimise la variance totale sous budget de capital ; il ne demande aucune prévision de rendement. La frontière efficiente minimise cette même variance mais pour chaque rendement espéré cible $m$. La contrainte $\mu^\top w=m$ empêche l'optimiseur de choisir systématiquement le portefeuille le moins risqué s'il ne satisfait pas le rendement demandé. Dans la version libre, les poids peuvent être négatifs ; dans la version long-only, ajouter $w_i\ge0$. Les deux objectifs sont des programmes quadratiques convexes lorsque $\Sigma$ est PSD. Une cible hors de l'intervalle des rendements espérés est infaisable en long-only. Le compromis porte sur le risque ex ante, non une garantie de performance réalisée.
+
+L'approche moyenne-variance cherche un compromis entre rendement espéré et variance. Supposons $\Sigma$ symétrique définie positive (toute combinaison non nulle a variance strictement positive), ventes à découvert permises et estimations connues. Pour le portefeuille global minimum variance (GMV), minimiser $\frac12w^\top\Sigma w$ sous $\mathbf1^\top w=1$. Le facteur $1/2$ simplifie la dérivée, sans changer l'optimum. On introduit un multiplicateur de Lagrange $\lambda$ pour la contrainte.
+\begin{align*}\mathcal L(w,\lambda)&=\tfrac12w^\top\Sigma w-\lambda(\mathbf1^\top w-1),\\
+\nabla_w\mathcal L&=\Sigma w-\lambda\mathbf1=0,\\
+w&=\lambda\Sigma^{-1}\mathbf1,\\
+1&=\lambda\mathbf1^\top\Sigma^{-1}\mathbf1,\\
+\boxed{w_{GMV}}&\boxed{=\frac{\Sigma^{-1}\mathbf1}{\mathbf1^\top\Sigma^{-1}\mathbf1}}.
+\end{align*}
+La Hessienne $\Sigma$ est définie positive : la fonction est strictement convexe, donc le point stationnaire admissible est l'unique minimum. Posons $A=\mathbf1^\top\Sigma^{-1}\mathbf1$, $B=\mathbf1^\top\Sigma^{-1}\mu$, $C=\mu^\top\Sigma^{-1}\mu$. La variance GMV vaut $1/A$, son espérance $B/A$. Pour un rendement cible $m$, ajouter la contrainte $\mu^\top w=m$. La condition stationnaire devient $\Sigma w=\lambda\mathbf1+\eta\mu$. En appliquant les deux contraintes :
+\begin{align*}\begin{pmatrix}A&B\\B&C\end{pmatrix}\begin{pmatrix}\lambda\\\eta\end{pmatrix}&=\begin{pmatrix}1\\m\end{pmatrix},\\
+D&=AC-B^2,\\
+\lambda&=(C-Bm)/D,\qquad\eta=(Am-B)/D,\\
+w(m)&=\Sigma^{-1}(\lambda\mathbf1+\eta\mu),\\
+w^\top\Sigma w&=\lambda\mathbf1^\top w+\eta\mu^\top w=\lambda+\eta m,\\
+\boxed{\sigma_p^2(m)}&\boxed{=\frac{Am^2-2Bm+C}{D}}.
+\end{align*}
+$D>0$ si $\mu$ n'est pas proportionnel à $\mathbf1$ (Cauchy--Schwarz dans le produit scalaire $\Sigma^{-1}$). La branche efficiente est au-dessus du GMV en rendement. En long-only, la frontière est obtenue numériquement et les actifs actifs changent avec la cible. Exemple à deux actifs : vols 20\%, 10\%, corrélation .25, covariance .005. Pour poids $w$ sur le premier, variance $.04w^2+.01(1-w)^2+.01w(1-w)$. Dériver : $2(.04+.01-2\times.005)w-2(.01-.005)=0$, donc $w=.125$, second poids .875. L'inverse vol donnerait 1/3 et 2/3, différent.
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=.82\linewidth,height=6.2cm,grid=major,grid style={gray!15},tick label style={font=\small},label style={font=\small},legend style={font=\scriptsize,draw=none,fill=white},legend pos=north east,xlabel={Volatilité (\%)},ylabel={Rendement espéré (\%)},]
+\addplot[teal,thick,no marks] coordinates {
+(11.624761,2.5) 
+(11.45975,2.5714286) 
+(11.298236,2.6428571) 
+(11.140372,2.7142857) 
+(10.986316,2.7857143) 
+(10.836228,2.8571429) 
+(10.690278,2.9285714) 
+(10.548636,3) 
+(10.411478,3.0714286) 
+(10.278984,3.1428571) 
+(10.151336,3.2142857) 
+(10.028719,3.2857143) 
+(9.9113211,3.3571429) 
+(9.7993286,3.4285714) 
+(9.6929291,3.5) 
+(9.5923088,3.5714286) 
+(9.4976513,3.6428571) 
+(9.4091367,3.7142857) 
+(9.3269399,3.7857143) 
+(9.2512291,3.8571429) 
+(9.182165,3.9285714) 
+(9.1198984,4) 
+(9.0645694,4.0714286) 
+(9.0163058,4.1428571) 
+(8.9752216,4.2142857) 
+(8.9414158,4.2857143) 
+(8.914971,4.3571429) 
+(8.895953,4.4285714) 
+(8.8844095,4.5) 
+(8.8803695,4.5714286) 
+(8.8838435,4.6428571) 
+(8.8948224,4.7142857) 
+(8.9132787,4.7857143) 
+(8.939166,4.8571429) 
+(8.9724199,4.9285714) 
+(9.012959,5) 
+(9.0606855,5.0714286) 
+(9.1154864,5.1428571) 
+(9.177235,5.2142857) 
+(9.2457922,5.2857143) 
+(9.3210076,5.3571429) 
+(9.4027216,5.4285714) 
+(9.4907662,5.5) 
+(9.584967,5.5714286) 
+(9.6851444,5.6428571) 
+(9.791115,5.7142857) 
+(9.9026926,5.7857143) 
+(10.01969,5.8571429) 
+(10.14192,5.9285714) 
+(10.269195,6) 
+(10.401331,6.0714286) 
+(10.538143,6.1428571) 
+(10.679454,6.2142857) 
+(10.825086,6.2857143) 
+(10.974867,6.3571429) 
+(11.128631,6.4285714) 
+(11.286213,6.5) 
+(11.447457,6.5714286) 
+(11.61221,6.6428571) 
+(11.780325,6.7142857) 
+(11.951659,6.7857143) 
+(12.126077,6.8571429) 
+(12.303447,6.9285714) 
+(12.483644,7) 
+(12.666546,7.0714286) 
+(12.852039,7.1428571) 
+(13.040011,7.2142857) 
+(13.230357,7.2857143) 
+(13.422976,7.3571429) 
+(13.617772,7.4285714) 
+(13.814653,7.5) 
+(14.01353,7.5714286) 
+(14.21432,7.6428571) 
+(14.416942,7.7142857) 
+(14.621322,7.7857143) 
+(14.827385,7.8571429) 
+(15.035064,7.9285714) 
+(15.244291,8) 
+(15.455004,8.0714286) 
+(15.667143,8.1428571) 
+(15.880651,8.2142857) 
+(16.095474,8.2857143) 
+(16.311558,8.3571429) 
+(16.528856,8.4285714) 
+(16.747319,8.5) 
+(16.966903,8.5714286) 
+(17.187565,8.6428571) 
+(17.409263,8.7142857) 
+(17.63196,8.7857143) 
+(17.855616,8.8571429) 
+(18.080197,8.9285714) 
+(18.305669,9) 
+(18.531999,9.0714286) 
+(18.759156,9.1428571) 
+(18.98711,9.2142857) 
+(19.215833,9.2857143) 
+(19.445298,9.3571429) 
+(19.675479,9.4285714) 
+(19.906351,9.5) 
+(20.137891,9.5714286) 
+(20.370075,9.6428571) 
+(20.602882,9.7142857) 
+(20.83629,9.7857143) 
+(21.070281,9.8571429) 
+(21.304834,9.9285714) 
+(21.539932,10) 
+(21.775556,10.071429) 
+(22.01169,10.142857) 
+(22.248318,10.214286) 
+(22.485423,10.285714) 
+(22.722992,10.357143) 
+(22.961009,10.428571) 
+(23.199461,10.5) 
+(23.438335,10.571429) 
+(23.677618,10.642857) 
+(23.917297,10.714286) 
+(24.15736,10.785714) 
+(24.397797,10.857143) 
+(24.638597,10.928571) 
+(24.879748,11)
+};
+\addlegendentry{Frontière}
+\end{axis}
+\end{tikzpicture}
+\par\small Frontière non contrainte pour la covariance synthétique du laboratoire.
+\end{center}
+
+\subsection{Frontière efficiente : résoudre le système à deux contraintes}
+Considérons $n$ actifs, covariance inversible $\Sigma$ positive définie, espérances $\mu$, budget total 1 et rendement cible $m$. Les ventes à découvert sont permises. Minimiser $\tfrac12w^\top\Sigma w$ sous $\mathbf1^\top w=1$ et $\mu^\top w=m$. La fonction de Lagrange est $\tfrac12w^\top\Sigma w-\lambda(\mathbf1^\top w-1)-\gamma(\mu^\top w-m)$. L'annulation du gradient impose :
+
+\[
+\Sigma w=\lambda\mathbf1+\gamma\mu,\qquad w=\Sigma^{-1}(\lambda\mathbf1+\gamma\mu).
+\]
+Définissons $A=\mathbf1^\top\Sigma^{-1}\mathbf1$, $B=\mathbf1^\top\Sigma^{-1}\mu$, $C=\mu^\top\Sigma^{-1}\mu$ et $D=AC-B^2$. Si $\mu$ n'est pas colinéaire à $\mathbf1$, Cauchy-Schwarz dans la métrique $\Sigma^{-1}$ donne $D>0$. En substituant dans les deux contraintes :
+
+\[
+\begin{pmatrix}A&B\\B&C\end{pmatrix}\begin{pmatrix}\lambda\\\gamma\end{pmatrix}=\begin{pmatrix}1\\m\end{pmatrix},\qquad \lambda=\frac{C-Bm}{D},\quad\gamma=\frac{Am-B}{D}.
+\]
+Pour calculer la variance minimale, multiplier $\Sigma w=\lambda\mathbf1+\gamma\mu$ par $w^\top$. On obtient la variance $\lambda+\gamma m$. Le minimum global est atteint pour $m=B/A$, et la partie efficiente sans actif sans risque est celle de rendement au moins égal à ce minimum.
+
+\[
+\boxed{\sigma^2(m)=\frac{Am^2-2Bm+C}{D}},\qquad w_{\rm GMV}=\frac{\Sigma^{-1}\mathbf1}{A}.
+\]
+Exemple : deux actifs non corrélés, volatilités 10 et 20 \%, espérances 5 et 10 \%. Les poids GMV sont 80/20, rendement 6 \%, variance 0.008, vol 8.94 \%. Pour cible 8 \%, résoudre $0.05w+0.10(1-w)=0.08$ : poids 40/60, variance $0.4^2(0.01)+0.6^2(0.04)=0.016$. La contrainte long-only change le problème si la cible sort de l'intervalle des espérances.
+
+
+\subsection{Markowitz : géométrie, fonctions objectif et calcul sans inverse explicite}
+Trois problèmes proches ne doivent pas être confondus : GMV ignore les espérances ; la frontière efficiente minimise la variance pour chaque rendement cible ; l'utilité moyenne-variance fixe l'aversion au risque. Dans chaque cas, $\Sigma$ est la covariance à l'horizon choisi, $\mu$ le vecteur d'espérances et $w$ le vecteur de poids. L'écriture explicite des objectifs est :
+\begin{align*}
+\mathrm{GMV}:&\quad \min_{\mathbf1^\top w=1}\tfrac12w^\top\Sigma w,\\
+\mathrm{Target}:&\quad \min_{\mathbf1^\top w=1,\ \mu^\top w=m}\tfrac12w^\top\Sigma w,\\
+\mathrm{Utility}:&\quad \max_{\mathbf1^\top w=1}\left(\mu^\top w-\tfrac\gamma2w^\top\Sigma w\right).
+\end{align*}
+Pour établir que GMV est bien un minimum global et non seulement un point critique, notons $w_*$ la solution stationnaire et $h=w-w_*$ un écart admissible. Le budget implique $\mathbf1^\top h=0$ et la stationnarité implique $\Sigma w_*=\lambda\mathbf1$. Développons l'objectif :
+\begin{align*}
+\tfrac12(w_*+h)^\top\Sigma(w_*+h)-\tfrac12 w_*^\top\Sigma w_*
+&=h^\top\Sigma w_*+\tfrac12h^\top\Sigma h\\
+&=\tfrac12h^\top\Sigma h\ge0.
+\end{align*}
+Si $\Sigma$ est définie positive, l'égalité exige $h=0$. Pour calculer les poids, résoudre $\Sigma u=\mathbf1$ par Cholesky puis normaliser $u$ ; pour la frontière résoudre aussi $\Sigma v=\mu$. Alors $A=\mathbf1^\top u$, $B=\mu^\top u$ et $C=\mu^\top v$. Une factorisation suffit pour les deux systèmes. En complétant le carré de la formule de frontière, on identifie immédiatement le GMV :
+\[\boxed{\sigma^2(m)=\frac1A+\frac{A}{D}\left(m-\frac BA\right)^2},\qquad D=AC-B^2.\]
+La branche basse est dominée : à variance identique, la branche haute offre plus de rendement. Si toutes les espérances sont égales, $D=0$ et seule cette cible commune est possible. L'avantage de Markowitz est de prendre en compte toutes les covariances et un objectif explicite. Ses faiblesses sont l'incertitude des moyennes et des covariances, le levier, la concentration et le turnover. La théorie ne garantit pas la performance hors échantillon.
+\Needspace{6\baselineskip}\section{Utilité, contraintes KKT et portefeuille tangent}
+\step{Trois problèmes différents : utilité, rendement cible et Sharpe}
+L'utilité moyenne-variance cherche à maximiser le rendement espéré net d'une pénalité de risque : $w^\top\mu-\gamma w^\top\Sigma w/2$. Le coefficient $\gamma>0$ traduit l'aversion au risque : plus il est grand, plus le coût d'une variance supplémentaire est élevé. Imposer $\mathbf1^\top w=1$ si tout le capital doit être investi ; ajouter des bornes si les ventes à découvert ou le levier sont limités. Avec cash libre, travailler sur les rendements excédentaires et comptabiliser $1-\mathbf1^\top w$ en cash. Le portefeuille tangent, lui, maximise le rendement excédentaire par unité de volatilité. Il sélectionne une direction risquée ; l'investissement en cash détermine ensuite l'échelle de risque. KKT n'est pas une stratégie : c'est un ensemble de conditions permettant de résoudre et vérifier les problèmes contraints.
+
+L'aversion au risque $\gamma>0$ conduit à maximiser $w^\top\mu-\frac\gamma2w^\top\Sigma w$. Sans contrainte de budget (cash au taux $r_f$ disponible), remplacer $\mu$ par rendement excédentaire $a=\mu-r_f\mathbf1$. La condition stationnaire donne $w^*=\Sigma^{-1}a/\gamma$. Avec budget et long-only, résoudre un programme quadratique convexe : minimiser $\frac\gamma2w^\top\Sigma w-\mu^\top w$ sous $w_i\ge0$ et $\sum w_i=1$. Les conditions de Karush--Kuhn--Tucker (KKT) sont la stationnarité, l'admissibilité primale, la positivité des multiplicateurs d'inégalité et la complémentarité.
+\begin{align*}\gamma\Sigma w-\mu+\lambda\mathbf1-\nu&=0,\\
+\mathbf1^\top w=1,\quad w\ge0,\quad\nu&\ge0,\quad \nu_iw_i=0.\end{align*}
+Si $w_i>0$, $\nu_i=0$ ; si $w_i=0$, le multiplicateur peut être positif, représentant la contrainte active. Les contraintes de secteur, maximum par actif et exposition factorielle peuvent s'écrire linéairement. Le turnover $\sum_i|w_i-w_i^-|$ utilise les poids avant trade $w^-$ (après dérive). Une pénalité $\lambda_c\|w-w^-\|_1$ est convexe ; les variables auxiliaires $u_i\ge\pm(w_i-w_i^-)$ linéarisent la valeur absolue. Un levier brut $\|w\|_1\le L$ se traite de même. Toute solution doit être vérifiée pour contraintes, optimum et stabilité.
+
+\textbf{Tangence.} Le ratio de Sharpe théorique $w^\top a/\sqrt{w^\top\Sigma w}$ est invariant par échelle positive. Cauchy--Schwarz entre $\Sigma^{1/2}w$ et $\Sigma^{-1/2}a$ donne $(w^\top a)^2\le(w^\top\Sigma w)(a^\top\Sigma^{-1}a)$. L'égalité est atteinte si $w$ est proportionnel à $\Sigma^{-1}a$. Si la somme des composantes est positive, normaliser au budget 1 pour le portefeuille tangent. Avec contraintes, le résultat n'est plus généralement analytique.
+\[w_T=\frac{\Sigma^{-1}(\mu-r_f\mathbf1)}{\mathbf1^\top\Sigma^{-1}(\mu-r_f\mathbf1)},\quad SR_{\max}=\sqrt{a^\top\Sigma^{-1}a}.\]
+
+\subsection{Contraintes long-only : exemple KKT et portefeuille tangent}
+Pour deux actifs, la variance en fonction du poids $w$ du premier est $f(w)=w^2a+(1-w)^2b+2w(1-w)c$, avec $a,b$ les variances et $c$ la covariance. Dériver puis annuler donne $w^*=(b-c)/(a+b-2c)$. Si $a=0.01$, $b=0.04$, $c=0.018$, alors $w^*=1.5714$, ce qui implique une vente à découvert du second actif. Avec $0\le w\le1$, le minimum se trouve à $w=1$ car la fonction est convexe.
+
+Pour le problème général, les multiplicateurs de Karush-Kuhn-Tucker (KKT) associés à $w_i\ge0$ sont $\eta_i\ge0$. Avec uniquement contrainte de budget, on a :
+
+\[
+\Sigma w-\lambda\mathbf1-\eta=0,\qquad w_i\eta_i=0,\quad\mathbf1^\top w=1.
+\]
+Si un actif a un poids positif, sa contribution marginale à l'objectif vaut $\lambda$. Si son poids est nul, une contribution marginale supérieure peut justifier de ne pas l'ajouter. Ceci explique pourquoi tronquer les poids négatifs d'une solution libre puis renormaliser n'est pas une résolution KKT générale.
+
+Avec actif sans risque de taux $r_f$, posons $e=\mu-r_f\mathbf1$. Cauchy-Schwarz appliqué à $\Sigma^{1/2}w$ et $\Sigma^{-1/2}e$ donne $(w^\top e)^2\le(w^\top\Sigma w)(e^\top\Sigma^{-1}e)$. L'égalité impose $w$ proportionnel à $\Sigma^{-1}e$. Lorsque la somme de ce vecteur est positive, la normalisation à budget un donne le portefeuille tangent de Sharpe maximal. Le cash permet ensuite de régler son échelle de risque.
+
+
+\subsection{Aversion au risque, solution budgétée et contraintes actives}
+Dans le problème d'utilité avec budget un et ventes à découvert autorisées, la stationnarité donne $\gamma\Sigma w-\mu+\lambda\mathbf1=0$. Pour $A,B$ définis au chapitre Markowitz :
+\begin{align*}
+w&=\gamma^{-1}\Sigma^{-1}(\mu-\lambda\mathbf1),\\
+1&=\gamma^{-1}(B-\lambda A),\quad \lambda=(B-\gamma)/A,\\
+\boxed{w_\gamma=w_{GMV}+\gamma^{-1}\Sigma^{-1}(\mu-(B/A)\mathbf1)}.
+\end{align*}
+Le second terme a budget nul et ajoute une direction active. Lorsque $\gamma$ tend vers l'infini, le portefeuille converge vers GMV. Quand $\gamma$ baisse, le levier peut exploser. En présence de limites, les KKT donnent un test précis. Par exemple pour covariance $\left(\begin{smallmatrix}.01&.018\\.018&.04\end{smallmatrix}\right)$, le GMV libre a poids $(1.5714,-.5714)$. Avec long-only, $w=(1,0)$ ; $\Sigma w=(.01,.018)$, le multiplicateur de budget dans la convention $\Sigma w-\lambda\mathbf1-\eta=0$ vaut $.01$, et $\eta=(0,.008)$. Les multiplicateurs sont positifs et complémentaires : la solution est optimale. Le multiplicateur indique le coût marginal de la contrainte dans la convention choisie.
+\step{Portefeuille tangent : pourquoi la direction est optimale}
+\[\frac{w^\top a}{\sqrt{w^\top\Sigma w}}\le\|\Sigma^{-1/2}a\|,\qquad a=\mu-r_f\mathbf1.\]
+L'égalité nécessite une direction positive $w=c\Sigma^{-1}a$, $c>0$. Si $\mathbf1^\top\Sigma^{-1}a\le0$, la normalisation usuelle n'est pas un portefeuille tangent à budget positif. Le problème avec cash reste bien défini si le vecteur $a$ est non nul. Pour une cible de volatilité $s$, choisir $c=s/\sqrt{a^\top\Sigma^{-1}a}$. Ce résultat suppose financement au taux sans risque et absence de limites. En pratique les contraintes de levier et la stabilité des espérances priment.
+\Needspace{6\baselineskip}\section{CAPM et modèles factoriels}
+Le Capital Asset Pricing Model (CAPM) suppose notamment investisseurs moyenne-variance partageant les anticipations, marché sans friction, actif sans risque et portefeuille de marché efficient. La condition de tangence implique $\mu-r_f\mathbf1=c\Sigma w_M$. Pour l'actif $i$, $(\Sigma w_M)_i=\Cov(R_i,R_M)$. En multipliant par $w_M^\top$, $\mu_M-r_f=c\Var(R_M)$ ; substituer $c$ donne la relation de prix du risque systématique.
+\[\boxed{\E R_i-r_f=\beta_i(\E R_M-r_f)},\qquad \beta_i=\frac{\Cov(R_i,R_M)}{\Var(R_M)}.\]
+La Security Market Line (SML) lie rendement espéré au bêta ; la Capital Market Line (CML) relie rendement et volatilité pour les portefeuilles efficients mélangeant cash et marché. Alpha de Jensen = excès de rendement au-delà du CAPM, estimé avec bruit, non une preuve d'inefficience. En modèle factoriel $R=a+Bf+\epsilon$, $B$ matrice des expositions, $f$ vecteur des facteurs et $\epsilon$ résidus non corrélés aux facteurs. Développer la covariance donne $\Sigma=B\Sigma_f B^\top+\Sigma_\epsilon$. Une covariance résiduelle diagonale réduit le nombre de paramètres, mais risque sectoriel omis possible. Les facteurs Fama-French (marché, taille, value, profitabilité, investissement) sont des portefeuilles de recherche empiriques. APT relie absence d'arbitrage et primes de facteurs sous hypothèses de diversification ; ce n'est pas une garantie de rendement futur.
+
+\subsection{CAPM : démonstration par équilibre de portefeuille}
+Le CAPM (Capital Asset Pricing Model) suppose investisseurs moyenne-variance, anticipations homogènes, marché sans friction, prêt et emprunt au même taux sans risque $r_f$, et actifs risqués négociables. Dans ce cadre, tous détiennent une combinaison du même portefeuille tangent et du cash. À l'équilibre, le portefeuille tangent est le portefeuille de marché $w_M$ puisque les positions agrégées doivent égaler les offres de titres.
+
+La condition de tangence s'écrit $\mu-r_f\mathbf1=c\Sigma w_M$ pour un scalaire positif $c$. Multiplier par $w_M^\top$ donne $\mu_M-r_f=c\sigma_M^2$, où $\mu_M=w_M^\top\mu$, $\sigma_M^2=w_M^\top\Sigma w_M$. Pour l'actif $i$, $(\Sigma w_M)_i=\Cov(R_i,R_M)$. En isolant $c$ :
+
+\[
+\boxed{\mu_i-r_f=\beta_i(\mu_M-r_f)},\qquad \beta_i=\frac{\Cov(R_i,R_M)}{\Var(R_M)}.
+\]
+La prime de risque rémunère l'exposition systématique, non le risque spécifique diversifiable. Exemple taux sans risque 2 \%, prime de marché 6 \%, beta 1.3 : rendement d'équilibre 9.8 \%. Ce n'est pas une prévision certaine. L'alpha empirique est le résidu de rendement moyen par rapport au modèle ; un CAPM mal spécifié peut créer de faux alphas. Les modèles multifactoriels étendent la décomposition à plusieurs sources de risque.
+
+\subsection{Modèle factoriel : covariance, expositions et risque spécifique}
+Un modèle de rendements $R=\alpha+Bf+\epsilon$ sépare $k$ facteurs $f$ et risque spécifique $\epsilon$. La matrice $B$ de taille $n\times k$ contient les sensibilités, $\Omega=\Cov(f)$ est la covariance des facteurs, $D=\Cov(\epsilon)$ la covariance spécifique. Si $\Cov(f,\epsilon)=0$, développer la covariance :
+
+\[
+\Sigma=B\Omega B^\top+D,\quad \sigma_p^2=(B^\top w)^\top\Omega(B^\top w)+w^\top Dw.
+\]
+Exemple : deux actifs, beta marché 1.2 et 0.6, volatilité marché 15 \%, vols spécifiques 10 \% et 12 \%, résidus indépendants. Covariance entre actifs $1.2\times0.6\times0.15^2=0.0162$. Variances $0.0424$ et $0.0225$. Avec poids 50/50, beta portefeuille 0.9, variance factorielle $0.9^2\times0.0225=0.018225$, spécifique $0.25(0.01+0.0144)=0.0061$. Vol totale $\sqrt{0.024325}=15.60\%$. La méthode identifie la source de risque plutôt que seulement le montant.
+
+Les facteurs peuvent être macroéconomiques, fondamentaux, statistiques (PCA) ou portefeuilles de style. Le choix dépend du mandat. Neutraliser une exposition par $B^\top w=0$ nécessite des contraintes compatibles ; une neutralité au beta ne supprime pas les facteurs sectoriels ou la liquidité. Si $D$ est diagonale positive, le modèle reste inversible même avec peu de facteurs, ce qui aide l'optimisation en grande dimension.
+
+
+\subsection{Les trois familles de modèles factoriels : ce qui est connu et ce qui est estimé}
+Un modèle factoriel de risque cherche à expliquer les co-mouvements des actifs par un petit nombre de sources communes. Son objectif est de construire une covariance exploitable, d'attribuer le risque et, si le mandat le demande, de contrôler les expositions. Il ne faut pas confondre ce problème avec la recherche de facteurs prédictifs de rendement futur.
+
+Notons $n$ le nombre d'actifs, $k$ le nombre de facteurs et $T$ le nombre de dates. Le vecteur $r_t\in\R^n$ contient les rendements (excédentaires si le modèle utilise le taux sans risque), $f_t\in\R^k$ les rendements ou innovations des facteurs et $B_{t-1}\in\R^{n\times k}$ les expositions connues ou estimées avant la période $t$. Le modèle général est
+\[r_t=a+B_{t-1}f_t+\epsilon_t.\]
+Le vecteur $a$ est un intercept éventuel, $\epsilon_t$ le risque spécifique. La distinction entre les trois familles porte sur la manière de déterminer $B$ et $f$.
+\begin{center}\small\begin{tabularx}{\linewidth}{@{}p{3.1cm}YYY@{}}\toprule
+Famille & Données imposées & Quantités estimées & Axe de régression \\\midrule
+Time-series & Séries de facteurs observées & Bêtas des actifs & Dates, un actif à la fois\\
+Cross-sectional & Expositions ou caractéristiques des actifs & Rendements des facteurs & Actifs, une date à la fois\\
+Statistical & Matrice de rendements des actifs & Facteurs latents et expositions & Ensemble de la matrice\\\bottomrule
+\end{tabularx}\end{center}
+Ces trois familles sont une classification pratique des modèles de risque ; elles peuvent être combinées. Les facteurs macroéconomiques et les portefeuilles Fama--French sont souvent des entrées d'un modèle temporel. Un modèle fondamental de type Barra utilise des expositions par style et industrie. La PCA est un exemple de modèle statistique, non l'unique méthode possible.
+
+\subsection{Time-series factor model : estimer les expositions à partir des facteurs}
+\step{Objectif financier et données}
+On dispose déjà de séries historiques de facteurs, par exemple le rendement excédentaire du marché, SMB (small minus big), HML (high minus low), ou une variation de taux. On cherche la sensibilité de chaque actif à ces facteurs. Sur une fenêtre donnée, supposons les expositions constantes :
+\[r_{i,t}=a_i+\beta_i^\top f_t+\epsilon_{i,t},\qquad t=1,\ldots,T.\]
+$\beta_i\in\R^k$ contient les bêtas de l'actif $i$. Si le facteur est un rendement en décimal, un bêta de 1.2 signifie qu'un mouvement de 1 point de pourcentage du facteur est associé à 1.2 point de rendement de l'actif, toutes choses égales par ailleurs. Ce n'est pas une causalité garantie.
+\step{Fonction objectif : minimiser les erreurs de réplication historique}
+On veut trouver l'intercept et les bêtas qui rapprochent le plus les rendements modélisés des rendements observés. Les moindres carrés ordinaires (OLS) minimisent la somme des résidus au carré, sans contrainte de signe sur les bêtas :
+\[\boxed{\min_{a_i,\beta_i}\frac12\sum_{t=1}^T(r_{i,t}-a_i-\beta_i^\top f_t)^2.}\]
+Le carré pénalise davantage les grandes erreurs. Dérivons par rapport à l'intercept :
+\[\sum_t(r_{i,t}-a_i-\beta_i^\top f_t)=0\quad\Rightarrow\quad a_i=\bar r_i-\beta_i^\top\bar f.\]
+En substituant, notons $X$ la matrice $T\times k$ des facteurs centrés (ligne $t$: $(f_t-\bar f)^\top$), et $y$ le vecteur des rendements de l'actif centrés. Il reste $J(\beta)=\frac12\|y-X\beta\|_2^2$. Développons :
+\begin{align*}
+J(\beta)&=\tfrac12(y^\top y-2\beta^\top X^\top y+\beta^\top X^\top X\beta),\\
+\nabla J&=X^\top X\beta-X^\top y,\qquad \nabla^2J=X^\top X.
+\end{align*}
+Si $X$ est de rang colonne plein, la Hessienne est définie positive, donc l'unique minimum satisfait
+\[\boxed{\widehat\beta_i=(X^\top X)^{-1}X^\top y.}\]
+En production, résoudre par QR ou SVD, sans former l'inverse. Pour un facteur, le rapport des sommes centrées est exactement $\widehat\beta=\widehat{\Cov}(r_i,f)/\widehat{\Var}(f)$. Avec plusieurs facteurs, la régression sépare leurs effets conditionnels ; les bêtas ne sont pas chacun une covariance divisée par une variance lorsque les facteurs sont corrélés.
+\step{Exemple numérique : un facteur marché}
+Les données suivantes sont en pourcentage, avec quatre dates synthétiques.
+\begin{center}\begin{tabular}{crrrr}\toprule
+Date & 1 & 2 & 3 & 4\\\midrule
+Marché $f_t$ & -2 & -1 & 1 & 2\\
+Actif $r_t$ & -2.2 & -1.2 & 1.2 & 2.6\\\bottomrule\end{tabular}\end{center}
+La moyenne du marché est nulle et celle de l'actif vaut $0.1\%$. Le numérateur de la pente, en unités de pourcentage au carré, vaut $(-2)(-2.2)+(-1)(-1.2)+1(1.2)+2(2.6)=12$ ; le dénominateur vaut $10$. Donc $\widehat\beta=1.2$ et $\widehat a=0.1\%$. Les valeurs ajustées sont $(-2.3,-1.1,1.3,2.5)\%$ et les résidus $(0.1,-0.1,-0.1,0.1)\%$. Leur somme et leur produit scalaire avec le facteur sont nuls, comme l'imposent les conditions OLS. Une prévision de rendement de facteur n'est pas nécessaire pour estimer les bêtas, mais elle le serait pour une prévision de rendement espéré.
+\step{Workflow et contrôles}
+Aligner les calendriers et unités ; construire les facteurs sans information future ; estimer les bêtas sur une fenêtre roulante ; conserver les résidus ; estimer $\Omega=\Cov(f_t)$ et $D=\Cov(\epsilon_t)$ ; calculer $\widehat\Sigma=\widehat B\widehat\Omega\widehat B^\top+\widehat D$. Contrôler la stabilité des bêtas, le $R^2=1-\mathrm{SSE}/\mathrm{SST}$ (somme des carrés résiduels rapportée à la somme des carrés centrés), les résidus et la qualité hors échantillon.
+
+\textbf{Avantages :} facteurs économiquement interprétables, expositions estimées directement, pratique pour un indice ou un portefeuille existant. \textbf{Limites :} besoin d'historiques suffisants, bêtas variables, colinéarité, facteurs omis, dépendance au choix des proxies. Une régression ridge ajoute $\lambda\|\beta\|_2^2/2$ à l'objectif (intercept non pénalisé) : elle stabilise les coefficients, au prix d'un biais.
+
+\subsection{Cross-sectional factor model : estimer les rendements de facteurs à partir des expositions}
+\step{Objectif financier et chronologie}
+À chaque date, les caractéristiques des titres sont connues : taille, value, momentum, qualité, volatilité, appartenance sectorielle. On les transforme en expositions $B_{t-1}$, par exemple scores standardisés à partir de données publiées avant le début de la période. Les rendements des facteurs ne sont pas imposés : on les déduit des rendements effectivement observés à la fin de la période.
+\[r_t=B_{t-1}f_t+\epsilon_t.\]
+Une colonne de uns peut représenter le facteur marché commun (intercept transversal). Les autres colonnes décrivent les styles et industries. Un score standardisé est une exposition, pas un rendement de facteur. À la date $t$, la régression utilise $n$ actifs simultanément ; elle est répétée à chaque date pour créer une série temporelle de facteurs.
+\step{Fonction objectif : expliquer au mieux la coupe transversale}
+On cherche le vecteur $f$ minimisant l'écart entre les rendements observés et $Bf$, conditionnellement aux expositions. Pour des poids statistiques $\omega_i>0$, notons $W=\operatorname{diag}(\omega_i)$. Les moindres carrés pondérés (WLS) résolvent
+\[\boxed{\min_{f\in\R^k}\frac12(r_t-B_{t-1}f)^\top W(r_t-B_{t-1}f).}\]
+Les poids peuvent être inverses des variances spécifiques prévues (GLS si covariance spécifique diagonale), ou refléter une convention de capitalisation. Ils ne sont pas les poids finaux du portefeuille. En écrivant $B=B_{t-1}$, la dérivée et la Hessienne sont
+\[\nabla_f J=-B^\top W(r_t-Bf),\qquad \nabla_f^2J=B^\top WB.\]
+Si $B$ a plein rang colonne, $B^\top WB$ est définie positive. Le minimum unique vérifie $B^\top W\widehat\epsilon=0$ et
+\[\boxed{\widehat f_t=(B^\top WB)^{-1}B^\top Wr_t.}\]
+Une constante et toutes les indicatrices sectorielles sont colinéaires puisque chaque actif appartient à un secteur. Il faut supprimer une indicatrice ou imposer une contrainte d'identification, par exemple $Af=0$ (somme pondérée des rendements sectoriels égale à zéro). Dans ce cas, le système KKT devient
+\[\begin{pmatrix}B^\top WB&A^\top\\A&0\end{pmatrix}\begin{pmatrix}\widehat f\\\lambda\end{pmatrix}=\begin{pmatrix}B^\top Wr_t\\0\end{pmatrix}.\]
+\step{Exemple numérique : isoler le facteur value}
+Trois actifs A, B, C possèdent les scores value $(-1,0,1)$, fixés avant la période. Leurs rendements sont respectivement $(1,2,6)\%$. Avec une colonne constante et des poids statistiques égaux, $B=\begin{pmatrix}1&-1\\1&0\\1&1\end{pmatrix}$ et $r=(.01,.02,.06)^\top$. On obtient
+\[B^\top B=\begin{pmatrix}3&0\\0&2\end{pmatrix},\qquad B^\top r=\begin{pmatrix}.09\\.05\end{pmatrix}.\]
+Donc le rendement du facteur commun est $3\%$, celui du facteur value $2.5\%$ par unité de score. Les rendements expliqués sont $(.5,3,5.5)\%$ ; les résidus $(.5,-1,.5)\%$. Les résidus sont orthogonaux aux deux colonnes de $B$.
+
+\begin{center}\begin{tikzpicture}\begin{axis}[revision,width=.76\linewidth,height=5cm,xlabel={Score value},ylabel={Rendement (\%)},xmin=-1.2,xmax=1.2,ymin=0,ymax=7,legend pos=north west]
+\addplot[teal,thick,domain=-1:1]{3+2.5*x};\addlegendentry{Rendement ajusté}
+\addplot[navy,only marks,mark=*] coordinates{(-1,1)(0,2)(1,6)};\addlegendentry{Observations}
+\addplot[muted,dashed,forget plot] coordinates{(-1,.5)(-1,1)};
+\addplot[muted,dashed,forget plot] coordinates{(0,2)(0,3)};
+\addplot[muted,dashed,forget plot] coordinates{(1,5.5)(1,6)};
+\end{axis}\end{tikzpicture}\end{center}
+\step{Lien avec les portefeuilles mimant les facteurs}
+Posons $M=(B^\top WB)^{-1}B^\top W$. Alors $\widehat f_t=Mr_t$ et $MB=I_k$. La ligne $j$ de $M$ représente un portefeuille théorique d'exposition unitaire au facteur $j$ et nulle aux autres. Dans l'exemple, la ligne value est $(-1/2,0,1/2)$ : elle réalise $.5(6\%-1\%)=2.5\%$ avec exposition nette au capital nulle. Ce portefeuille statistique n'est pas nécessairement investissable (short, frais, liquidité).
+\step{Workflow, avantages et limites}
+Construire les caractéristiques point-in-time, traiter les valeurs manquantes et outliers, standardiser/neutraliser selon la méthodologie, résoudre la régression quotidienne, archiver $\widehat f_t$ et $\widehat\epsilon_t$, puis prévoir $\Omega$ et $D$ sur leur historique. Utiliser les dernières expositions disponibles pour la covariance future. Le modèle permet une attribution sectorielle et par style, y compris pour un nouvel actif disposant de caractéristiques. En revanche les scores, les poids de régression, les contraintes d'identification, les biais de données et les changements d'univers affectent les résultats. Un rendement value réalisé positif n'établit pas à lui seul une prime value prévisible.
+
+\sub{Ne pas confondre avec Fama--MacBeth}
+La procédure à deux passes estime d'abord les bêtas par régressions temporelles, puis chaque date estime transversalement les prix du risque $\lambda_t$ à partir des bêtas estimés. La moyenne $T^{-1}\sum_t\lambda_t$ sert à tester les primes de risque. Elle vise une question d'asset pricing différente de la construction quotidienne d'une covariance fondamentale. Les erreurs des bêtas de première passe et la dépendance temporelle des estimations doivent être prises en compte dans l'inférence.
+
+\subsection{Statistical factor model : extraire des facteurs latents par PCA}
+\step{Objectif : expliquer la covariance sans imposer de facteurs économiques}
+On ne dispose a priori ni de facteurs observés ni d'expositions imposées. Soit $X\in\R^{T\times n}$ la matrice des rendements centrés, et $S=X^\top X/(T-1)$ la covariance empirique. L'analyse en composantes principales (PCA) cherche des combinaisons orthogonales des rendements expliquant le maximum de variance. Elle est différente d'une optimisation de Sharpe.
+\step{Fonction objectif : maximiser la variance expliquée}
+Pour la première composante, cherchons un vecteur $u$ de norme unitaire. Sans cette contrainte, multiplier $u$ par un scalaire ferait croître la variance sans borne :
+\[\boxed{\max_{u\in\R^n}u^\top Su\quad\text{s.c.}\quad u^\top u=1.}\]
+Le Lagrangien $u^\top Su-\lambda(u^\top u-1)$ donne $2Su-2\lambda u=0$, donc $Su=\lambda u$. Multiplier par $u^\top$ montre que la variance atteinte est $\lambda$. On choisit la plus grande valeur propre. Les composantes suivantes maximisent la variance restante sous contrainte d'orthogonalité aux précédentes. Pour $k$ facteurs, $U_k$ contient les $k$ vecteurs propres dominants :
+\[\boxed{\max_{U^\top U=I_k}\operatorname{tr}(U^\top S U).}\]
+En effet, dans la base propre de $S$, la trace est une somme pondérée des valeurs propres, avec des poids entre zéro et un de somme $k$ ; le maximum retient les $k$ plus grandes.
+\step{Objectif équivalent : minimiser l'erreur de reconstruction}
+La projection $XUU^\top$ reconstruit les rendements à partir de $k$ composantes. Par orthogonalité de la projection,
+\begin{align*}
+\|X-XUU^\top\|_F^2&=\|X\|_F^2-\|XU\|_F^2\\
+&=(T-1)[\operatorname{tr}(S)-\operatorname{tr}(U^\top SU)].
+\end{align*}
+Minimiser cette erreur est donc équivalent à maximiser la variance expliquée. Le facteur $f_t=U_k^\top(r_t-\bar r)$ a une covariance $\Lambda_k$ diagonale ; les expositions sont $B=U_k$. On peut aussi normaliser les facteurs à variance unitaire et utiliser $B=U_k\Lambda_k^{1/2}$ pour les valeurs propres strictement positives.
+\step{Exemple numérique : facteur commun et facteur de spread}
+Deux actifs ont une volatilité de $20\%$ et une corrélation $0.8$. Alors
+\[S=.04\begin{pmatrix}1&.8\\.8&1\end{pmatrix}.\]
+Les directions propres sont $u_1=(1,1)^\top/\sqrt2$ et $u_2=(1,-1)^\top/\sqrt2$, avec $\lambda_1=.072$, $\lambda_2=.008$. Le premier facteur explique $.072/.08=90\%$ de la variance totale. La covariance de rang un est
+\[U_1\lambda_1U_1^\top=\begin{pmatrix}.036&.036\\.036&.036\end{pmatrix}.\]
+Le résidu exact vaut $\begin{pmatrix}.004&-.004\\-.004&.004\end{pmatrix}$. Si l'on remplace ce résidu par sa diagonale $D=.004I$, on restaure les variances individuelles mais la corrélation estimée devient $.036/.04=.9$ au lieu de $.8$. Une approximation de covariance doit donc être testée sur les spreads et les portefeuilles de couverture, pas seulement sur la variance expliquée globale.
+\begin{center}\begin{tikzpicture}\begin{axis}[revision,ybar,bar width=24pt,width=.68\linewidth,height=4.5cm,xtick={1,2},xticklabels={Commun,Spread},ylabel={Variance expliquée (\%)},ymin=0,ymax=100]
+\addplot[fill=teal!65,draw=teal] coordinates{(1,90)(2,10)};
+\end{axis}\end{tikzpicture}\end{center}
+\step{Choix du nombre de facteurs et limites}
+Choisir $k$ à partir du spectre des valeurs propres, d'un seuil de variance expliquée et surtout de la qualité hors échantillon. Une PCA sur corrélation exige de standardiser les rendements puis de retranscrire les expositions dans les unités originales. Les signes des composantes sont arbitraires ; des valeurs propres proches rendent les directions individuelles instables. Une rotation orthogonale peut changer l'interprétation sans changer le sous-espace. La PCA maximise la variance expliquée, pas la prévisibilité des rendements ni la stabilité économique des facteurs. Les modèles factor analysis (covariance spécifique explicite) et les modèles dynamiques latents constituent d'autres choix. \textbf{Avantage :} réduction de dimension et découverte de structures communes. \textbf{Inconvénients :} interprétation et stabilité, risque de supprimer un facteur de faible variance mais important pour une couverture.
+
+\subsection{De la régression à la covariance et à l'allocation factorielle}
+Pour chacune des trois familles, conditionnellement aux expositions courantes $B$, supposons $\Cov(f,\epsilon)=0$. En développant la covariance de $Bf+\epsilon$,
+\[\Sigma=B\Omega B^\top+D,\qquad\Omega=\Cov(f),\quad D=\Cov(\epsilon).\]
+Pour des poids $w$, l'exposition factorielle $b_p=B^\top w$ donne
+\[\sigma_p^2=b_p^\top\Omega b_p+w^\top Dw.\]
+La contribution du facteur $j$ à la variance est $b_{p,j}(\Omega b_p)_j$ ; la somme sur les facteurs donne le risque commun. Diviser par $\sigma_p>0$ pour obtenir des contributions à la volatilité. Le risque spécifique complète la décomposition. Les contributions peuvent être négatives si un facteur couvre les autres.
+
+\textbf{Exemple d'objectif d'allocation.} On veut maximiser le score d'alpha prévu $s^\top w$ tout en limitant la volatilité à $\sigma_*$ et en neutralisant les expositions actives par rapport au benchmark $w_b$ sur les colonnes de $B_0$ choisies :
+\[\begin{aligned}\max_w\quad&s^\top w\\\text{s.c.}\quad&\mathbf1^\top w=1,\quad w\ge0,\\&w^\top\Sigma w\le\sigma_*^2,\quad B_0^\top(w-w_b)=0.\end{aligned}\]
+Ici $s$ est un signal ou un rendement anticipé, non le rendement de facteur réalisé. Les contraintes imposent budget, long-only, plafond de risque et neutralité relative. Une neutralité absolue remplace $w-w_b$ par $w$ ; elle peut être impossible pour un facteur marché dont tous les bêtas sont positifs. Les trois familles fournissent des entrées de risque ; aucune ne détermine à elle seule les poids optimaux.
+\key{Time-series : facteurs connus, bêtas estimés. Cross-sectional : expositions connues, rendements factoriels estimés. Statistical : facteurs et expositions extraits des données. Dans tous les cas, séparer estimation, prévision, optimisation et validation.}
+\refnote{Références : CFA Institute, Using Multifactor Models ; MOSEK Portfolio Optimization Cookbook, chapitre Factor models (\url{https://docs.mosek.com/portfolio-cookbook/factormodels.html}).}
+
+\Needspace{6\baselineskip}\section{Estimation de covariance et problème d'inversion}
+\step{Objectif statistique avant l'objectif d'allocation}
+La covariance est une entrée de Markowitz, ERC et des méthodes de risque. L'estimation ne cherche pas directement les meilleurs poids. Elle cherche une matrice proche de la covariance inconnue, positive semi-définie, stable et prédictive. Le shrinkage choisit par exemple $\delta\in[0,1]$ pour minimiser $\E\| (1-\delta)S+\delta F-\Sigma\|_F^2$, où $F$ est une cible structurée. Le ridge ajoute un terme diagonal positif pour améliorer les petites valeurs propres ; sa taille peut être choisie par validation, et non en maximisant le Sharpe sur l'échantillon de test. Une pénalité sur les poids $\lambda\|w\|_2^2/2$ dans un GMV équivaut exactement à remplacer $\Sigma$ par $\Sigma+\lambda I$. Ce lien découle de $w^\top Iw=\|w\|_2^2$. En revanche, contraindre les poids et rétrécir une covariance ne sont pas généralement des opérations identiques.
+
+Avec $T$ observations de $n$ actifs, la covariance empirique centrée $S=X^\top X/(T-1)$ où les lignes de $X$ sont les rendements moins leurs moyennes. Le rang de $X$ est au plus $T-1$ (les lignes somment à zéro), donc celui de $S$ aussi. Si $n\ge T$, $S$ est singulière et $S^{-1}$ n'existe pas. Même si $n<T$, actifs quasi colinéaires produisent une très petite valeur propre. Écrire $S=U\Lambda U^\top$ avec $U$ orthogonale et $\Lambda=\mathrm{diag}(\lambda_i)$ ; l'inverse amplifie chaque direction par $1/\lambda_i$. Le conditionnement spectral $\kappa(S)=\lambda_{\max}/\lambda_{\min}$ mesure cette amplification relative.
+\begin{align*}(S+E)(S+E)^{-1}&=I,\\
+(S+E)^{-1}-S^{-1}&=-S^{-1}E(S+E)^{-1}\\
+&\approx-S^{-1}ES^{-1}.\end{align*}
+La dernière approximation vaut lorsque la perturbation $E$ est suffisamment petite. Elle explique pourquoi une erreur modeste d'estimation peut provoquer des poids extrêmes. Exemple : matrice de corrélation $\begin{pmatrix}1&.999\\.999&1\end{pmatrix}$, valeurs propres 1.999 et .001, conditionnement 1999. La direction long-short est estimée presque sans risque ; une erreur de corrélation devient décisive.
+
+\textbf{Solutions.} Ridge $S+\varepsilon I$ déplace chaque valeur propre de $\varepsilon>0$. Shrinkage (rétrécissement) $\widehat\Sigma=(1-\delta)S+\delta F$, $F$ cible structurée (par exemple multiple de l'identité), $0\le\delta\le1$. Si $F$ définie positive et $\delta>0$, alors $x^\top\widehat\Sigma x>0$ pour tout $x\ne0$. La méthode Ledoit--Wolf estime une intensité de shrinkage selon un critère d'erreur quadratique matricielle ; ce n'est pas un hyperparamètre arbitrairement fixé. Pour comprendre l'optimum, développer $\E\|S-\Sigma+\delta(F-S)\|_F^2$, où $\|A\|_F^2=\sum_{ij}A_{ij}^2$, puis dériver en $\delta$ :
+\[\delta^*=\frac{\E\langle S-\Sigma,S-F\rangle_F}{\E\|S-F\|_F^2}\quad\text{(clipped to }[0,1]\text{)}.\]
+Cette expression oracle motive les estimateurs pratiques, dont les formules dépendent de la cible. On peut aussi utiliser modèle factoriel, pseudoinverse avec seuil de singularité, contraintes de poids, turnover et covariance robuste. La pseudoinverse élimine les directions nulles mais ne crée pas d'information ; vérifier l'objectif. En calcul, utiliser la résolution directe de $Sx=b$ plutôt que le produit $S^{-1}b$, sans croire que cela résout le mauvais conditionnement intrinsèque. Les rendements espérés sont souvent encore plus bruités : Markowitz peut surexploiter une moyenne surestimée. Évaluer hors échantillon, par fenêtres roulantes, coûts et sensibilités aux perturbations.
+
+\subsection{Covariance singulière et shrinkage : preuve et exemple}
+Soit $X$ une matrice de $T$ observations centrées et $n$ actifs. La covariance empirique $S=X^\top X/(T-1)$ est de rang au plus $\min(n,T-1)$, car les colonnes centrées sont orthogonales au vecteur constant dans $\R^T$. Dès que $n\ge T$, $S$ est singulière. Même si $n<T$, deux actifs fortement corrélés peuvent produire une petite valeur propre.
+
+\[
+\Sigma_\varepsilon=\begin{pmatrix}1&1-\varepsilon\\1-\varepsilon&1\end{pmatrix},\quad\lambda_+=2-\varepsilon,\quad\lambda_-=\varepsilon.
+\]
+Pour $\varepsilon=0.001$, le conditionnement vaut 1999. Dans la direction $(1,-1)$, l'inverse amplifie par 1000. Un léger bruit dans les espérances peut donc produire des positions long-short extrêmes. On peut utiliser $\widehat\Sigma=(1-\delta)S+\delta F$, où $F$ est une cible définie positive, $\delta\in[0,1]$. Par exemple $F=I$, la matrice identité. Pour tout vecteur unitaire $u$ :
+
+\[
+u^\top\widehat\Sigma u\ge \delta\lambda_{\min}(F)>0\quad(\delta>0).
+\]
+La régularisation améliore l'inversibilité mais introduit du biais. Pour comprendre Ledoit-Wolf, écrivons l'erreur quadratique de Frobenius comme fonction de $\delta$, avec $A=S-\Sigma$ et $B=F-S$. Le vrai minimum oracle résout :
+
+\[
+\E\|A+\delta B\|_F^2=\E\|A\|_F^2+2\delta\E\langle A,B\rangle_F+\delta^2\E\|B\|_F^2,\quad \delta^*=-\frac{\E\langle A,B\rangle_F}{\E\|B\|_F^2}.
+\]
+On borne le coefficient à l'intervalle admissible. Les quantités oracle dépendent de la vraie covariance inconnue ; Ledoit-Wolf construit des estimateurs adaptés, et sa formule concrète dépend de la cible. Ne pas confondre shrinkage vers l'identité et simple ajout arbitraire d'un epsilon. Pour la production, résoudre des systèmes linéaires plutôt que calculer une inverse explicite.
+
+
+\subsection{Covariance, Cholesky et PCA : fondements utiles à l'allocation}
+
+Rappel appliqué, issu du volume 2, pour rendre le raisonnement autonome dans ce chapitre. 
+
+\subsubsection{Gaussienne multivariée et simulation corrélée}
+
+$X\sim N_d(\mu,\Sigma)$ si toute combinaison linéaire $a^\top X$ est normale de moyenne $a^\top\mu$ et variance $a^\top\Sigma a$. Si $\Sigma$ définie positive, densité :
+
+\[f(x)=\frac{\exp[-\tfrac12(x-\mu)^\top\Sigma^{-1}(x-\mu)]}{(2\pi)^{d/2}\sqrt{\det\Sigma}}.\]
+\sub{Cholesky et preuve de covariance}
+Si $\Sigma=LL^\top$, tirer $Z\sim N_d(0,I)$ puis $X=\mu+LZ$ :
+
+\[\E X=\mu,\qquad \Cov(X)=L\E[ZZ^\top]L^\top=LL^\top=\Sigma.\]
+Pour deux variables standard : $X=Z_1$, $Y=\rho Z_1+\sqrt{1-\rho^2}Z_2$. Donc $\Var Y=1$, $\Cov(X,Y)=\rho$. Pour Brownien, multiplier par $\sqrt{\Delta t}$.
+
+\sub{Conditionnement d'une gaussienne}
+Pour $X=(X_1,X_2)$ partitionné, $\Sigma_{22}$ inversible :
+
+\[\E[X_1\mid X_2=x]=\mu_1+\Sigma_{12}\Sigma_{22}^{-1}(x-\mu_2).\]
+\[\Cov(X_1\mid X_2)=\Sigma_{11}-\Sigma_{12}\Sigma_{22}^{-1}\Sigma_{21}.\]
+Preuve : le résidu $X_1-\mu_1-\Sigma_{12}\Sigma_{22}^{-1}(X_2-\mu_2)$ a covariance nulle avec $X_2$, donc indépendant par Gaussianité conjointe. Son espérance nulle et sa covariance donnent les deux formules.
+
+Pour matrices singulières, utiliser décomposition spectrale et rang effectif. Les matrices de corrélation construites pair à pair sur historiques non alignés peuvent être non PSD ; corriger de façon documentée (shrinkage, nearest correlation) et vérifier impact sur prix/risques.
+
+\key{Ne pas simuler les composantes indépendamment si produit dépend de corrélation. Cholesky construit la dépendance gaussienne, pas une dépendance de queue universelle.}
+
+\sub{Exemple numérique : deux actifs et Cholesky}
+Deux actifs ont des volatilités $20\%$ et $30\%$, et une corrélation $0.5$. Leurs chocs annuels centrés peuvent s'écrire $X=0.2Z_1$ et $Y=0.3(0.5Z_1+\sqrt{0.75}Z_2)$, avec $Z_1,Z_2$ indépendantes normales centrées réduites. La matrice de covariance et sa factorisation sont
+\[\Sigma=\begin{pmatrix}.04&.03\\.03&.09\end{pmatrix},\qquad L=\begin{pmatrix}.2&0\\.15&.3\sqrt{.75}\end{pmatrix}.\]
+On vérifie $LL^\top=\Sigma$. Conditionnellement à $X=0.1$, $Z_1=0.5$, donc $\E[Y\mid X=0.1]=0.075$ et $\Var(Y\mid X=0.1)=0.0675$. La connaissance du premier choc réduit l'incertitude sur le second, sans la supprimer.
+
+
+\sub{Matrice de covariance : validité, décomposition et conditionnement}
+Une matrice $\Sigma$ est semi-définie positive si $a^\top\Sigma a\ge0$ pour tout vecteur $a$. La raison financière : ce nombre représente la variance du portefeuille de poids $a$. Pour trois variables normalisées, une matrice de corrélation est
+\[R=\begin{pmatrix}1&\rho_{12}&\rho_{13}\\\rho_{12}&1&\rho_{23}\\\rho_{13}&\rho_{23}&1\end{pmatrix}.\]
+En plus des bornes $|\rho_{ij}|\le1$, il faut $\det R=1+2\rho_{12}\rho_{13}\rho_{23}-\rho_{12}^2-\rho_{13}^2-\rho_{23}^2\ge0$. Avec $(.9,.9,-.9)$, chaque corrélation est admissible isolément, mais le déterminant vaut $-2.888$ : la matrice est impossible. En effet, si A est très corrélé positivement à B et C, B et C ne peuvent pas être fortement opposés. Les estimations sur dates non alignées sont une source classique de ce problème.
+Pour $\Sigma$ définie positive, Cholesky construit une matrice triangulaire inférieure $L$ telle que $\Sigma=LL^\top$. Par identification de chaque élément :
+\[L_{jj}=\sqrt{\Sigma_{jj}-\sum_{k<j}L_{jk}^2},\qquad L_{ij}=\frac{\Sigma_{ij}-\sum_{k<j}L_{ik}L_{jk}}{L_{jj}},\quad i>j.\]
+Les radicandes strictement positifs assurent des pivots non nuls. Si $\Sigma$ est singulière mais valide, utiliser $\Sigma=U\Lambda U^\top$ (vecteurs propres orthonormés $U$, valeurs propres non négatives $\Lambda$), puis $X=\mu+U\Lambda^{1/2}Z$ pour un vecteur $Z$ de normales indépendantes. Cette construction fonctionne même si certaines valeurs propres sont nulles. Pour une matrice non valide, une correction spectrale suivie d'une renormalisation est un choix de modèle à documenter, non une identité mathématique.
+\sub{Analyse en composantes principales (PCA) et facteurs de risque}
+La PCA (Principal Component Analysis) diagonalise la covariance afin de construire des facteurs orthogonaux. La variance du facteur $Y_j=u_j^\top(X-\mu)$ est $\lambda_j$. La première composante maximise $a^\top\Sigma a$ sous $a^\top a=1$ : en écrivant $a=Ub$, on obtient $\sum_j\lambda_jb_j^2\le\lambda_1$ pour valeurs propres triées. La part de variance expliquée par $m$ facteurs est $\sum_{j=1}^m\lambda_j/\operatorname{tr}\Sigma$.
+Exemple : deux actifs de même volatilité $\sigma$ et de corrélation $\rho>0$. Les vecteurs $(1,1)/\sqrt2$ et $(1,-1)/\sqrt2$ ont pour valeurs propres $\sigma^2(1+\rho)$ et $\sigma^2(1-\rho)$. Pour $\rho=.8$, le facteur commun explique 90\% de la variance totale. La PCA aide à réduire la dimension de simulations et à analyser le risque d'indices ; supprimer un petit facteur peut néanmoins supprimer un risque déterminant pour un spread ou un produit non linéaire.
+
+
+
+\subsection{Algèbre linéaire et stabilité des solveurs}
+
+Rappel appliqué, issu du volume 8, pour rendre le raisonnement autonome dans ce chapitre. 
+
+\subsubsection{Algèbre linéaire pour modèles quantitatifs}
+
+Résoudre $Ax=b$ est généralement plus stable et rapide que calculer explicitement $A^{-1}$. Le conditionnement en norme 2 $\kappa_2(A)=s_{max}/s_{min}$ mesure amplification relative maximale des perturbations pour $A$ inversible.
+
+\textbf{LU :} $PA=LU$ avec pivot, résoudre deux systèmes triangulaires. Factorisation dense $O(n^3)$ ; seconds membres répétés $O(n^2)$ chacun. \textbf{Cholesky :} $\Sigma=LL^\top$ pour covariance définie positive, simuler $X=\mu+LZ$ avec $Z\sim N(0,I)$. Donc $\Cov(X)=LL^\top=\Sigma$. Estimations semi-définies ou indéfinies peuvent nécessiter réparation spectrale/shrinkage et revalidation.
+
+\sub{Moindres carrés sans équations normales}
+Minimiser $\|Ax-b\|^2$. Dérivation donne $A^\top Ax=A^\top b$, mais $\kappa_2(A^\top A)=\kappa_2(A)^2$ si rang colonne plein. Utiliser plutôt QR ($A=QR$) et résoudre $Rx=Q^\top b$, ou SVD ($A=U\Sigma V^\top$) si rang déficient.
+
+\[A^+=V\Sigma^+U^\top,\qquad x=A^+b.\]
+Valeurs singulières proches de zéro rendent coefficients instables. SVD tronquée ou ridge stabilisent au prix de biais :
+
+\[\min_x\|Ax-b\|^2+\lambda\|x\|^2.\]
+Applications : inversion covariance Markowitz, régression factorielle, régression de continuation LSM, Jacobienne calibration et systèmes tridiagonaux d'EDP. Utiliser solveurs à bandes pour tridiagonal ($O(n)$), pas inverse dense.
+
+\key{Distinguer problème mal conditionné et algorithme instable. Même solveur exact ne récupère pas l'information absente d'entrées quasi colinéaires.}
+
+\sub{Conditionnement : preuve et exemple}
+
+Pour une matrice carrée inversible $A$, $Ax=b$. Si $b$ est perturbé en $b+\delta b$, alors $A\delta x=\delta b$. Pour une norme matricielle subordonnée, $\|\delta x\|\le\|A^{-1}\|\|\delta b\|$ et $\|b\|\le\|A\|\|x\|$. Combiner donne la borne relative
+
+\[
+\frac{\|\delta x\|}{\|x\|}\le\underbrace{\|A\|\|A^{-1}\|}_{\kappa(A)}\frac{\|\delta b\|}{\|b\|}.
+\]
+
+Avec deux actifs de même volatilité $\sigma$ et corrélation $\rho$, la covariance $\Sigma=\sigma^2\begin{pmatrix}1&\rho\\\rho&1\end{pmatrix}$ a pour vecteurs propres $(1,1),(1,-1)$ et valeurs propres $\sigma^2(1+\rho),\sigma^2(1-\rho)$. Pour $\rho=0.999$, le conditionnement vaut 1999. La direction long-short a variance presque nulle ; l'inverse utilisé par Markowitz amplifie les erreurs d'estimation. Ridge ou shrinkage $\Sigma_\lambda=(1-\lambda)\Sigma+\lambda\tau I$ avec $\tau>0$ relèvent les petites valeurs propres ; cela change le modèle de risque et doit être validé.
+
+\sub{Factorisations : opérations élémentaires}
+
+LU élimine les coefficients sous la diagonale. Pour $A=\begin{pmatrix}4&2\\2&3\end{pmatrix}$, soustraire la moitié de la première ligne à la seconde donne $U=\begin{pmatrix}4&2\\0&2\end{pmatrix}$ ; le multiplicateur $1/2$ est stocké dans $L=\begin{pmatrix}1&0\\1/2&1\end{pmatrix}$. Vérifier $LU=A$. Si le pivot est trop faible, permuter les lignes : $PA=LU$. Pour $b=(6,5)^\top$, résoudre $Ly=b$ donne $y=(6,2)^\top$ ; résoudre $Ux=y$ donne $x=(1,1)^\top$. Une factorisation est réutilisable pour plusieurs payoffs ou seconds membres.
+
+Cholesky pour $A$ symétrique définie positive : $A=LL^\top$, $L$ triangulaire inférieure à diagonale positive. En égalant les éléments $A_{ij}=\sum_{k\le\min(i,j)}L_{ik}L_{jk}$, on obtient successivement
+
+\[
+L_{jj}=\sqrt{A_{jj}-\sum_{k<j}L_{jk}^2},\qquad L_{ij}=\frac{A_{ij}-\sum_{k<j}L_{ik}L_{jk}}{L_{jj}}\quad(i>j).
+\]
+
+Dans l'exemple précédent, $L=\begin{pmatrix}2&0\\1&\sqrt2\end{pmatrix}$. Une matrice covariance semi-définie positive singulière peut être simulée par racine spectrale $U\Lambda^{1/2}$ sans inversion. Pour les moindres carrés, décomposer $A=QR$ avec $Q^\top Q=I$ ; $\|Ax-b\|^2=\|Rx-Q^\top b\|^2+\|(I-QQ^\top)b\|^2$. Le deuxième terme ne dépend pas de $x$, d'où la résolution triangulaire. SVD signifie singular value decomposition, décomposition en valeurs singulières. Si $A=U\operatorname{diag}(s_i)V^\top$, la solution de norme minimale utilise $1/s_i$ seulement pour les valeurs non nulles ; ridge remplace ces coefficients par $s_i/(s_i^2+\lambda)$. Cette dernière formule se déduit en minimisant séparément $(s_i z_i-u_i^\top b)^2+\lambda z_i^2$.
+
+
+
+
+
+\subsection{Covariance : estimateurs, régularisation et choix opérationnel}
+La covariance empirique utilise une fenêtre à poids égaux. Une alternative EWMA utilise une moyenne conditionnelle supposée nulle et un coefficient $0<\lambda<1$. Si $r_t$ est le vecteur de rendements de la période $t$, la prévision pour la période suivante est :
+\[\Sigma_{t+1}=\lambda\Sigma_t+(1-\lambda)r_tr_t^\top.\]
+La matrice reste PSD : pour tout $u$, $u^\top\Sigma_{t+1}u=\lambda u^\top\Sigma_tu+(1-\lambda)(u^\top r_t)^2\ge0$. Elle réagit plus vite avec un petit $\lambda$, au prix de bruit ; elle ne résout pas nécessairement la faible dimension effective des données. Pour $\lambda=.94$, la demi-vie des poids est 11.2 séances. Annualiser la covariance quotidienne en multipliant par 252 sous convention d'incréments non corrélés.
+\step{Ledoit--Wolf : cible identité et estimation de l’intensité}
+Pour illustrer une version usuelle, prenons des observations centrées $z_t\in\R^n$, $S=T^{-1}\sum_t z_tz_t^\top$, et $F=\bar s I$ avec $\bar s=\operatorname{tr}(S)/n$. L'objectif oracle est de minimiser l'erreur de Frobenius espérée entre la covariance rétrécie et la vraie covariance. Une estimation de type plug-in (convention $1/T$, corrections finies selon l'implémentation) compare la variabilité des matrices individuelles à la distance entre $S$ et la cible :
+\begin{align*}
+\hat b&=T^{-2}\sum_{t=1}^T\|z_tz_t^\top-S\|_F^2,\\
+\hat d&=\|S-F\|_F^2,\qquad
+\hat\delta=\min(1,\hat b/\hat d)\quad(\hat d>0),\\
+\widehat\Sigma&=(1-\hat\delta)S+\hat\delta F.
+\end{align*}
+Si $\hat d=0$, les deux matrices coïncident et le coefficient ne change rien. Cette expression illustre la cible identité ; une cible à corrélation constante ou factorielle demande une estimation adaptée, et l'autocorrélation change l'estimation de l'erreur. L'intérêt est de réduire l'erreur d'estimation au prix d'un biais. Exemple : $S=\left(\begin{smallmatrix}1&.999\\.999&1\end{smallmatrix}\right)$ et $\delta=.1$. Les valeurs propres deviennent 1.8991 et .1009, conditionnement 18.82 au lieu de 1999. La direction long-short reste la plus calme mais n'est plus artificiellement presque sans risque.
+\step{Modèle factoriel et identité de Woodbury}
+Pour $\Sigma=D+B\Omega B^\top$, avec $D$ diagonale strictement positive, $\Omega$ définie positive et peu de facteurs, on peut réduire la dimension du système à résoudre :
+\[\Sigma^{-1}=D^{-1}-D^{-1}B(\Omega^{-1}+B^\top D^{-1}B)^{-1}B^\top D^{-1}.\]
+Pour le vérifier, poser $M=\Omega^{-1}+B^\top D^{-1}B$, multiplier le membre droit par $D+B\Omega B^\top$ et utiliser $I+\Omega B^\top D^{-1}B=\Omega M$ ; les deux termes contenant $B$ s'annulent. Les opérations utilisent un système de taille $k$ plutôt que $n$. Avantage : économie de mémoire et structure interprétable ; limite : risque spécifique et facteurs mal estimés. Vérifier valeurs propres, conditionnement, stabilité des poids, contraintes et risque prédit contre risque réalisé.
+\Needspace{6\baselineskip}\section{Pondérations classiques et maximum diversification}
+Équipondération EW : $w_i=1/n$, ne nécessite aucune estimation mais surpondère potentiellement petites capitalisations. Capitalisation : $w_i=M_i/\sum M_j$, $M_i$ capitalisation éligible (flottant si spécifié). Inverse vol IV : $w_i\propto1/\sigma_i$, réduit les actifs volatils mais ignore corrélations. Minimum variance (GMV) utilise toute la covariance, sans estimation de moyenne. Maximum diversification maximise le ratio de diversification $DR=w^\top\sigma/\sqrt{w^\top\Sigma w}$, $\sigma$ vecteur de vols individuelles. Même preuve de Cauchy--Schwarz que la tangence avec $a=\sigma$ : $w\propto\Sigma^{-1}\sigma$ si solution admissible. Sous long-only optimiser avec contraintes. En diagonale, GMV $\propto1/\sigma_i^2$, IV et maximum diversification $\propto1/\sigma_i$.
+
+\subsection{Maximum diversification et minimum variance : deux objectifs}
+Le diversification ratio est $DR(w)=w^\top s/\sqrt{w^\top\Sigma w}$, où $s_i=\sqrt{\Sigma_{ii}}$ représente la volatilité de l'actif $i$. Au numérateur : somme des volatilités pondérées ; au dénominateur : volatilité effectivement obtenue. Pour des poids positifs, le ratio vaut au moins un par l'inégalité triangulaire des écarts-types.
+
+\[
+(w^\top s)^2\le(w^\top\Sigma w)(s^\top\Sigma^{-1}s).
+\]
+L'égalité est atteinte si $w$ est proportionnel à $\Sigma^{-1}s$. Après normalisation, cela fournit la solution non contrainte lorsque la somme est positive. Le minimum variance est proportionnel à $\Sigma^{-1}\mathbf1$, donc ne coïncide pas nécessairement. Si $\Sigma$ est diagonale, max diversification donne $w_i\propto1/s_i$, tandis que minimum variance donne $w_i\propto1/s_i^2$. Avec vols 10, 20, 40 \%, max diversification donne 57.14, 28.57, 14.29 \%, min variance 76.19, 19.05, 4.76 \%. La première alloue des expositions de volatilité égales ; la seconde concentre davantage sur l'actif calme.
+
+\subsection{Risk budgeting et diversification naïve : comparaison chiffrée}
+Trois actifs indépendants ont volatilités 10, 20, 30 \%. Calculons poids égaux, inverse volatilité et inverse variance. Équipondération donne variance $(0.01+0.04+0.09)/9=0.015556$ et vol 12.47 \%. Inverse vol donne poids proportionnels à $10,5,3.333$, soit $(0.54545,0.27273,0.18182)$. Les produits $w_i\sigma_i$ valent tous 0.054545 ; variance totale $3(0.054545)^2=0.008926$, vol 9.45 \%.
+
+Inverse variance donne poids proportionnels à $100,25,11.111$, soit $(0.73469,0.18367,0.08163)$ et variance minimale $1/136.111=0.007347$, vol 8.57 \%. La contribution relative au risque de chaque actif sous cette solution est proportionnelle à son poids (car $w_i\sigma_i^2$ constant). Le portefeuille est plus concentré en capital et en contribution que ERC. Aucun de ces portefeuilles n'utilise de prévision de rendement.
+
+Si les budgets de risque sont $b=(0.5,0.3,0.2)$, pour covariance diagonale l'ERC généralisé donne $w_i^2\sigma_i^2=b_i\sigma_p^2$, donc $w_i\propto\sqrt{b_i}/\sigma_i$. Cette expression dérive directement des contributions de variance. Dans un portefeuille corrélé, utiliser le solveur de budgets de risque et vérifier les contributions finales.
+
+
+\subsection{Fonctions objectif des pondérations simples et de la diversification}
+\step{Pourquoi ces critères ?}
+L'équipondération cherche à ne privilégier aucun titre en capital ; minimiser $\sum_iw_i^2$ sous budget unitaire et long-only réalise cet objectif, mais ne tient pas compte du risque. La capitalisation cherche à répliquer la représentation économique de l'univers : avec $p_i=M_i/\sum_jM_j$, minimiser $\sum_i(w_i-p_i)^2$ sur le même simplexe atteint zéro pour $w=p$. C'est une caractérisation d'une règle de pondération, non une optimisation de rendement ou de risque. L'inverse-volatilité cherche à égaliser les expositions de risque prises isolément : $w_i\sigma_i$. Il minimise leurs écarts, sans considérer les termes croisés. L'inverse-variance, utilisé notamment dans HRP, minimise la variance d'une covariance supposée diagonale, sous budget unitaire ; il donne $w_i\propto1/\sigma_i^2$. Enfin, maximum diversification cherche à rendre la volatilité réellement obtenue faible relativement à la somme pondérée des volatilités individuelles. Il exploite donc la covariance complète. Les contraintes de budget et de signe évitent une comparaison entre portefeuilles de notionnels ou de leviers incohérents.
+
+Une pondération déterministe n'est pas toujours une optimisation économique. Elle peut néanmoins être caractérisée par un objectif mathématique. Pour $n$ actifs, $w\ge0$ et $\mathbf1^\top w=1$, l'équipondération est l'unique minimiseur de la concentration quadratique. L'inverse volatilité peut être défini par égalité des expositions individuelles $w_i\sigma_i$ ; il ne tient pas compte des covariances. La capitalisation reproduit les montants relatifs investissables $M_i$ et minimise les écarts à ces poids cibles, sans optimisation de risque.
+\begin{align*}
+\mathrm{EW}:&\quad\min_w\sum_i w_i^2\ \Rightarrow\ w_i=1/n,\\
+\mathrm{IV}:&\quad\min_w\sum_{i<j}(w_i\sigma_i-w_j\sigma_j)^2\\
+&\hspace{12mm}\Rightarrow\quad w_i=\frac{\sigma_i^{-1}}{\sum_j\sigma_j^{-1}},\\
+\mathrm{MC}:&\quad w_i=\frac{M_i}{\sum_j M_j}.
+\end{align*}
+La première égalité suit de Cauchy--Schwarz, $(\sum_iw_i)^2\le n\sum_iw_i^2$ ; la deuxième atteint zéro lorsque tous les produits $w_i\sigma_i$ sont égaux, pour des vols strictement positives. Pour maximum diversification (MD), homogénéité du ratio permet de remplacer la contrainte de budget par $s^\top x=1$, puis normaliser :
+\[\min_{x\ge0,\ s^\top x=1}\tfrac12x^\top\Sigma x,\qquad w=\frac{x}{\mathbf1^\top x}.\]
+En effet $DR(x)=1/\sqrt{x^\top\Sigma x}$ sous cette contrainte. Cela donne un programme quadratique convexe avec long-only, plutôt qu'une optimisation directe du ratio. EW est simple mais peut surpondérer les actifs risqués ; capitalisation est liquide mais suit la concentration du marché ; IV est réactive mais ignore le risque commun ; MD exploite la diversification mais reste sensible à la covariance et aux contraintes. Pour chacun, définir l'univers éligible, les caps et la fréquence de rebalancement.
+\Needspace{6\baselineskip}\section{Risk parity : contributions et décomposition d'Euler}
+L'objectif d'une allocation par risque n'est pas de répartir le capital également, mais de répartir la contribution de chaque position au risque total. Soit $\sigma_p(w)=\sqrt{w^\top\Sigma w}>0$. Dérivons par rapport à $w_i$ : la symétrie de $\Sigma$ donne $\partial_{w_i}(w^\top\Sigma w)=2(\Sigma w)_i$ ; par la règle de chaîne, la contribution marginale (MRC) vaut $(\Sigma w)_i/\sigma_p$. La contribution totale (RC) est le poids fois la marginale.
+\begin{align*}MRC_i&=\frac{(\Sigma w)_i}{\sigma_p},\qquad RC_i=w_i MRC_i,\\
+\sum_iRC_i&=\frac{\sum_iw_i(\Sigma w)_i}{\sigma_p}=\frac{w^\top\Sigma w}{\sigma_p}=\sigma_p,\\
+r_i&=RC_i/\sigma_p=\frac{w_i(\Sigma w)_i}{w^\top\Sigma w}.
+\end{align*}
+C'est le théorème d'Euler pour une fonction homogène de degré un : $f(aw)=af(w)$ pour $a>0$, dériver en $a$ à 1 donne $\sum w_i\partial_i f=f$. Les contributions en variance $w_i(\Sigma w)_i$ somment à la variance, mais les contributions marginales de variance ont un facteur 2 ; ne pas confondre. Les parts relatives $r_i$ peuvent être négatives si un actif est un hedge. Pour ERC (Equal Risk Contribution), imposer $r_i=1/n$ ; pour risk budgeting, $r_i=b_i$, $b_i>0$, $\sum b_i=1$.
+
+Pourquoi inverse vol ne suffit pas ? En covariance diagonale, $r_i=w_i^2\sigma_i^2/\sum_jw_j^2\sigma_j^2$, donc $w_i\propto\sqrt{b_i}/\sigma_i$. Pour corrélation constante et budgets égaux, IV égalise aussi les contributions : chaque $w_i\sigma_i$ est constant et les sommes de lignes de corrélation sont égales. Avec corrélations hétérogènes, ce n'est plus vrai. Pour seulement deux actifs et budgets égaux, la covariance croisée s'annule dans l'égalité $w_1^2\sigma_1^2=w_2^2\sigma_2^2$ : IV=ERC si risque non nul. Il faut trois actifs ou plus pour illustrer la différence générale.
+
+\subsection{Contribution marginale, contribution totale et budget de risque}
+Le MRC est la dérivée de la volatilité dans l'espace des poids sans imposer le budget. Un déplacement financé d'un actif $j$ vers $i$ a direction $e_i-e_j$, où $e_i$ désigne le vecteur unité de la coordonnée $i$. Son effet marginal est donc $MRC_i-MRC_j$. Les RC sont des montants de volatilité attribués, et leurs ratios sont des parts de risque. Exemple : deux actifs de vols 20\% et 10\%, corrélation nulle, poids $(.5,.5)$. La covariance est diagonale $(.04,.01)$. On obtient :
+\begin{align*}
+\Sigma w&=(.02,.005)^\top,\quad \sigma_p=\sqrt{.0125}=.111803,\\
+MRC&=(.178885,.044721)^\top,\\
+RC&=(.089443,.022361)^\top,\qquad r=(.8,.2)^\top.
+\end{align*}
+La moitié du capital explique 80\% du risque. Pour budgets $(.5,.5)$ il faut passer à $(1/3,2/3)$. Avec des budgets différents, par exemple $(.8,.2)$, ces poids 50/50 satisfont déjà le risk budgeting. Il ne faut pas confondre risk budgeting (budget de risque quelconque) et ERC (budgets égaux). Les budgets positifs excluent les contributions négatives à l'optimum ; un portefeuille de couverture peut néanmoins en avoir. On peut allouer par ES au lieu de volatilité, mais l'optimisation et la différentiabilité changent.
+\Needspace{6\baselineskip}\section{ERC : objectif et reformulation convexe}
+\step{Quel problème cherche-t-on réellement à résoudre ?}
+Nous disposons d'un univers de $n$ actifs, d'une covariance $\Sigma$ et d'un budget de capital égal à 1. La variable de décision est le vecteur de poids $w$. L'ERC (Equal Risk Contribution) ne cherche ni à maximiser le rendement, ni à minimiser la volatilité totale, ni à attribuer le même capital à chaque actif. On veut répartir le \emph{risque total} en parts égales. Plus généralement, le risk budgeting vise des parts $b_i>0$ choisies par le mandat, telles que $\sum_i b_i=1$.
+
+Rappelons que $\sigma_p=\sqrt{w^\top\Sigma w}>0$, et que la contribution de l'actif $i$ à la volatilité du portefeuille est $RC_i=w_i(\Sigma w)_i/\sigma_p$. Sa part relative est donc
+\[r_i(w)=\frac{RC_i}{\sigma_p}=\frac{w_i(\Sigma w)_i}{w^\top\Sigma w},\qquad \sum_i r_i(w)=1.\]
+Le produit $w_i(\Sigma w)_i$ est la contribution de l'actif à la variance, tenant compte de son poids et de ses covariances avec les autres positions. Il ne faut pas le remplacer par $w_i^2\Sigma_{ii}$ lorsque les actifs sont corrélés.
+
+\textbf{Objectif économique.} Imposer $r_i(w)=b_i$ pour chaque actif, sous budget de capital $\mathbf1^\top w=1$ et poids non négatifs (ici budgets strictement positifs, donc solution strictement positive). Pour ERC, $b_i=1/n$. Si un actif contribue trop au risque, il faut modifier les poids de façon à rapprocher ses contributions et celles des autres de leurs budgets. Modifier un seul poids change potentiellement toutes les contributions à cause des covariances.
+\step{Formuler une fonction objectif directe}
+Pour transformer les égalités de budgets en minimisation, mesurons l'écart de chaque contribution à sa cible et élevons-le au carré :
+\[\boxed{\begin{aligned}\min_{w\ge0,\ \mathbf1^\top w=1}\ &J(w),\\ J(w)&=\sum_{i=1}^n\left(\frac{w_i(\Sigma w)_i}{w^\top\Sigma w}-b_i\right)^2.\end{aligned}}\]
+Le carré empêche les écarts positifs et négatifs de se compenser (leur somme vaut toujours zéro). L'objectif vaut au moins zéro et vaut exactement zéro si tous les budgets sont respectés. Il ne s'agit pas de minimiser le niveau de risque, mais les \emph{écarts à sa répartition cible}. Avec des budgets égaux, on peut aussi minimiser les écarts entre toutes les paires de contributions relatives : $\sum_{i<j}(r_i-r_j)^2=n\sum_i(r_i-1/n)^2$ puisque $\sum_i r_i=1$.
+
+\textbf{Exemple.} Avec deux actifs non corrélés de volatilités 20\% et 10\%, le portefeuille équipondéré a $r=(.8,.2)$ : $J=(.8-.5)^2+(.2-.5)^2=.18$. Avec $w=(1/3,2/3)$, les contributions à la variance valent chacune $.04/9$, d'où $r=(.5,.5)$ et $J=0$. Le portefeuille GMV vaut $(.2,.8)$ : ses parts de risque sont $(.2,.8)$, donc il ne résout pas ERC. Le critère ERC n'impose pas que la volatilité obtenue soit minimale.
+
+La difficulté numérique est que $J$ contient des rapports de formes quadratiques puis leurs carrés. Le problème direct n'est généralement pas convexe. Des contraintes supplémentaires (caps, turnover, neutralités) peuvent rendre impossible $J=0$. Il faut alors annoncer un compromis et mesurer les écarts, non prétendre avoir obtenu un ERC exact.
+\step{D'où vient la reformulation convexe ?}
+Les parts de risque sont invariantes par changement d'échelle : pour $c>0$, $r_i(cx)=r_i(x)$. On peut donc abandonner temporairement la contrainte de somme des poids égale à 1. Cherchons une direction $x>0$ (pas encore les poids finaux) qui maximise la moyenne géométrique pondérée des positions, pour un budget de variance normalisé à 1 :
+\[\max_{x>0}\prod_i x_i^{b_i}\quad\text{s.c.}\quad x^\top\Sigma x\le1.\]
+Comme le logarithme est croissant, cela revient à maximiser $\sum_i b_i\ln x_i$. Cette fonction est strictement concave : sa dérivée $b_i/x_i$ traduit exactement le budget souhaité. La contrainte de risque est convexe si $\Sigma$ est définie positive. Elle est active à l'optimum : sinon augmenter toutes les composantes d'un même facteur ferait augmenter l'objectif. Écrivons le Lagrangien de la minimisation équivalente :
+\[\mathcal L(x,\lambda)=-\sum_i b_i\ln x_i+\frac{\lambda}{2}(x^\top\Sigma x-1),\qquad\lambda\ge0.\]
+La stationnarité donne $-b_i/x_i+\lambda(\Sigma x)_i=0$. Multiplier par $x_i$, puis sommer :
+\[\lambda x_i(\Sigma x)_i=b_i,\qquad\lambda x^\top\Sigma x=\sum_i b_i=1.\]
+Comme la contrainte est active, $x^\top\Sigma x=1$, donc $\lambda=1$. Les conditions obtenues sont exactement $x_i(\Sigma x)_i=b_i$. Elles sont aussi celles de la minimisation sans contrainte de somme des poids :
+\[\boxed{\min_{x_i>0} f(x),\qquad f(x)=\tfrac12x^\top\Sigma x-\sum_i b_i\ln x_i.}\]
+Le premier terme pénalise le risque et le second empêche les positions de s'annuler tout en encodant les budgets. Le logarithme n'est donc pas choisi arbitrairement : sa dérivée crée la relation entre poids et contribution marginale. La normalisation du risque à 1 est un choix d'échelle mathématique et non une cible de volatilité de 100\% pour le portefeuille final. Supposons désormais $\Sigma$ symétrique définie positive et les budgets strictement positifs.
+Le logarithme pénalise $x_i$ proche de zéro ; la partie quadratique domine à l'infini. La Hessienne est définie positive, donc existence et unicité de l'optimum dans l'orthant positif. Dérivons et multiplions par $x_i$.
+\begin{align*}\nabla f(x)&=\Sigma x-(b_i/x_i)_{i=1}^n,\\
+\nabla^2 f(x)&=\Sigma+\mathrm{diag}(b_i/x_i^2),\\
+(\Sigma x)_i&=b_i/x_i\quad\Rightarrow\quad x_i(\Sigma x)_i=b_i,\\
+x^\top\Sigma x&=\sum_i b_i=1.\end{align*}
+Posons $c=\mathbf1^\top x$, $w=x/c$. Les parts de risque sont invariantes à l'échelle :
+\[r_i(w)=\frac{x_i(\Sigma x)_i/c^2}{x^\top\Sigma x/c^2}=b_i.\]
+On a donc démontré le lien entre le problème convexe et l'objectif ERC. Résolution par Newton avec recherche linéaire garantissant $x_i>0$, ou descente coordonnée. Fixer les autres coordonnées et écrire $a=\Sigma_{ii}>0$, $c_i=\sum_{j\ne i}\Sigma_{ij}x_j$. La condition $ax_i+c_i-b_i/x_i=0$ devient $ax_i^2+c_ix_i-b_i=0$. Le discriminant est positif, le produit des racines est négatif, donc exactement une racine positive.
+\[x_i\leftarrow\frac{-c_i+\sqrt{c_i^2+4ab_i}}{2a}.\]
+Lorsque $c_i$ est grand positif, utiliser la forme rationalisée $2b_i/(c_i+\sqrt{c_i^2+4ab_i})$ pour limiter l'annulation numérique. Balayer les coordonnées jusqu'à convergence, normaliser et contrôler $\max_i|r_i-b_i|$. Les contraintes de poids supplémentaires changent la solution : ne pas borner puis renormaliser en prétendant avoir ERC exact. L'implémentation du laboratoire vérifie la covariance et les contributions. Avec budgets de 50/50 et vol 20/10\% en diagonale, $x=(\sqrt{.5}/.2,\sqrt{.5}/.1)$, normalisation $(1/3,2/3)$ et contributions égales. Référence : Spinu (2013), formule convexe ; voir aussi \url{https://dppalomar.r-universe.dev/riskParityPortfolio/doc/RiskParityPortfolio.html}.
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=.82\linewidth,height=6.2cm,grid=major,grid style={gray!15},tick label style={font=\small},label style={font=\small},legend style={font=\scriptsize,draw=none,fill=white},legend pos=north east,xlabel={Actif},ylabel={Part (\%)},xtick={1,2,3,4,5,6}]
+\addplot[teal,thick,mark=*] coordinates {(1,17.35731) (2,21.692294) (3,8.3659109) (4,6.8630006) (5,25.175919) (6,20.545565)};
+\addlegendentry{EW}
+\addplot[gold,thick,mark=*] coordinates {(1,16.666667) (2,16.666667) (3,16.666667) (4,16.666667) (5,16.666667) (6,16.666667)};
+\addlegendentry{IV}
+\addplot[purple,thick,mark=*] coordinates {(1,16.666667) (2,16.666667) (3,16.666667) (4,16.666667) (5,16.666667) (6,16.666667)};
+\addlegendentry{ERC}
+\addplot[navy,thick,mark=*] coordinates {(1,12.323049) (2,11.274569) (3,32.724072) (4,33.215741) (5,4.7190851) (6,5.7434837)};
+\addlegendentry{HRP}
+\end{axis}
+\end{tikzpicture}
+\par\small Comparaison ex ante sur six actifs synthétiques.
+\end{center}
+
+\subsection{ERC : démonstration de l'algorithme et cas à deux actifs}
+ERC signifie Equal Risk Contribution, égalisation des contributions au risque. On souhaite $w_i(\Sigma w)_i=b_i w^\top\Sigma w$, où $b_i>0$ est le budget relatif et $\sum_i b_i=1$. Définissons la variable auxiliaire $x>0$ et l'objectif $f(x)=\tfrac12x^\top\Sigma x-\sum_i b_i\ln x_i$. Son gradient et sa Hessienne sont :
+
+\[
+\nabla f(x)=\Sigma x-\left(\frac{b_i}{x_i}\right)_i,\qquad \nabla^2 f(x)=\Sigma+\operatorname{diag}(b_i/x_i^2).
+\]
+Si $\Sigma$ est positive définie, l'objectif est strictement convexe, tend vers l'infini à la frontière positive et lorsque la norme diverge. Il existe donc un unique minimiseur. La condition du premier ordre donne $x_i(\Sigma x)_i=b_i$ et la somme donne $x^\top\Sigma x=1$. Pour $w=x/(\mathbf1^\top x)$, les deux membres de la condition de budget sont divisés par $(\mathbf1^\top x)^2$ : la normalisation conserve les budgets.
+
+Pour la descente coordonnée, garder les autres variables fixes, poser $c_i=\sum_{j\ne i}\Sigma_{ij}x_j$. La condition sur la coordonnée devient $\Sigma_{ii}x_i^2+c_ix_i-b_i=0$. La racine positive est :
+
+\[
+x_i=\frac{-c_i+\sqrt{c_i^2+4\Sigma_{ii}b_i}}{2\Sigma_{ii}}.
+\]
+Pour deux actifs de poids positifs et budgets égaux, $w_1^2\sigma_1^2+w_1w_2c=w_2^2\sigma_2^2+w_1w_2c$ : les termes croisés s'annulent. Donc $w_1\sigma_1=w_2\sigma_2$, indépendamment de la corrélation tant que le risque est positif. À trois actifs, les termes croisés ne s'annulent plus en général. L'inverse-volatilité n'est donc pas ERC universel.
+
+
+\subsection{ERC : pourquoi l’astuce convexe fonctionne et comment résoudre}
+Le problème exact de budgets n'est pas une minimisation de variance. On souhaite satisfaire simultanément $r_i(w)=b_i$ avec $b_i>0$ et somme un. Une approche intuitive minimise les écarts quadratiques des contributions relatives ; cette fonction est généralement non convexe. Une approche équivalente consiste à minimiser la variance d'un vecteur positif sous une contrainte logarithmique :
+\[\min_{x>0}\tfrac12 x^\top\Sigma x\quad\text{s.t.}\quad\sum_i b_i\ln x_i\ge c.\]
+Le superniveau de la fonction concave logarithmique est convexe. Le multiplicateur $\lambda>0$ de la contrainte active donne $\Sigma x=\lambda(b_i/x_i)_i$. En multipliant par $x_i$, puis en sommant, on obtient $x^\top\Sigma x=\lambda$. Le changement d'échelle $y=x/\sqrt\lambda$ ramène à $y_i(\Sigma y)_i=b_i$. D'où l'objectif quadratique-logarithmique présenté plus haut. La barrière n'est donc pas une pénalité arbitraire : ses dérivées encodent exactement les budgets. Avec covariance définie positive, le coût tend vers l'infini lorsque la norme tend vers l'infini ou lorsqu'une coordonnée tend vers zéro à norme bornée ; un unique minimum intérieur existe.
+\step{Newton amorti : système linéaire et recherche de pas}
+\begin{align*}
+g&=\Sigma x-(b_i/x_i)_i,\quad H=\Sigma+\operatorname{diag}(b_i/x_i^2),\\
+Hd&=-g,\qquad x^{\rm new}=x+\eta d.
+\end{align*}
+La direction $d$ est descendante car $g^\top d=-g^\top H^{-1}g<0$ si $g\ne0$. Choisir un pas $0<\eta\le1$ qui garde toutes les composantes positives, puis réduire le pas jusqu'à satisfaire $f(x+\eta d)\le f(x)+c_A\eta g^\top d$, où $0<c_A<1$ est le paramètre d'Armijo. Arrêter lorsque le gradient et les résidus des budgets normalisés sont petits. Newton converge rapidement près de l'optimum, mais la factorisation dense coûte $O(n^3)$ par itération.
+\step{Descente coordonnée : exemple de convergence}
+Prenons la covariance du chapitre 16, $\Sigma=.04\left(\begin{smallmatrix}1&.8&0\\.8&1&0\\0&0&1\end{smallmatrix}\right)$, budgets $b_i=1/3$ et point initial $x=(1,1,1)$. Le premier coefficient satisfait $.04 x_1^2+.032x_1-1/3=0$. Sa racine positive vaut 2.514332. Puis, avec ce nouveau $x_1$, résoudre $.04x_2^2+.032(2.514332)x_2-1/3=0$, soit $x_2=2.051199$. Enfin $x_3=\sqrt{(1/3)/.04}=2.886751$. On normalise pour contrôler les contributions, mais on poursuit les mises à jour sur $x$ non normalisé.
+\begin{center}\begin{tabular}{rrrrr}\toprule
+Balayage & $w_1$ & $w_2$ & $w_3$ & $\max|r_i-b_i|$\\\midrule
+1&.337391&.275244&.387365&.0519883\\
+2&.302410&.297251&.400339&.0042620\\
+3&.299512&.299090&.401398&.0003480\\
+4&.299275&.299241&.401484&.0000284\\
+5&.299256&.299253&.401491&.0000023\\\bottomrule
+\end{tabular}\end{center}
+\begin{center}\begin{tikzpicture}
+\begin{semilogyaxis}[revision,width=.8\linewidth,height=4.8cm,xlabel={Balayage},ylabel={$\max_i|r_i-b_i|$},xtick={1,2,3,4,5}]
+\addplot[teal,thick,mark=*] coordinates{(1,.0519882847)(2,.0042620432)(3,.0003479989)(4,.0000284086)(5,.0000023191)};
+\end{semilogyaxis}\end{tikzpicture}\end{center}
+Chaque balayage dense coûte $O(n^2)$ en maintenant le produit $\Sigma x$ ; une modification de coordonnée $\delta x_i$ met à jour ce produit par $\delta x_i\Sigma_{:i}$. Cette méthode est robuste et n'exige pas d'inverser la covariance, mais dépend de son estimation et peut ralentir sur des problèmes mal conditionnés. Avec des caps, résoudre un problème de budgets sous contraintes et rapporter l'écart à la cible ; les KKT du problème convexe avec caps ne garantissent plus des contributions exactes. Un budget nul demande un traitement distinct du problème logarithmique strictement positif.
+\Needspace{6\baselineskip}\section{Clustering : corrélation, distance et arbres}
+La corrélation $\rho_{ij}=\Sigma_{ij}/(\sigma_i\sigma_j)$ mesure dépendance linéaire ; la distance de corrélation $d_{ij}=\sqrt{(1-\rho_{ij})/2}$ transforme corrélation +1 en 0, 0 en $1/\sqrt2$ et -1 en 1. Pourquoi une racine ? Pour vecteurs de données centrés normalisés à norme 1, $u_i^\top u_j=\rho_{ij}$. Alors $\|u_i-u_j\|^2=2-2\rho_{ij}$ et $d_{ij}=\|u_i-u_j\|/2$. L'inégalité triangulaire découle de la norme euclidienne (pseudodistance si séries identiques). Une matrice construite par pairwise deletion peut être incohérente, car les produits scalaires proviennent d'échantillons différents.
+
+Clustering agglomératif : commencer avec un cluster par actif, fusionner les deux clusters les plus proches, recalculer la distance entre clusters. Single linkage = minimum des distances ; complete = maximum ; average = moyenne de toutes les paires ; Ward minimise l'augmentation d'inertie euclidienne (ne pas passer une distance arbitraire). Le dendrogramme stocke les fusions et leurs hauteurs, une coupe détermine des groupes. Single linkage est sensible au chaining, complete aux points isolés. Le choix du nombre de clusters doit être testé hors échantillon, pas optimisé seulement sur un Sharpe passé.
+
+\subsection{Clustering : distance euclidienne, linkage et stabilité}
+Pour deux séries de rendements centrées et normalisées $u_i,u_j$ de norme un, le produit scalaire est leur corrélation $\rho_{ij}$. Leur distance vérifie $\|u_i-u_j\|^2=2-2\rho_{ij}$. En divisant par deux, la distance usuelle en finance est :
+
+\[
+d_{ij}=\sqrt{\frac{1-\rho_{ij}}{2}}.
+\]
+Corrélation 1 donne distance zéro, corrélation -1 donne distance un. Deux actifs anticorrélés peuvent cependant être économiquement liés ; le choix de distance dépend de l'objectif. Une matrice de corrélation incohérente (par exemple estimée pairwise sur historiques différents) ne garantit pas une représentation euclidienne.
+
+L'algorithme hiérarchique agglomératif initialise chaque actif comme cluster. Il fusionne les deux clusters les plus proches, recalcule leurs distances, et répète. Single linkage utilise la distance minimale entre membres ; complete linkage la maximale ; average linkage la moyenne. Ward minimise l'augmentation d'inertie intra-cluster dans un espace euclidien. Exemple : distances A-B 0.1, B-C 0.2, A-C 0.8 (illustration de linkage, non métrique euclidienne). Après fusion A-B, distance à C vaut 0.2 en single, 0.8 en complete, 0.5 en average. Le choix du linkage change les regroupements et donc les poids HRP.
+
+
+\subsection{Clustering : comparer les objectifs et les critères de fusion}
+\step{Variables de décision et contraintes de partition}
+Pour k-means et k-medoids, les inconnues sont les affectations et les centres. On impose exactement $K$ groupes non vides, disjoints, dont l'union couvre l'univers. Minimiser la dispersion intra-groupe favorise les comportements similaires, pas les performances financières. Pour k-means, le centre peut être un vecteur quelconque ; pour k-medoids il doit être un titre du groupe. Dans l'algorithme hiérarchique, partir de singletons et sélectionner à chaque étape la paire de groupes minimisant le critère de fusion choisi. Single minimise la plus petite distance entre membres, complete la plus grande, average leur moyenne et Ward l'augmentation de l'inertie. La contrainte est de fusionner seulement deux groupes existants, sans réaffectation globale. Une coupe fixe le nombre final de groupes ; ce n'est pas un optimum global de Sharpe ni même nécessairement de l'inertie.
+
+Le clustering regroupe des titres dont les comportements sont proches. Il ne détermine pas directement les poids du portefeuille. Pour des points $u_i$ (vecteurs de rendements normalisés), k-means minimise l'inertie intra-cluster pour un nombre $K$ fixé. K-medoids remplace chaque centroïde par une observation réelle. En notant $C_k$ les groupes et $m_k$ leurs représentants :
+\begin{align*}
+J_{\rm means}&=\sum_{k=1}^K\sum_{i\in C_k}\|u_i-m_k\|_2^2,\quad m_k\in\R^T,\\
+J_{\rm medoids}&=\sum_{k=1}^K\sum_{i\in C_k}d(i,m_k),\quad m_k\in C_k.
+\end{align*}
+À affectations fixes, dériver $J_{\rm means}$ par rapport à $m_k$ donne $2(|C_k|m_k-\sum_{i\in C_k}u_i)=0$, d'où le centroïde moyen. À centres fixes, choisir le centre le plus proche réduit l'objectif. L'alternance de Lloyd converge vers une configuration locale, dépendante de l'initialisation. K-medoids choisit le membre minimisant la somme des distances ; utile si le représentant doit être investissable. Le clustering hiérarchique n'optimise pas généralement un objectif global de partition ; chaque fusion suit un critère local.
+\begin{align*}
+d_{\rm single}(A,B)&=\min_{i\in A,j\in B}d_{ij},\\
+d_{\rm complete}(A,B)&=\max_{i\in A,j\in B}d_{ij},\\
+d_{\rm average}(A,B)&=\frac{1}{|A||B|}\sum_{i\in A,j\in B}d_{ij},\\
+\Delta J_{\rm Ward}(A,B)&=\frac{|A||B|}{|A|+|B|}\|\bar u_A-\bar u_B\|^2.
+\end{align*}
+La dernière formule résulte de la décomposition de la somme des carrés autour du centroïde fusionné $\bar u_{A\cup B}=(|A|\bar u_A+|B|\bar u_B)/(|A|+|B|)$ : les termes croisés centrés s'annulent, et les deux déplacements de centroïdes donnent le coefficient affiché. Ward favorise des groupes compacts et nécessite une représentation euclidienne. Single peut produire des chaînes, complete des groupes sensibles aux valeurs extrêmes, average un compromis. Pour choisir une coupe, la silhouette d'un actif est $(b_i-a_i)/\max(a_i,b_i)$, où $a_i$ est la distance moyenne à son groupe (hors lui-même), $b_i$ la plus petite distance moyenne aux autres groupes. Une silhouette élevée indique séparation géométrique, pas performance financière. Fixer la convention des singletons (souvent zéro), tester plusieurs fenêtres et mesurer la stabilité des partitions.
+\Needspace{6\baselineskip}\section{HRP et allocation hiérarchique par risque}
+\step{Que veut optimiser une allocation hiérarchique ?}
+Le HRP cherche une diversification plus robuste en réduisant la dépendance à l'inversion d'une covariance globale. Il fixe d'abord une structure de groupes, puis répartit récursivement le capital. À un nœud, notons $a$ la fraction du capital du parent allouée au groupe gauche, $v_L$ et $v_R$ les variances des portefeuilles internes. La règle locale correspond à minimiser $a^2v_L+(1-a)^2v_R$ sous $0\le a\le1$, en négligeant la covariance entre branches. En annulant la dérivée, $2av_L-2(1-a)v_R=0$, d'où $a=v_R/(v_L+v_R)$ si les variances sont positives. On répartit la masse, non les contributions exactes au risque global. HERC utilise les risques agrégés des clusters terminaux selon la convention décrite ci-dessous ; Cluster ERC vise explicitement des budgets de risque entre portefeuilles de clusters. NCO minimise un objectif choisi dans chaque cluster puis sur leurs portefeuilles agrégés. Ne pas inventer une fonction objectif globale pour HRP ou HERC : ce sont des règles hiérarchiques.
+
+Hierarchical Risk Parity (HRP) évite l'inversion globale de covariance. Étape 1 : clustering à partir de la distance de corrélation. Étape 2 : réordonner les actifs selon les feuilles du dendrogramme (quasi-diagonalisation ; ce n'est pas une diagonalisation spectrale). Étape 3 : couper récursivement la liste ordonnée en deux sous-listes. Pour chaque cluster $C$, construire des poids inverse variance $a_i=(1/\Sigma_{ii})/\sum_{j\in C}1/\Sigma_{jj}$, puis variance de cluster $v_C=a^\top\Sigma_Ca$. Pour deux clusters A et B, HRP répartit le budget capital inversement à leurs variances.
+\[\alpha_A=\frac{v_B}{v_A+v_B},\qquad\alpha_B=\frac{v_A}{v_A+v_B}.\]
+Démonstration : si les rendements des clusters sont non corrélés, minimiser $\alpha^2v_A+(1-\alpha)^2v_B$ ; dérivée $2\alpha v_A-2(1-\alpha)v_B=0$. HRP applique cette idée même si covariance inter-cluster non nulle ; c'est une heuristique structurée, pas un optimum exact de variance globale. Si $v_A=.04$, $v_B=.01$, budgets .2 et .8. Multiplier les poids descendants par leur fraction de branche ; le budget total reste 1 par induction. Contrairement à ERC, HRP n'impose pas des RC identiques.
+
+HERC (Hierarchical Equal Risk Contribution) utilise une hiérarchie et une coupe en clusters, puis des règles de budget de risque intra/inter-clusters. Il existe plusieurs variantes, avec des choix différents de mesure de risque et d'arbre. Pour une variante transparente, construire un portefeuille ERC dans chaque cluster, former matrice $A$ dont les colonnes sont ces portefeuilles (zéro hors cluster), calculer covariance des clusters $A^\top\Sigma A$, puis ERC sur les clusters. Les poids finaux $w=A b$ où $b$ est le portefeuille de clusters. Cette variante, implémentée comme \texttt{Cluster ERC}, égalise le risque agrégé des clusters : $b_j(A^\top\Sigma A b)_j$ égale la somme des contributions de variance de ses actifs. Elle ne prétend pas reproduire exactement toutes les implémentations HERC. Comparer stabilité des groupes, coûts et expositions.
+
+\subsection{HRP : calcul récursif complet avec quatre actifs}
+HRP (Hierarchical Risk Parity) construit une hiérarchie, réordonne les actifs puis distribue le capital par bipartition. La variance d'un sous-cluster est calculée en utilisant des poids internes inverse-variance, avant la récursion. Supposons ordre A,B,C,D et covariance diagonale de variances $0.01,0.04,0.09,0.16$. Les deux premiers sous-clusters sont AB et CD.
+
+\[
+\begin{aligned}v_{AB}&=(100+25)^{-1}=0.008,\\v_{CD}&=(11.1111+6.25)^{-1}=0.0576,\\a_{AB}&=\frac{v_{CD}}{v_{AB}+v_{CD}}=0.87805,\quad a_{CD}=0.12195.\end{aligned}
+\]
+Dans AB, répartir entre A et B selon $0.04/(0.01+0.04)=0.8$ et 0.2 ; dans CD, C reçoit $0.16/(0.09+0.16)=0.64$ et D 0.36. Les poids finaux sont donc 70.24, 17.56, 7.80, 4.39 \%. Ils somment à un à l'arrondi près. Dans ce cas diagonal, HRP retrouve les poids de minimum variance globaux. Avec covariances entre clusters, la règle inverse variance ignore explicitement le terme croisé dans son allocation de niveau supérieur. Elle vise une robustesse structurelle, pas l'optimum Markowitz exact.
+
+HERC (Hierarchical Equal Risk Contribution) utilise une hiérarchie et des clusters terminaux, puis une allocation selon une règle de contributions au risque entre branches et à l'intérieur des clusters. Le nombre de clusters, la mesure de risque et la méthode d'allocation intra-cluster doivent être explicités ; il existe des variantes. HRP n'est pas automatiquement ERC global.
+
+
+\subsection{HRP, HERC et Cluster ERC : trois architectures différentes}
+HRP est une règle de construction récursive, pas une fonction objectif globale. Son but est d'exploiter l'arbre de corrélation sans inverser la covariance complète. À chaque nœud, on estime les risques des deux branches avec des portefeuilles internes inverse-variance, puis on alloue les masses. Dans HRP standard, les coupures sont des moitiés de la liste quasi-diagonalisée ; couper directement selon les enfants de l'arbre constitue une variante. Un ordre de feuilles différent peut modifier les résultats.
+\begin{center}\begin{tikzpicture}[>=stealth, every node/.style={align=center,font=\small}]
+\node[draw=navy,rounded corners,fill=navy!5] (r) at (0,0) {$1$};
+\node[draw=teal,rounded corners,fill=teal!8] (a) at (-3,-1.5) {$AB: .87805$};
+\node[draw=teal,rounded corners,fill=teal!8] (b) at (3,-1.5) {$CD: .12195$};
+\node[draw=muted,rounded corners] (aa) at (-4.5,-3) {$A: .70244$};
+\node[draw=muted,rounded corners] (ab) at (-1.5,-3) {$B: .17561$};
+\node[draw=muted,rounded corners] (ba) at (1.5,-3) {$C: .07805$};
+\node[draw=muted,rounded corners] (bb) at (4.5,-3) {$D: .04390$};
+\draw[->] (r)--(a);\draw[->] (r)--(b);\draw[->] (a)--(aa) node[midway,left] {.8};\draw[->] (a)--(ab) node[midway,right] {.2};\draw[->] (b)--(ba) node[midway,left] {.64};\draw[->] (b)--(bb) node[midway,right] {.36};
+\end{tikzpicture}\end{center}
+Ce schéma reprend le cas diagonal à quatre actifs. Chaque enfant reçoit la masse du parent multipliée par son allocation locale ; cela conserve la somme des poids par induction. Pour deux branches corrélées, la vraie variance est $a^2v_A+(1-a)^2v_B+2a(1-a)c$, avec $c$ covariance des branches. La dérivée donne le minimum non contraint $a=(v_B-c)/(v_A+v_B-2c)$ ; HRP emploie la formule avec $c=0$. L'intérêt est de réduire l'exploitation d'une covariance inter-cluster estimée avec bruit, mais le coût est de renoncer à l'optimum global.
+\step{HERC de Raffinot : une version fondée sur la variance}
+Le HERC se distingue de HRP par la coupe de l'arbre en clusters terminaux, puis l'utilisation des vraies branches de cette hiérarchie. Une façon de déterminer le nombre de groupes consiste à utiliser le \emph{gap statistic} de Tibshirani, Walther et Hastie (2001) : comparer la dispersion intra-cluster $W_K$ à celle observée sur des données de référence sans structure. Si $W_K^{*(b)}$ est la dispersion de la simulation de référence $b$ et $B$ le nombre de simulations, le critère est
+\[
+\mathrm{Gap}(K)=\frac1B\sum_{b=1}^{B}\ln W_K^{*(b)}-\ln W_K.
+\]
+La règle classique choisit le plus petit $K$ tel que $\mathrm{Gap}(K)\ge\mathrm{Gap}(K+1)-s_{K+1}$, où $s_{K+1}$ est l'écart-type des log-dispersions de référence multiplié par $\sqrt{1+1/B}$. Une coupe imposée par mandat est aussi possible. Le choix du critère n'est pas une optimisation du Sharpe.
+
+Dans la version à variance présentée par Raffinot, calculer pour chaque cluster terminal $C$ ses poids internes de type inverse-variance $a_C$ puis $v_C=a_C^\top\Sigma_C a_C$. Pour toute branche $A$ contenant plusieurs clusters terminaux, définir $Q_A=\sum_{C\subset A}v_C$. À chaque nœud de deux branches $A,B$, distribuer la masse parent selon
+\[z_A=\frac{Q_B}{Q_A+Q_B},\qquad z_B=1-z_A.\]
+Poursuivre jusqu'aux clusters terminaux, puis appliquer leurs poids internes. Les $Q_A$ sont des sommes de risques internes, pas nécessairement les variances des portefeuilles effectivement agrégés. Exemple : trois clusters terminaux de variances .01, .04 et .09 ; les deux premiers sont dans la branche gauche. La racine répartit .09/(.05+.09)=.642857 à gauche, .357143 à droite. Dans la branche gauche, les proportions sont .8/.2. Les masses terminales sont $(.514286,.128571,.357143)$. Ce ne sont ni les poids d'un ERC global ni ceux d'un GMV global.
+
+Cette description suit la version variance documentée dans Raffinot (2018), DOI : \href{https://doi.org/10.2139/ssrn.3237540}{10.2139/ssrn.3237540}, et la synthèse \emph{Hierarchical risk clustering versus traditional risk-based portfolios} (2026), DOI : \href{https://doi.org/10.1007/s00181-026-02900-x}{10.1007/s00181-026-02900-x}. Des variantes utilisent d'autres mesures de risque et d'autres conventions intra-cluster. La règle suivante de parité stricte à deux branches est une alternative, et non la formule HERC à variance ci-dessus.
+
+\step{Variante : parité stricte des contributions entre branches}
+HERC combine une coupe de l'arbre, une règle d'allocation intra-cluster et une distribution du risque dans la hiérarchie. Les variantes diffèrent notamment par la mesure de risque (volatilité, ES) et le traitement des branches. Une règle de parité de volatilité à deux branches, lorsque leur risque est non nul, impose :
+\begin{align*}
+a^2 v_A+a(1-a)c&=(1-a)^2v_B+a(1-a)c,\\
+a\sqrt{v_A}&=(1-a)\sqrt{v_B},\\
+\boxed{a=\frac{\sqrt{v_B}}{\sqrt{v_A}+\sqrt{v_B}}}.
+\end{align*}
+Le terme croisé s'annule dans l'égalité des contributions, contrairement au calcul du minimum variance. Avec $v_A=.04,v_B=.01$, HRP alloue .2/.8, tandis que cette parité alloue 1/3 et 2/3. Ce calcul est une règle de parité à deux branches, pas une définition universelle de HERC. Une alternative précisément spécifiée est Cluster ERC : résoudre ERC à l'intérieur de chaque groupe puis ERC sur les portefeuilles agrégés. Pour la matrice $A$ des allocations intra-cluster et les budgets capital $z$, les contributions agrégées vérifient :
+\[\sum_{i\in C_j}w_i(\Sigma w)_i=z_j(A^\top\Sigma A z)_j,\qquad w=Az.\]
+Le risque global d'un groupe correspond bien à la somme de ses contributions individuelles. En revanche l'ERC interne n'est pas forcément conservé globalement si les covariances entre groupes sont hétérogènes. Ces méthodes permettent de limiter les concentrations sectorielles implicites mais dépendent de la qualité de l'arbre, de la mesure de risque, du nombre de groupes et de la stabilité temporelle. Contrôler les RC globales après calcul.
+\subsection{Nested Clustered Optimization (NCO) : optimisation à deux niveaux}
+NCO cherche à limiter le bruit d'estimation en résolvant des problèmes d'optimisation dans des sous-univers, puis entre ces portefeuilles agrégés. Pour la version minimum variance, chaque cluster $C_j$ construit une allocation $a_j$ en résolvant $\min_{\mathbf1^\top a=1,a\ge0}a^\top\Sigma_{C_j}a$. Former la matrice $A$ de ces poids internes, complétés par des zéros hors cluster, puis la covariance $\Sigma_c=A^\top\Sigma A$.
+\[
+\min_{z\ge0,\ \mathbf1^\top z=1}\tfrac12 z^\top\Sigma_c z,\qquad w=Az.
+\]
+La solution est un optimum sur le sous-espace des portefeuilles imposé par $A$, car $z^\top\Sigma_cz=(Az)^\top\Sigma(Az)$. Elle n'est pas nécessairement le GMV global : les proportions internes fixées peuvent empêcher des compensations entre actifs de clusters différents. Comparé à HRP, NCO réintroduit la covariance inter-clusters ; comparé à Cluster ERC, il minimise la variance plutôt que d'imposer des budgets de risque. Des versions moyenne-variance remplacent les objectifs et agrègent également les espérances $A^\top\mu$. Avantage : problèmes de plus petite dimension ; limites : dépendance à la partition et aux contraintes des sous-problèmes. Tester hors échantillon plutôt que conclure à une réduction garantie du risque.
+
+\Needspace{6\baselineskip}\section{Affinity Propagation : objectif et messages}
+Affinity Propagation (AP) choisit des exemplaires parmi les observations au lieu d'imposer un nombre $K$ de centres comme k-means. Soit $s(i,k)$ similarité de l'actif $i$ au candidat exemplaire $k$ : on peut prendre $-d_{ik}^2$ hors diagonale. La diagonale $s(k,k)$ est une préférence, non la similarité ordinaire ; une préférence élevée favorise le choix d'un exemplaire. L'objectif est maximiser $\sum_i s(i,c_i)$ sous contrainte de cohérence : si un actif choisit $k$ comme centre, alors $c_k=k$. Le problème combinatoire est approché par passage de messages max-sum.
+
+Responsabilité $r(i,k)$ : avantage de choisir $k$ plutôt que le meilleur autre candidat, compte tenu des disponibilités $a(i,k')$. Disponibilité $a(i,k)$ : soutien donné par les autres actifs à la candidature de $k$. Les mises à jour s'écrivent :
+\begin{align*}r(i,k)&=s(i,k)-\max_{k'\ne k}\{a(i,k')+s(i,k')\},\\
+a(i,k)&=\min\{0,r(k,k)+\sum_{i'\notin\{i,k\}}\max(0,r(i',k))\},\quad i\ne k,\\
+a(k,k)&=\sum_{i'\ne k}\max(0,r(i',k)).\end{align*}
+Explication : pour $i\ne k$, si $k$ n'est pas suffisamment soutenu, l'affectation est pénalisée par sa propre responsabilité plus le soutien positif des autres ; si le soutien est suffisant, aucune pénalité supplémentaire (plafond zéro). Sur la diagonale, le soutien positif des autres est agrégé sans pénalité. Initialiser $a=r=0$, calculer nouvelles responsabilités, puis disponibilités. Pour éviter oscillations, amortir chaque message $m\leftarrow\lambda m_{old}+(1-\lambda)m_{new}$, $\lambda\in[0,1)$. Les exemplaires candidats ont $r(k,k)+a(k,k)>0$ ; affecter les autres selon les similarités avec les centres sélectionnés et vérifier cohérence. L'algorithme ne garantit pas l'optimum combinatoire ni la convergence. Avec maxima premier/deuxième par ligne et sommes positives par colonne, coût $O(n^2)$ par itération et mémoire $O(n^2)$.
+
+Exemple : similarités $s(i,k)=-.1$ dans un groupe et $-.8$ entre groupes, préférence $-.3$. Prendre un centre par groupe est plus attractif que relier tous au même centre ; baisser les préférences encourage moins de centres, sans règle monotone universelle en pratique. Pour favoriser un ETF précis comme représentant, augmenter sa préférence et contrôler le résultat ; cela n'impose pas formellement le centre. Pour centres obligatoires, modifier le problème d'affectation avec $c_k=k$ pour centres imposés, ou utiliser k-medoids contraint. Ne pas mettre des préférences énormes sans tester convergence et couverture.
+
+\subsection{Affinity Propagation : préférences, centres imposés et convergence}
+Affinity Propagation (AP) choisit des exemplars parmi les observations. Notons $c_i$ le centre assigné à l'actif $i$, et $s(i,k)$ sa similarité au centre candidat $k$. Le problème maximise $\sum_i s(i,c_i)$ sous cohérence : si un actif est choisi comme centre, il se choisit lui-même. Une matrice de corrélations peut être transformée en similarité $s(i,k)=-d_{ik}^2$ pour $i\ne k$, et la diagonale $s(k,k)=p_k$ est une préférence, pas une autocorrélation.
+
+Exemple : trois titres, similarités symétriques A-B -0.1, B-C -0.4, A-C -0.5, préférence commune $p=-0.3$. Un seul centre B donne $-0.1-0.3-0.4=-0.8$. Deux centres B et C donnent $-0.1-0.3-0.3=-0.7$. Trois centres donnent $-0.9$. Ici deux centres sont optimaux (A et C également possibles). Relever la préférence augmente l'intérêt d'être un centre ; cela ne fixe pas mécaniquement un nombre de clusters.
+
+Les messages de responsabilité comparent l'intérêt d'un centre aux alternatives ; les disponibilités agrègent le soutien d'autres points. Le damping remplace un nouveau message brut $m_{new}$ par $(1-\lambda)m_{new}+\lambda m_{old}$, $0\le\lambda<1$, pour réduire les oscillations. Vérifier la stabilité des exemplars sur plusieurs fenêtres, et signaler la non-convergence. Si certains centres doivent être imposés, une préférence élevée encourage leur sélection mais ne constitue pas une garantie universelle. Pour garantir une contrainte, imposer explicitement $c_k=k$ pour les centres requis et interdire les centres non éligibles dans un solveur de clustering contraint, ou utiliser une affectation aux centres fixés. Distinguer une heuristique de préférence d'une contrainte dure.
+
+
+\subsection{Affinity Propagation : formulation combinatoire et dérivation des messages}
+AP cherche des centres réels (exemplaires) et une affectation cohérente. Contrairement à k-means, le nombre de centres résulte du coût de préférence. Pour voir clairement l'objectif, introduisons des variables binaires $z_{ik}$ valant 1 si $i$ choisit $k$. Alors $z_{kk}=1$ signifie que $k$ est un centre ouvert :
+\begin{align*}
+\max_z\quad &\sum_{i,k}s(i,k)z_{ik},\\
+\text{s.t.}\quad &\sum_k z_{ik}=1,\qquad z_{ik}\le z_{kk},\\
+&z_{ik}\in\{0,1\}.
+\end{align*}
+Il s'agit d'une formulation de type facility location. Si $p_k=s(k,k)$ est négatif, ouvrir un centre coûte $-p_k$ ; les affectations aux autres centres ont leur propre coût. Augmenter $p_k$ favorise son ouverture. Une préférence médiane des similarités hors diagonale est un point de départ, pas une règle d'optimalité. Pour une corrélation valide $\rho_{ik}$, la distance $d=\sqrt{(1-\rho)/2}$ conduit à $s=-d^2=(\rho-1)/2$ hors diagonale. Remplacer la diagonale par $p_k$, et non zéro automatiquement.
+\step{Pourquoi les responsabilités prennent cette forme}
+Le max-sum compare deux décisions pour le même actif : choisir $k$ ou choisir le meilleur concurrent. Les autres candidats ont un score $s(i,k')+a(i,k')$, où la disponibilité synthétise la contrainte de centre. La différence de scores sans compter deux fois la disponibilité de $k$ donne exactement :
+\[r(i,k)=s(i,k)-\max_{k'\ne k}\{s(i,k')+a(i,k')\}.\]
+Pour dériver la disponibilité hors diagonale, comparons deux configurations de la contrainte associée au centre $k$, en excluant l'actif $i$. Si $i$ choisit $k$, le centre doit être ouvert ; le bénéfice additionnel total est $Q=r(k,k)+\sum_{j\notin\{i,k\}}\max(0,r(j,k))$. Si $i$ ne le choisit pas, le centre peut être ouvert ou fermé : le meilleur score est $\max(0,Q)$. Leur différence est $Q-\max(0,Q)=\min(0,Q)$. Pour $i=k$, ouvrir permet aux autres actifs d'apporter leurs responsabilités positives, fermer les interdit. D'où la somme positive sur la diagonale. Cette dérivation locale explique les mises à jour, pas une garantie de convergence globale sur un graphe avec cycles.
+\step{Centres imposés, nombre de clusters et échec de convergence}
+Pour un ensemble $M$ de représentants obligatoires, ajouter $z_{kk}=1$ pour $k\in M$ au problème binaire. Pour interdire un candidat, imposer $z_{kk}=0$ ; la cohérence interdit alors toute affectation à ce centre. Pour imposer exactement $K$ centres, ajouter $\sum_k z_{kk}=K$. Les mises à jour standard AP ne garantissent pas la satisfaction de ces contraintes : utiliser un solveur entier pour petits univers ou une méthode d'affectation/medoids contrainte. Si les centres sont entièrement fixés, chaque non-centre choisit indépendamment le candidat de similarité maximale et chaque centre s'affecte à lui-même. Une contrainte de taille minimale de groupe couplerait de nouveau les affectations.
+L'amortissement réduit les oscillations de responsabilité et disponibilité mais ne rend pas AP convexe. Définir un nombre maximal d'itérations, une fenêtre de stabilité des centres et une règle de secours documentée (par exemple conserver la partition précédente si toujours admissible). Tester plusieurs préférences et la robustesse au changement de fenêtre de covariance. Avantages : représentants réels et choix endogène du nombre de groupes ; limites : mémoire quadratique, sensibilité aux préférences, égalités et non-convergence. Un centre n'est pas nécessairement le titre de meilleure qualité financière : appliquer des filtres d'éligibilité en amont.
+
+\subsection{Application QIS : AP + ERC, deux constructions à distinguer}
+Considérons les actifs A, B et C de même volatilité 20\%, avec $\rho_{AB}=.8$ et les autres corrélations nulles. Hors diagonale les similarités valent $s_{AB}=-.1$ et $s_{AC}=s_{BC}=-.5$. Avec préférence commune $-.25$, trois centres donnent un score $-.75$. Deux centres A et C, avec B affecté à A, donnent $-.25-.25-.1=-.60$. Un centre A seul donne $-.25-.1-.5=-.85$. B et C constituent un autre optimum à deux centres, par symétrie.
+
+\step{Architecture 1 : sélection des exemplaires puis ERC}
+Seuls A et C sont conservés dans le portefeuille. Leur covariance est diagonale et leurs vols sont égales, donc ERC donne des poids 50/50. Le titre B est exclu. Cette approche vise un portefeuille plus parcimonieux, mais le risque spécifique des représentants demeure.
+
+\step{Architecture 2 : allocation sur tous les titres}
+Les groupes sont AB et C. Dans AB, ERC interne donne 50/50 et la variance du groupe vaut .036. Le groupe C a variance .04. Un ERC entre ces groupes, de covariance nulle, donne $z_{AB}=.2/(\sqrt{.036}+.2)=.513167$ et $z_C=.486833$. Les poids finaux sont donc $(.25658,.25658,.48683)$. Les parts de risque globales sont $(.25,.25,.50)$ : les groupes reçoivent chacun la moitié du risque, pas les titres. Cette architecture n'exclut aucun actif, mais elle exige de définir des budgets de groupe.
+
+\key{Préciser si AP est utilisé pour la sélection ou pour la construction de groupes. La même partition peut produire des indices très différents. Vérifier la somme des poids, les budgets de risque, les caps, la liquidité et le turnover après chaque reconstruction.}
+
+\Needspace{6\baselineskip}\section{Black-Litterman, robustesse et allocation CVaR}
+\step{Estimation bayésienne, robustesse et risque de queue : trois objectifs}
+Black--Litterman cherche une estimation d'espérances compatible avec un prior et des vues bruitées, pas des poids directement. Pour une moyenne inconnue $m$, un prior $\pi$ de covariance $C_0$ et des vues $q=Pm+e$ de covariance d'erreur $\Omega$, minimiser
+\[\tfrac12(m-\pi)^\top C_0^{-1}(m-\pi)+\tfrac12(Pm-q)^\top\Omega^{-1}(Pm-q).\]
+Avec covariances définies positives, c'est un objectif strictement convexe. Le premier terme pénalise l'écart au prior, le second l'écart aux vues selon leur confiance. On injecte ensuite la moyenne postérieure dans l'objectif d'allocation sous contraintes de capital et de risque. L'optimisation robuste, elle, cherche le meilleur portefeuille pour le pire rendement espéré dans un ensemble d'incertitude. La CVaR cherche à minimiser les pertes moyennes en queue de distribution, sous les contraintes d'investissement. Ces trois méthodes ne répondent pas à la même question.
+
+Markowitz est sensible aux moyennes ; Black-Litterman combine un prior d'équilibre et des vues incertaines. Soit $\pi$ le prior des rendements excédentaires, $\tau\Sigma$ sa covariance d'incertitude ($\tau>0$), $P$ matrice des vues (une ligne par vue), $q$ vecteur des valeurs attendues de ces vues et $\Omega$ covariance des erreurs de vues. Ici $P$ n'est pas un prix, $q$ n'est pas un dividende. Le prior de reverse optimization $\pi=\gamma\Sigma w_M$ vient de la condition d'optimalité du marché dans le modèle moyenne-variance avec cash. Modèle gaussien : $\mu\sim N(\pi,\tau\Sigma)$, $q=P\mu+\epsilon$, $\epsilon\sim N(0,\Omega)$ indépendante. Le log-posterior est, à constante près, moins une demi-somme de deux distances quadratiques. Minimiser :
+\begin{align*}J(\mu)&=\tfrac12(\mu-\pi)^\top(\tau\Sigma)^{-1}(\mu-\pi)\\
+&\quad+\tfrac12(q-P\mu)^\top\Omega^{-1}(q-P\mu),\\
+0&=(\tau\Sigma)^{-1}(\mu-\pi)+P^\top\Omega^{-1}(P\mu-q),\\
+\mu_{BL}&=[(\tau\Sigma)^{-1}+P^\top\Omega^{-1}P]^{-1}\\
+&\quad\times[(\tau\Sigma)^{-1}\pi+P^\top\Omega^{-1}q].\end{align*}
+La covariance postérieure de la moyenne est l'inverse de la précision entre crochets, distincte de la covariance prédictive des rendements (ajouter le bruit de rendement selon le modèle). Si $\Omega$ grand, vues peu fiables, résultat proche du prior. Vue relative A sur B de 2\% : ligne $(1,-1,0,\ldots)$ et $q=.02$. Résoudre les systèmes, ne pas inverser à la main. En optimisation robuste, supposons erreur de moyenne $\mu=\hat\mu+Au$, $\|u\|\le\varepsilon$. Le pire rendement est $\hat\mu^\top w-\varepsilon\|A^\top w\|$ (Cauchy--Schwarz, égalité dans la direction opposée). Cela donne une pénalité convexe de l'incertitude.
+
+\textbf{CVaR/ES.} Pour scénarios $R_s$ et perte $L_s=-w^\top R_s$, minimiser l'ES sous contraintes de budget/retour. En introduisant $z$ (seuil) et $u_s\ge0$ avec $u_s\ge-w^\top R_s-z$, l'objectif est linéaire :
+\[\min_{w,z,u}\ z+\frac{1}{N(1-\alpha)}\sum_{s=1}^N u_s.\]
+La représentation est démontrée au vol. 9 ; optimiser les $u_s$ donne exactement les pertes excédentaires. Le modèle dépend fortement des scénarios et peut concentrer les positions sur des défauts de l'échantillon. Tester scénarios rares et contraintes de liquidité.
+
+\subsection{Black-Litterman : mise à jour bayésienne déroulée}
+Le modèle combine un rendement d'équilibre $\pi=\delta\Sigma w_m$ (avec aversion au risque $\delta$ et poids de marché $w_m$) et des vues. Supposons $\mu\sim N(\pi,\tau\Sigma)$, où $\tau>0$ mesure l'incertitude du prior. Les vues sont $q=P\mu+\varepsilon$, avec matrice $P$, bruit gaussien indépendant de covariance $\Omega$ positive définie. La densité a posteriori est proportionnelle au produit prior-vraisemblance.
+
+\[
+-2\log p(\mu\mid q)= (\mu-\pi)^\top(\tau\Sigma)^{-1}(\mu-\pi)+(q-P\mu)^\top\Omega^{-1}(q-P\mu)+c.
+\]
+Le terme $c$ ne dépend pas de $\mu$. Développer les deux carrés, rassembler les termes quadratiques et linéaires puis annuler le gradient. La covariance a posteriori $M$ est l'inverse de la somme des précisions.
+
+\[
+\begin{aligned}M&=[(\tau\Sigma)^{-1}+P^\top\Omega^{-1}P]^{-1},\\\mu_{BL}&=M[(\tau\Sigma)^{-1}\pi+P^\top\Omega^{-1}q].\end{aligned}
+\]
+Cas scalaire : prior de moyenne 5 \% et écart-type 2 \%, vue 9 \% et écart-type 4 \%. Les précisions sont $2500$ et $625$. Moyenne postérieure $(2500\times0.05+625\times0.09)/3125=5.8\%$. Plus la vue est incertaine, moins elle déplace le prior. La covariance de rendement prédictive n'est pas simplement $M$ : elle inclut aussi le risque conditionnel des rendements.
+
+\subsection{Robustesse : incertitude sur les rendements espérés}
+Les espérances sont beaucoup plus difficiles à estimer que des volatilités sur des fenêtres courtes. Considérons une incertitude ellipsoïdale sur la moyenne : $\mu=\hat\mu+C^{1/2}u$ avec $\|u\|\le\kappa$, où $C$ est une matrice positive définie représentant l'incertitude d'estimation et $\kappa$ la taille de l'ensemble. Le pire rendement espéré pour poids $w$ est le minimum de $w^\top\mu$.
+
+\[
+\min_{\|u\|\le\kappa}w^\top(\hat\mu+C^{1/2}u)=w^\top\hat\mu-\kappa\sqrt{w^\top Cw}.
+\]
+La preuve est Cauchy-Schwarz : le terme perturbé vaut $(C^{1/2}w)^\top u\ge-\kappa\|C^{1/2}w\|$, et la borne est atteinte en prenant $u$ opposé à ce vecteur, de norme $\kappa$. Une optimisation robuste maximise ce pire rendement moins pénalité de variance et frais. La pénalité supplémentaire réduit l'appétit pour les directions où la moyenne est incertaine. Cela ne garantit pas une bonne performance future si le vrai modèle sort de l'ensemble choisi.
+
+
+\subsection{Black--Litterman : mise à jour des vues et passage aux poids}
+Le modèle ne produit pas directement un portefeuille ; il produit une moyenne postérieure à injecter dans une optimisation. L'objectif est de réduire l'instabilité des espérances en les ancrant à un prior. Posons $C_0=\tau\Sigma$, covariance d'incertitude du prior. En utilisant Woodbury sur la précision postérieure, on obtient une forme qui ne résout qu'un système de dimension égale au nombre de vues :
+\begin{align*}
+G&=C_0 P^\top(PC_0P^\top+\Omega)^{-1},\\
+\mu_{BL}&=\pi+G(q-P\pi),\\
+M&=C_0-GPC_0.
+\end{align*}
+Pour vérifier la moyenne, multiplier par $C_0^{-1}+P^\top\Omega^{-1}P$ : le produit de cette matrice par $G$ vaut $P^\top\Omega^{-1}$ ; la relation stationnaire originale est retrouvée. $G$ transforme le désaccord entre vues et prior en mise à jour des espérances. Exemple scalaire du chapitre : gain $0.0004/(0.0004+0.0016)=.2$ ; donc $5\%+.2(9\%-5\%)=5.8\%$. La variance de la moyenne postérieure vaut $.00032$. Si les rendements futurs, conditionnellement à la moyenne, ont covariance $\Sigma$, leur covariance prédictive est $\Sigma+M$. Ne pas utiliser $M$ seule comme covariance de rendement.
+Une fois les espérances excédentaires obtenues, résoudre par exemple $\max_w\{w^\top\mu_{BL}-\gamma w^\top\Sigma_{\rm pred}w/2\}$ sous les contraintes du mandat. Sans contraintes et avec cash, $w=\Sigma_{\rm pred}^{-1}\mu_{BL}/\gamma$. Si l'on utilise la covariance originelle et un prior de reverse optimization, l'absence de vues redonne les poids de marché sous ces hypothèses. Avantages : vues absolues et relatives, confiance explicite ; inconvénients : prior, incertitudes et vues subjectifs, covariance toujours estimée. Tester l'absence de vues, les vues très incertaines, les vues contradictoires et les limites de poids.
+\step{Optimisation robuste : reformulation conique}
+Avec moyenne dans un ellipsoïde $\hat\mu+C^{1/2}u$, $\|u\|\le\kappa$, la pire moyenne introduit une pénalité en norme. En introduisant $t$ qui majore cette norme, on peut résoudre :
+\[\min_{w,t}\ \tfrac\gamma2w^\top\Sigma w-\hat\mu^\top w+\kappa t,\quad \|C^{1/2}w\|_2\le t,\quad \mathbf1^\top w=1.\]
+Le problème est convexe pour $\Sigma$ PSD, $\gamma,\kappa\ge0$, avec contraintes convexes supplémentaires possibles. Ce n'est pas une garantie contre toute crise : le résultat protège contre l'ensemble d'incertitude choisi. Un rayon trop large peut rendre l'allocation excessivement conservatrice, un rayon trop faible laisse subsister l'instabilité.
+\Needspace{6\baselineskip}\section{Facteurs, scores robustes et neutralisation}
+Un facteur est une caractéristique observable ou un rendement de portefeuille de référence. Momentum : rendement passé (ex. 12 mois en excluant dernier mois) ; value : ratio prix/fondamentaux ; quality : rentabilité, dette, stabilité ; size : capitalisation ; low vol : volatilité passée ; carry : revenu/portage sous convention. Définir les données disponibles à la date de décision (publication réelle des comptes) et le sens des scores. Pour variable $x_i$, z-score classique $(x_i-\bar x)/s_x$. Une version robuste utilise médiane $m$ et MAD (median absolute deviation) $\operatorname{median}|x_i-m|$ ; sous normale, $1.4826\,MAD$ estime l'écart-type car médiane de $|Z|$ vaut $N^{-1}(.75)$, où $Z$ suit la normale centrée réduite et $N(x)=\Pp(Z\le x)$ est sa fonction de répartition. Winsoriser le score à $[-3,3]$ réduit les extrêmes ; traiter MAD zéro et données manquantes explicitement.
+
+Pour neutraliser secteur, taille ou bêta, régresser score $s$ sur matrice d'expositions $X$ (colonnes secteur et contrôles) et prendre résidu $s-X\hat\beta$. Avec OLS, $X^\top(s-X\hat\beta)=0$ : orthogonalité dans l'échantillon. Pour poids long-short, imposer directement $X^\top w=0$ si exposition cible nulle ; des scores neutralisés ne garantissent pas des poids neutralisés après classement et clipping. Combiner facteurs standardisés par poids fixés ou validés hors échantillon. Limiter turnover via buffers et contraintes, surveiller corrélation entre facteurs, concentration et liquidité. ESG : une contrainte de score ou exclusion exige données datées, règles d'éligibilité et traitement des manquants ; ne pas présumer une réglementation universelle.
+
+\subsection{Factor investing : normaliser, neutraliser et construire les poids}
+Un score brut n'est pas une exposition de portefeuille. Pour un facteur $x_i$ (par exemple ratio value), calculer une médiane $m$ et un écart absolu médian $MAD=\operatorname{median}|x_i-m|$. Sous normalité, $1.4826MAD$ estime l'écart-type. Si MAD est positif, définir $z_i=(x_i-m)/(1.4826MAD)$ puis borner à $[-3,3]$. Si MAD est nul, définir une politique explicite de score nul ou d'estimateur alternatif.
+
+Soit $X$ la matrice d'expositions indésirables (secteurs, pays, beta) de rang plein. La régression $z=X\beta+e$ minimise $\|z-X\beta\|^2$. Les équations normales donnent $\hat\beta=(X^\top X)^{-1}X^\top z$. Le score résiduel $e=z-X\hat\beta$ vérifie :
+
+\[
+X^\top e=X^\top z-X^\top X(X^\top X)^{-1}X^\top z=0.
+\]
+Avec quatre titres de scores 2,1,-1,-2, secteurs A,A,B,B, retirer la moyenne par secteur donne 0.5,-0.5,0.5,-0.5. Le score n'a plus de biais moyen de secteur. Toutefois, une sélection top-k ou des contraintes de poids peuvent recréer une exposition sectorielle : vérifier $X^\top w$ après allocation. Les données comptables doivent être datées à leur publication, et non à leur clôture fiscale.
+
+
+\subsection{Du score factoriel à une allocation réalisable}
+Un indice factoriel suit un workflow précis : définir l'univers point-in-time, calculer chaque signal avec les données disponibles, harmoniser le sens des scores, neutraliser si nécessaire, sélectionner puis pondérer sous contraintes. Par exemple pour quatre scores bruts $1,2,3,100$, la médiane vaut 2.5 et le MAD vaut 1. Le score robuste du dernier titre est $97.5/1.4826\simeq65.76$, ramené à 3 par winsorisation. Le titre reste fortement favorisé mais ne domine plus arbitrairement la combinaison.
+\[s_i=\sum_{j=1}^k a_j z_{ij},\qquad \sum_j a_j=1,\quad a_j\ge0.\]
+$z_{ij}$ est le score standardisé du titre $i$ sur le facteur $j$, $a_j$ le poids du signal. Une règle possible sélectionne les meilleurs scores puis équipondère ; une autre maximise le score total sous budget de risque relatif, caps et turnover. Si $s$ est interprété comme un signal et non une espérance calibrée, l'objectif doit être exprimé comme score et non comme rendement en euros :
+\[\max_w\ s^\top w-\tfrac\lambda2(w-w_b)^\top\Sigma(w-w_b),\quad \mathbf1^\top w=1,\quad 0\le w\le u.\]
+$w_b$ est le benchmark, $u$ les caps et $\lambda$ un coefficient de pénalisation calibré dans les unités du score. Les signaux peuvent être corrélés : combiner momentum et low-vol sans vérifier leur corrélation peut créer une concentration inattendue. Les buffers d'entrée/sortie limitent le turnover autour du seuil. Avantage des facteurs : transparence et règles reproductibles ; limites : crowding, changements de régime, erreurs de données et coût de rotation.
+\Needspace{6\baselineskip}\section{Comparaison numérique des allocations}
+L'univers synthétique comporte six actifs, vols 18, 22, 12, 10, 24, 20\%, corrélation .75 dans trois paires, .15 entre groupes. Comparer EW, IV, GMV, moyenne-variance long-only, ERC, HRP, cluster ERC et AP+ERC avec la même covariance. Les rendements espérés sont hypothétiques et l'étude de risque est ex ante, non une performance historique. Le laboratoire calcule les parts de risque et contrôle les budgets ERC. Pour transformer en étude hors échantillon, estimer sur fenêtre passée, geler poids, simuler période suivante avec coûts et répéter ; comparer aussi le conditionnement avant/après shrinkage. Un indice thématique AP+ERC doit spécifier univers point-in-time, fréquence de clustering et règles en cas d'échec de convergence.
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=.82\linewidth,height=6.2cm,grid=major,grid style={gray!15},tick label style={font=\small},label style={font=\small},legend style={font=\scriptsize,draw=none,fill=white},legend pos=north east,xlabel={Actif},ylabel={Part (\%)},xtick={1,2,3,4,5,6}]
+\addplot[teal,thick,mark=*] coordinates {(1,16.666667) (2,16.666667) (3,16.666667) (4,16.666667) (5,16.666667) (6,16.666667)};
+\addlegendentry{EW}
+\addplot[gold,thick,mark=*] coordinates {(1,16.859105) (2,-0.68935858) (3,8.7620265) (4,63.088344) (5,-0.52890672) (6,12.50879)};
+\addlegendentry{GMV}
+\addplot[purple,thick,mark=*] coordinates {(1,14.775017) (2,12.08865) (3,22.162525) (4,26.59503) (5,11.081263) (6,13.297515)};
+\addlegendentry{ERC}
+\addplot[navy,thick,mark=*] coordinates {(1,11.635444) (2,8.7810137) (3,31.001875) (4,37.698839) (5,4.4601754) (6,6.4226526)};
+\addlegendentry{HRP}
+\addplot[muted,thick,mark=*] coordinates {(1,11.738065) (2,9.603871) (3,26.950117) (4,32.340141) (5,8.8035484) (6,10.564258)};
+\addlegendentry{AP ERC}
+\end{axis}
+\end{tikzpicture}
+\par\small Comparaison ex ante sur six actifs synthétiques.
+\end{center}
+
+
+\subsection{Laboratoire commun : poids, risque et rendement espéré}
+Pour comparer des objectifs plutôt que des univers différents, reprenons trois actifs de volatilité 20\% et corrélations $(\rho_{12},\rho_{13},\rho_{23})=(.8,0,0)$. Les rendements espérés annuels synthétiques sont $(8,7,5)\%$, le taux sans risque 2\%. Les résultats ci-dessous sont calculés sur la même covariance ; aucune série historique de performance n'est supposée. Les poids sont en pourcentage, la volatilité annuelle en pourcentage et le rendement est une espérance arithmétique.
+\begin{center}\begin{tabular}{lrrrrr}\toprule Méthode & $w_1$ & $w_2$ & $w_3$ & Vol. & Rend.\\\midrule
+EW / IV & 33.33 & 33.33 & 33.33 & 14.30 & 6.67\\
+GMV / MD & 26.32 & 26.32 & 47.37 & 13.76 & 6.32\\
+ERC & 29.93 & 29.93 & 40.15 & 13.91 & 6.50\\
+Tangency & 60.98 & 6.10 & 32.93 & 14.74 & 6.95\\
+\bottomrule\end{tabular}\end{center}
+L'équipondération et l'inverse vol coïncident ici car les vols sont égales. MD et GMV coïncident pour la même raison : le numérateur du ratio de diversification est constant sur le simplexe. ERC augmente le poids de l'actif diversifiant, mais moins que GMV ; la tangence surpondère l'actif de meilleure espérance. Le graphique montre les contributions relatives au risque :
+\begin{center}\begin{tikzpicture}\begin{axis}[revision,width=.86\linewidth,height=5.2cm,ybar,bar width=7pt,symbolic x coords={EW,GMV,ERC,TAN},xtick=data,ymin=0,ymax=85,ylabel={Part de risque (\%)},legend pos=north west,enlarge x limits=.16]\addplot[fill=teal!75,draw=teal] coordinates {(EW,39.130435) (GMV,26.315789) (ERC,33.333333) (TAN,73.891626)};\addlegendentry{Actif 1}
+\addplot[fill=gold!75,draw=gold] coordinates {(EW,39.130435) (GMV,26.315789) (ERC,33.333333) (TAN,6.157635)};\addlegendentry{Actif 2}
+\addplot[fill=purple!75,draw=purple] coordinates {(EW,21.739130) (GMV,47.368421) (ERC,33.333333) (TAN,19.950739)};\addlegendentry{Actif 3}
+\end{axis}\end{tikzpicture}\end{center}
+Il serait incorrect de choisir la méthode au seul rendement espéré du tableau : ces moyennes sont supposées connues, alors qu'elles sont bruitées en pratique. Pour une validation, recalculer la covariance et les poids uniquement sur les données antérieures à chaque date de décision, exécuter au fixing prévu, mesurer le turnover après dérive, imputer frais et financement, puis comparer Sharpe, drawdown, ES, tracking error et stabilité des poids hors échantillon.
+\Needspace{6\baselineskip}\section{Exemple intégral : ERC n'est pas inverse volatilité}
+Pour isoler l'effet des corrélations, considérons trois actifs de volatilité identique 20\%. Les actifs 1 et 2 ont corrélation .8 ; l'actif 3 est décorrélé des deux. Les budgets de risque sont égaux. La matrice de covariance $\Sigma=.04R$, où $R$ est la matrice de corrélation suivante.
+\[R=\begin{pmatrix}1&.8&0\\.8&1&0\\0&0&1\end{pmatrix}.\]
+Inverse volatilité donne $w_1=w_2=w_3=1/3$. Calculons $\Sigma w$ : les deux premières composantes valent $.04(1.8)/3=.024$, la troisième $.04/3=.013333$. Contributions de variance $w_i(\Sigma w)_i$ : $.008,.008,.004444$. Leur somme vaut $.020444$, donc parts de risque $39.13\%,39.13\%,21.74\%$. Le capital est égal, pas le risque. ERC est unique sous covariance définie positive et budgets positifs ; par symétrie $w_1=w_2=a$, $w_3=b$, avec $2a+b=1$. Égaler les contributions :
+\begin{align*}
+.04(1.8)a^2&=.04b^2,\\
+b&=\sqrt{1.8}\,a,\\
+a&=\frac{1}{2+\sqrt{1.8}}\simeq.29925,\\
+b&=\frac{\sqrt{1.8}}{2+\sqrt{1.8}}\simeq.40149.
+\end{align*}
+Vérifier la somme des poids égale 1 et contributions égales. L'actif 3 mérite une pondération plus importante car il apporte de la diversification. Comparons à GMV (minimum variance global) : minimiser $.04[3.6a^2+b^2]$ sous $b=1-2a$. Dériver : $7.2a-4(1-2a)=0$, d'où $a=4/15.2=0.26316$, $b=.47368$. GMV donne davantage de poids au diversifiant car son objectif est différent. Le risque minimum ne signifie pas le risque le mieux réparti. En période de stress où les trois corrélations augmentent, les poids optimaux changent. Une allocation doit intégrer estimation, coûts et robustesse.
+
+\subsection{Pourquoi inverse volatilité et ERC coïncident parfois}
+Écrivons $\Sigma=D_\sigma R D_\sigma$, où $D_\sigma$ est la diagonale des volatilités positives et $R$ la corrélation. Avec inverse vol, $w_i\sigma_i=c$ pour tous les actifs. Calculons les contributions :
+\begin{align*}
+(\Sigma w)_i&=\sigma_i c\sum_j R_{ij},\\
+w_i(\Sigma w)_i&=c^2\sum_j R_{ij},\\
+r_i&=\frac{\sum_jR_{ij}}{\sum_{k,j}R_{kj}}.
+\end{align*}
+Ainsi, si la variance du portefeuille IV est strictement positive, IV est ERC si et seulement si les sommes de lignes de la corrélation sont égales. Cela comprend la corrélation constante et le cas de deux actifs. Pour trois actifs du chapitre, sommes de lignes $(1.8,1.8,1)$, donc parts $(1.8,1.8,1)/4.6$. L'égalité des expositions individuelles ne suffit pas à égaliser les contributions au risque global. Si la matrice est PSD mais singulière et la variance IV nulle, les parts ne sont pas définies ; il faut traiter ce cas avant tout calcul ERC.
+\Needspace{6\baselineskip}\section{Exemple HRP et choix des clusters}
+Reprenons les trois actifs précédents. La distance entre 1 et 2 est $\sqrt{(1-.8)/2}=.3162$, et entre chacun et 3 elle vaut $.7071$. Le dendrogramme fusionne d'abord 1 et 2, puis le groupe avec 3. Pour éviter la particularité des découpages par moitié de HRP à trois feuilles, illustrons explicitement une allocation sur les deux branches de cet arbre. Les poids internes du groupe A=(1,2) sont (.5,.5) par inverse variance ; la variance du groupe vaut
+\[v_A=.5^2(.04)+.5^2(.04)+2(.5)(.5)(.032)=.036.\]
+\begin{center}\begin{tikzpicture}[x=2cm,y=4cm]
+\draw[gray!50,->] (-.45,0)--(-.45,.82);
+\node[anchor=east] at (-.45,.3162){\small .316};\node[anchor=east] at (-.45,.7071){\small .707};
+\draw[teal,thick] (0,0)--(0,.3162)--(1,.3162)--(1,0);
+\draw[teal,thick] (.5,.3162)--(.5,.7071)--(2,.7071)--(2,0);
+\foreach \x/\i in {0/1,1/2,2/3}{\node[anchor=north] at (\x,0){Asset \i};}
+\end{tikzpicture}\end{center}
+Groupe B=(3) de variance .04. Budget A=$.04/(.036+.04)=.52632$, budget B=.47368. Poids finaux (.26316,.26316,.47368), coïncidant ici avec GMV parce que covariance intergroupes nulle et poids internes minimaux. Si les groupes étaient corrélés, il faudrait inclure $c=\Cov(R_A,R_B)$ et résoudre $a=(v_B-c)/(v_A+v_B-2c)$ pour minimum variance à deux groupes. HRP standard ignore ce terme dans son split récursif : c'est un choix de robustesse, pas une égalité universelle. Une variante de risk budgeting sur les deux groupes utilise $a\sqrt{v_A}=(1-a)\sqrt{v_B}$ et produit $a=\sqrt{.04}/(\sqrt{.036}+\sqrt{.04})\simeq.51317$. À l'intérieur d'A, chacun reçoit la moitié du budget capital. Les contributions globales des groupes sont égales mais pas celles de tous les titres. Cela illustre pourquoi l'objectif et l'architecture des clusters doivent être explicités.
+
+\subsection{Choisir la structure de clusters : validation plutôt qu’optimisation opportuniste}
+Les poids hiérarchiques dépendent des corrélations et de l'ordre des feuilles. Un changement minime de distance peut modifier une fusion, même si les variances sont stables. Pour tester la robustesse, réestimer les clusters sur des sous-échantillons ou des blocs de dates (préserver la dépendance temporelle). Définir une matrice de co-appartenance $P_{ij}=B^{-1}\sum_{b=1}^B\ind_{\{c_i^{(b)}=c_j^{(b)}\}}$, où $B$ est le nombre de rééchantillonnages et $c_i^{(b)}$ le cluster du titre $i$. Le label lui-même importe peu ; la fréquence de co-clustering est interprétable.
+Exemple : deux actifs appartiennent au même groupe dans 85 rééchantillonnages sur 100, soit $P_{ij}=.85$. Une co-appartenance proche de .5 suggère une frontière instable. Pour une stratégie QIS, fixer la fréquence de reconstruction, un nombre minimal d'observations, la règle de gestion des entrées/sorties et les caps de groupe. Comparer les partitions et les poids, pas uniquement la volatilité historique. Une partition stable peut néanmoins être économiquement mauvaise en stress : vérifier les expositions et la dépendance de queue.
+\Needspace{6\baselineskip}\section{Affinity Propagation : calcul manuel des messages}
+Prenons trois actifs dont similarités $s(i,k)$ sont plus élevées lorsque les séries sont proches ; la diagonale représente les préférences d'être exemplaire. Prenons
+\[S=\begin{pmatrix}-.2&-.05&-.6\\-.05&-.2&-.55\\-.6&-.55&-.2\end{pmatrix}.\]
+Initialiser toutes les disponibilités $a(i,k)=0$. La responsabilité $r(i,k)$ compare le score d'affectation à $k$ avec le meilleur autre candidat. Premier calcul sans damping :
+\begin{align*}
+r(1,1)&=-.2-\max(-.05,-.6)=-.15,\\
+r(1,2)&=-.05-\max(-.2,-.6)=.15,\\
+r(1,3)&=-.6-\max(-.2,-.05)=-.55,\\
+r(2,1)&=-.05-\max(-.2,-.55)=.15,\\
+r(2,2)&=-.2-\max(-.05,-.55)=-.15,\\
+r(2,3)&=-.55-\max(-.05,-.2)=-.50,\\
+r(3,3)&=-.2-\max(-.6,-.55)=.35.
+\end{align*}
+La responsabilité positive de 1 vers 2 signifie que 2 semble meilleur candidat que les alternatives pour 1. Les disponibilités incorporent maintenant la volonté du candidat d'être centre et le soutien des autres observations. Pour $k=2$, la disponibilité diagonale vaut $a(2,2)=\max(0,r(1,2))+\max(0,r(3,2))=.15$, car $r(3,2)=-.35$. Pour $i=1$, disponibilité de 2 :
+\[a(1,2)=\min(0,r(2,2)+\max(0,r(3,2)))=-.15.\]
+Les indices 1 et 2 sont symétriques et peuvent osciller ; damping $\lambda\in[0,1)$ remplace chaque message nouveau par $\lambda$ fois l'ancien plus $(1-\lambda)$ fois la mise à jour brute. Si l'on souhaite favoriser 1 comme centre, augmenter $s(1,1)$, mais cela ne garantit pas sa sélection. Pour vérifier exactement l'objectif, énumérer les ensembles de centres sur trois points : les centres doivent se choisir eux-mêmes, chaque autre point prend son meilleur centre. Centres (1,3) : score $-.2-.05-.2=-.45$. Centres (2,3) : même score. Tous centres : $-.6$. Seulement 3 : $-.6-.55-.2=-1.35$. Seulement 1 : $-.2-.05-.6=-.85$. Seulement 2 : $-.05-.2-.55=-.8$. Centres (1,2) : $-.2-.2-.55=-.95$. Donc l'optimum global comporte deux centres, 3 et l'un de 1 ou 2. AP est une méthode de messages approximative sur grands univers ; vérifier convergence, stabilité et pertinence financière. Si des centres doivent être imposés contractuellement, résoudre explicitement un problème contraint, plutôt que compter sur une préférence très élevée.
+
+\subsection{Premier passage complet et optimum combinatoire de référence}
+Reprenons exactement la matrice de similarité de cet exemple, en partant de disponibilités et responsabilités nulles et sans amortissement. Les neuf responsabilités et disponibilités après le premier passage sont :
+\[
+R^{(1)}=\begin{pmatrix}-.15&.15&-.55\\.15&-.15&-.50\\-.40&-.35&.35\end{pmatrix},\qquad
+A^{(1)}=\begin{pmatrix}.15&-.15&0\\-.15&.15&0\\0&0&0\end{pmatrix}.
+\]
+Le score de centre $R_{kk}+A_{kk}$ vaut $(0,0,.35)$ : le troisième titre est candidat, les deux premiers sont à égalité. Ne pas conclure que l'algorithme a convergé après cette seule itération. Avec trois actifs, on peut énumérer les ensembles de centres et obtenir la meilleure affectation pour chaque ensemble. Les scores optimaux correspondants (maximiser) sont :
+\begin{center}\begin{tabular}{lr}\toprule Centres ouverts & Score\\\midrule
+$\{1\}$&-.85\\$\{2\}$&-.80\\$\{3\}$&-1.35\\$\{1,2\}$&-.95\\$\{1,3\}$&-.45\\$\{2,3\}$&-.45\\$\{1,2,3\}$&-.60\\\bottomrule\end{tabular}\end{center}
+Deux optima coexistent : centres 1 et 3, ou 2 et 3. Le score $-.45$ est supérieur à $-.60$ de trois centres. Le choix économique peut départager les titres 1 et 2 (liquidité, frais, éligibilité) selon une règle préétablie. Si 2 est imposé, l'optimum contraint est $\{2,3\}$. Ce benchmark exact sur petit univers permet de contrôler le score et la cohérence d'une implémentation AP, sans supposer que le passage de messages doit toujours retrouver l'optimum.
+\Needspace{6\baselineskip}\section{Optimisation avec coûts : turnover et CVaR}
+\step{Objectif financier avec coûts et risque extrême}
+Avec turnover, on veut maximiser une performance anticipée nette de pénalités de risque et de coût de transaction. Le terme $\|w-w^-\|_1$ mesure les transactions requises depuis les poids réellement détenus avant trade ; ajouter une borne peut protéger la capacité d'exécution. En CVaR, on choisit plutôt les poids pour réduire la perte moyenne des pires scénarios. Le seuil de perte $z$ devient une variable auxiliaire, et chaque $u_j\ge0$ représente l'excès de perte au-dessus du seuil. Pour $M$ scénarios équiprobables de rendements $R_j$, minimiser
+\[z+\frac{1}{M(1-\alpha)}\sum_{j=1}^M u_j\]
+ sous $u_j\ge -w^\top R_j-z$, $\mathbf1^\top w=1$, $w\ge0$, éventuellement $\mu^\top w\ge m$. Ce dernier plancher empêche le modèle de choisir un portefeuille défensif incompatible avec le mandat. Le seuil $z$ est déterminé conjointement avec les poids ; il ne faut pas fixer une VaR puis optimiser arbitrairement une autre queue. La formulation affine est un programme linéaire ; le résultat dépend de la représentativité des scénarios.
+
+Markowitz classique optimise les poids comme si les transactions étaient gratuites. Soient $w^0$ poids avant rebalancement, $w$ poids cibles et $c_i$ coût proportionnel par unité de poids échangée. À NAV normalisée, coût approximatif $\sum_i c_i|w_i-w_i^0|$. Une formulation convexe avec covariance PSD, aversion $\gamma>0$ et contraintes linéaires est
+\[\min_w\frac\gamma2 w^\top\Sigma w-\mu^\top w+\sum_i c_i|w_i-w_i^0|,\quad \mathbf1^\top w=1,\ w\ge0.\]
+Introduire auxiliaires $u_i\ge0$ tels que $u_i\ge w_i-w_i^0$ et $u_i\ge -(w_i-w_i^0)$. Si $c_i>0$, l'optimum fixe $u_i=|w_i-w_i^0|$. Le problème devient quadratique avec contraintes linéaires. Pour limiter le turnover imposer $\sum_i u_i\le\tau$ (ou moitié selon convention). Exemple : poids avant trade (.5,.5), cible sans coûts (.8,.2), achats .3 et ventes .3, coût 10 bp sur notionnel traité : $.001(.6)=.0006$, soit 6 bp de NAV, hors dérive et financement. Turnover one-way vaut .3. Il faut annoncer la convention.
+
+Pour une allocation en Expected Shortfall, soient $r_s$ les rendements vectoriels de scénarios $s=1,\ldots,m$ équiprobables. La perte $L_s=-w^\top r_s$. Introduire $z$ seuil et $v_s$ excès positifs. L'objectif ES empirique est linéaire en ces variables :
+\begin{align*}
+\min_{w,z,v}\quad &z+\frac{1}{m(1-\alpha)}\sum_{s=1}^m v_s,\\
+\text{s.t.}\quad &v_s\ge -w^\top r_s-z,\quad v_s\ge0,\\
+&\mathbf1^\top w=1,\quad w\ge0,\quad \mu^\top w\ge m_0.
+\end{align*}
+Pour $w,z$ fixés, chaque $v_s$ optimal est exactement $(L_s-z)^+$ ; minimiser ensuite sur $z$ retrouve la représentation variationnelle de l'ES du volume 9. On peut ajouter les auxiliaires de turnover au programme linéaire. Attention : une queue empirique peu peuplée crée un optimum instable. Tester resampling, stress, variation de fenêtre et performances hors échantillon.
+
+\subsection{Contraintes d'allocation et turnover : problème convexe complet}
+Pour portefeuille de poids $w$, benchmark $w_b$, anciens poids dérivants $w^-$, espérances $\mu$ et covariance $\Sigma$, construire un objectif moyenne-variance avec coûts et risque actif. Soient $\lambda,\eta,c\ge0$ les coefficients de pénalisation. Minimiser :
+
+\[
+f(w)=-\mu^\top w+\tfrac{\lambda}{2}w^\top\Sigma w+\tfrac{\eta}{2}(w-w_b)^\top\Sigma(w-w_b)+c\sum_i|w_i-w_i^-|.
+\]
+Les contraintes typiques sont somme des poids un, bornes par actif, caps par secteur ou pays, budget de risque actif et limite de turnover. Avec covariance positive semi-définie, l'objectif est convexe ; les contraintes linéaires et les bornes sur norme convexe préservent cette structure. Pour exprimer turnover dans un programme quadratique, introduire $u_i\ge0$ avec $u_i\ge w_i-w_i^-$ et $u_i\ge-(w_i-w_i^-)$, puis remplacer les valeurs absolues par $u_i$. Pour une pénalité positive, au minimum $u_i=|w_i-w_i^-|$.
+
+Une solution peut être infaisable si les caps somment à moins de un ou si des contraintes de neutralité sont contradictoires. Tester la faisabilité séparément ; ne pas relâcher silencieusement les contraintes. Dans le backtest, enregistrer le statut du solveur, le résidu de budget, les violations et les poids effectivement exécutés. Un solveur convergé au sens numérique ne certifie pas la bonne spécification économique.
+
+
+\subsection{Expected Shortfall : preuve de l’objectif et comparaison à la variance}
+La VaR est un quantile de la perte $L$ ; l'ES mesure la moyenne de la queue au-delà de ce quantile, avec une convention qui traite correctement les masses de probabilité. Soit $\alpha\in(0,1)$ le niveau de confiance. Pour une perte intégrable, considérons la fonction convexe en $z$ :
+\[F(z)=z+\frac{1}{1-\alpha}\E[(L-z)^+].\]
+Ses dérivées à gauche et à droite sont respectivement $1-\Pp(L\ge z)/(1-\alpha)$ et $1-\Pp(L>z)/(1-\alpha)$. La condition de minimum est $F'_-(z)\le0\le F'_+(z)$, soit $\Pp(L<z)\le\alpha\le\Pp(L\le z)$. Un quantile VaR est donc minimiseur. Pour une loi continue, $\Pp(L>z)=1-\alpha$ au quantile et $F(z)=\E[L\mid L>z]$. Avec des atomes, la formule inclut seulement la fraction nécessaire de la masse au seuil. Pour des pertes affines en $w$, $(L_s(w)-z)^+$ est convexe en $(w,z)$ ; l'objectif empirique devient un programme linéaire avec auxiliaires. C'est l'intérêt de Rockafellar--Uryasev pour l'allocation.
+Exemple de cinq pertes équiprobables en pourcentage : $(-2,0,1,3,8)$. À $\alpha=.7$, VaR = 3. La queue de masse .3 contient la perte 8 (masse .2) et seulement .1 de la perte 3. ES = $(.2\times8+.1\times3)/.3=6.333\%$. Calcul variationnel : $3+(8-3)/(5\times.3)=6.333\%$. Cette mesure évite de considérer la seule fréquence de dépassement. Sa faiblesse est le bruit statistique en queue et la dépendance aux scénarios choisis.
+\step{Coût de turnover : exemple d’une zone sans transaction}
+Dans un problème à deux actifs, supposons que la partie quadratique de l'objectif s'écrive $k(w-w_*)^2/2$, où $k>0$ est la courbure et $w_*$ le poids optimal sans coûts. Si le poids avant trade est $w^-$, le coût des deux jambes est $2c|w-w^-|$. Pour $w>w^-$, la dérivée donne $w=w_*-2c/k$ ; pour $w<w^-$, elle donne $w=w_*+2c/k$. Au point $w^-$, le sous-gradient contient zéro si $|w_*-w^-|\le2c/k$. On obtient, sans autres contraintes :
+\[w=w^-+\operatorname{sign}(w_*-w^-)\max(|w_*-w^-|-2c/k,0).\]
+Avec $w^-=.50,w_*=.60,k=.04,c=.001$, la zone morte vaut .05 et le poids ajusté .55. Les frais réduisent donc la taille du trade et peuvent l'annuler complètement. Cette forme n'est pas générale pour un portefeuille multiactif ; l'objectif convexe avec auxiliaires traite les dépendances entre poids. Ajouter l'impact de marché et les limites de participation si les montants sont significatifs.
+
+\subsection{Minimiser l'ES : exemple d'optimisation à deux actifs}
+On observe quatre scénarios équiprobables de pertes simples (en pourcentage). Soit $w\in[0,1]$ le poids de A et $1-w$ celui de B. À 75\%, l'ES empirique est la pire des quatre pertes. Nous voulons minimiser cette pire perte, non la variance.
+\begin{center}\begin{tabular}{lrrl}\toprule Scénario & A & B & Perte du portefeuille (\%)\\\midrule
+1&12&-2&$14w-2$\\
+2&-8&4&$4-12w$\\
+3&1&1&$1$\\
+4&-2&-1&$-1-w$\\\bottomrule\end{tabular}\end{center}
+La première droite croît et la deuxième décroît. Le minimum de leur maximum se trouve à leur intersection, $14w-2=4-12w$, donc $w=6/26=3/13$. Les deux autres pertes y sont inférieures à la perte commune $16/13\simeq1.23077\%$ ; ce point minimise donc aussi le maximum des quatre pertes.
+\[\boxed{w_A=23.08\%,\quad w_B=76.92\%,\quad \ES_{.75}=1.23077\%.}\]
+Le GMV calculé avec la covariance empirique centrée donne $w_A=22.16\%$ et une pire perte de 1.34116\%. Le minimum d'ES n'est pas nécessairement le minimum de variance. Sur quatre scénarios seulement, l'optimum reste un exemple pédagogique : il ne constitue pas une estimation robuste du risque de queue.
+\begin{center}\begin{tikzpicture}
+\begin{axis}[revision,width=.86\linewidth,height=5.1cm,xmin=0,xmax=1,ymin=-3,ymax=12,xlabel={$w_A$},ylabel={ES (\%)},legend pos=north west,domain=0:1,samples=101]
+\addplot[muted,dashed] {14*x-2};\addplot[gold,dashed] {4-12*x};\addplot[teal,very thick] {max(max(14*x-2,4-12*x),1)};\addlegendentry{$14w-2$}\addlegendentry{$4-12w$}\addlegendentry{ES 75\%}
+\addplot[navy,only marks,mark=*,mark size=2.2pt] coordinates{(.230769,1.230769)};
+\end{axis}\end{tikzpicture}\end{center}
+\Needspace{6\baselineskip}\section{Optimisation active : tracking error, neutralité et portefeuille de couverture}
+\step{Deux objectifs relatifs et leurs contraintes}
+Pour répliquer un benchmark avec des titres admissibles, minimiser le tracking error quadratique $\frac12(w-w_b)^\top\Sigma(w-w_b)$ sous budget unitaire, éligibilité et caps. L'objectif mesure l'écart de risque relatif, pas le risque absolu. Pour une gestion active, maximiser plutôt $\mu^\top a$ sous $a^\top\Sigma a\le s^2$ et $B^\top a=0$, avec $a=w-w_b$. La borne de TE $s$ limite la variabilité de la surperformance ; la neutralité élimine les expositions interdites. Si la direction de rendement actif est non nulle, la borne est saturée dans la version sans autres limites. En couverture minimum-variance, pour une position $Y$ et des instruments de couverture $X$, minimiser $\Var(Y-h^\top X)$ ; la dérivée impose $\Cov(X)h=\Cov(X,Y)$. Cette règle choisit des quantités de couverture, pas des poids de capital, et ne garantit pas une couverture des queues.
+
+L'investisseur peut vouloir battre un benchmark sans prendre un risque absolu trop important. Soit $w_b$ son vecteur de poids, $w$ les poids du portefeuille et $a=w-w_b$ les poids actifs. Si les deux portefeuilles sont totalement investis, la somme des poids actifs est zéro. Pour un vecteur aléatoire de rendements $R$, de moyenne $\mu$ et covariance $\Sigma$, le rendement actif vaut $a^\top R$. Le tracking error est son écart-type et non la différence de volatilités absolues des deux portefeuilles.
+
+\[
+\mathrm{TE}^2=\Var(a^\top R)=a^\top\Sigma a,\qquad \mathrm{IR}=\frac{a^\top\mu}{\sqrt{a^\top\Sigma a}}.
+\]
+Pour maximiser l'information ratio sans contraintes de bornes, il est possible de maximiser le rendement actif sous budget de tracking error $s^2$. Introduisons une matrice $B$ dont les colonnes représentent les expositions que l'on souhaite neutraliser : vecteur de uns pour le budget, vecteur de bêta pour le risque de marché, indicatrices de secteurs. Supposons $\Sigma$ positive définie et colonnes de $B$ indépendantes. Les contraintes sont $B^\top a=0$. On cherche d'abord la direction optimale, puis on la normalise.
+
+\[
+\begin{aligned}\mathcal L(a,\lambda,\eta)&=\mu^\top a-\tfrac{\lambda}{2}(a^\top\Sigma a-s^2)-\eta^\top B^\top a,\\ \mu-\lambda\Sigma a-B\eta&=0,\\ a&=\lambda^{-1}\Sigma^{-1}(\mu-B\eta),\\ 0&=B^\top\Sigma^{-1}\mu-B^\top\Sigma^{-1}B\eta.\end{aligned}
+\]
+\[
+\begin{aligned}\eta&=(B^\top\Sigma^{-1}B)^{-1}B^\top\Sigma^{-1}\mu,\\ z&=\Sigma^{-1}(\mu-B\eta),\\ a^*&=s\frac{z}{\sqrt{z^\top\Sigma z}}.\end{aligned}
+\]
+Le dernier résultat suppose que $z$ n'est pas nul. Si $z=0$, aucun rendement actif estimé n'est accessible sous les contraintes, et choisir un budget de risque positif n'a pas d'intérêt pour cet objectif. La preuve de l'optimalité peut aussi être obtenue par Cauchy--Schwarz sur les vecteurs transformés par la racine de covariance. L'objectif maximum est $s\sqrt{z^\top\Sigma z}$. Si les poids doivent rester positifs, il faut vérifier $w_b+a\ge0$ et résoudre un programme contraint si nécessaire.
+
+Exemple à deux actifs : $\mu=(.08,.04)$, volatilities .20 et .10, corrélation .30, benchmark équipondéré. Le poids actif $a=(x,-x)$ implique rendement actif $.04x$. La variance active est $x^2(.04+.01-2\times.006)=.038x^2$. Pour un tracking error de 3\%, $x=.03/\sqrt{.038}=.1539$. Les poids deviennent .6539 et .3461. Le rendement actif attendu est .00616, soit 61.6 bp par an ; l'information ratio ex ante vaut environ .205. Il s'agit d'une prédiction conditionnelle à des paramètres supposés connus, non d'une performance garantie.
+
+
+\subsection{Optimisation relative : minimiser le tracking error et neutraliser}
+Si le benchmark est directement réplicable, minimiser uniquement le TE donne trivialement $w=w_b$. Un problème utile apparaît si certains titres ne sont pas investissables, si le nombre de lignes est limité ou si une vue active doit être mise en œuvre. On peut alors fixer un rendement actif cible $m$ et résoudre :
+\[\min_w\ \tfrac12(w-w_b)^\top\Sigma(w-w_b),\quad \mathbf1^\top w=1,\quad \mu^\top(w-w_b)\ge m.\]
+Les contraintes d'éligibilité et caps peuvent être ajoutées linéairement. Le nombre maximal de lignes, en revanche, est une contrainte combinatoire. Pour la solution analytique active du chapitre, $B$ représente les neutralités et la direction $d=\Sigma^{-1}(\mu-B\eta)$ est orthogonale à $B$ au sens $B^\top d=0$. Si $d\ne0$, normaliser $a=s d/\sqrt{d^\top\Sigma d}$ pour atteindre le budget TE $s$. Si $d=0$, les rendements espérés ne contiennent aucune direction active admissible ; ne pas diviser par zéro. Une neutralité beta s'exprime avec les poids actifs ou totaux selon le mandat ; un benchmark de beta un et un portefeuille beta un ont neutralité active, pas neutralité absolue.
+\Needspace{6\baselineskip}\section{Allocation dynamique : CPPI, budget de risque et risque de gap}
+\step{Objectifs de contrôle, pas optimisation statique}
+Volatility targeting vise une volatilité prévisionnelle cible $s$. Une caractérisation locale est de minimiser $(w\hat\sigma-s)^2$ sous $0\le w\le L$ ; si $\hat\sigma>0$, la solution est la projection de $s/\hat\sigma$ sur cet intervalle. CPPI vise un plancher de richesse via une exposition égale à un multiple du cushion, plafonnée selon le mandat ; il ne maximise pas explicitement une utilité. Avec cushion positif $C$ et multiplicateur $m$, la règle $E=mC$ limite la perte du portefeuille risqué à $C$ pour une baisse de $1/m$ en l'absence de frais et de financement, mais un gap plus grand traverse le plancher. Ces objectifs s'appliquent à chaque date de décision et nécessitent une chronologie stricte. Les frais, le retard d'exécution et le levier rendent l'objectif de contrôle imparfait.
+
+La CPPI (Constant Proportion Portfolio Insurance) est une stratégie d'assurance de portefeuille qui ajuste l'exposition risquée à la distance entre la richesse et un plancher. Elle diffère d'une allocation statique ERC : la contrainte économique centrale est la préservation d'un capital à une date donnée, et non l'équilibre des contributions de volatilité. Soit $G$ le capital garanti visé à $T$, $P(t,T)$ le prix à $t$ d'un zéro-coupon sans risque versant un à $T$, $F_t=GP(t,T)$ le plancher actualisé, $V_t$ la richesse, et $m>0$ le multiplicateur.
+
+\[
+C_t=V_t-F_t,\qquad E_t=m(C_t)^+,\qquad B_t=V_t-E_t.
+\]
+Avec $E_t$ le notionnel risqué et $B_t$ le montant sans risque, supposons un taux sans risque constant $r$ et un actif risqué de rendement instantané $\mu\dd t+\sigma\dd W_t$, rebalancement continu sans coût. Tant que le cushion $C_t$ est positif, $\dd F_t=rF_t\dd t$ et la stratégie autofinancée suit la dynamique suivante.
+
+\[
+\begin{aligned}\dd V_t&=E_t(\mu\dd t+\sigma\dd W_t)+(V_t-E_t)r\dd t,\\ \dd C_t&=\dd V_t-\dd F_t\\&=[r+m(\mu-r)]C_t\dd t+m\sigma C_t\dd W_t,\\ C_t&=C_0\exp\left((r+m(\mu-r)-\tfrac12m^2\sigma^2)t+m\sigma W_t\right).\end{aligned}
+\]
+Si $C_0>0$, l'exponentielle reste positive presque sûrement dans ce modèle de diffusion. La protection théorique n'est donc pas une garantie universelle. Dans un rebalancement discret, entre deux dates, l'exposition est fixée ; un gap de prix peut détruire le cushion. À taux zéro et pour un rendement risqué simple $R$, le nouveau cushion est $C'=C(1+mR)$. Un rendement inférieur à $-1/m$ fait franchir le plancher. Des coûts et une illiquidité aggravent le risque.
+
+Exemple : richesse 100, plancher 90, multiplicateur 4. Le notionnel risqué est 40 et le cash 60. Une baisse immédiate de 30\% de l'actif risqué fait perdre 12, la richesse tombe à 88. La stratégie ne peut rebalancer rétroactivement pour éviter cette perte. Une protection contractuelle par option et une assurance dynamique ne sont donc pas équivalentes. Les principaux paramètres à tester sont multiplicateur, fréquence de rebalancement, levier maximal, cash rémunéré, dynamique de taux et coûts.
+
+
+\subsection{Allocation dynamique : volatility targeting, CPPI et contraintes}
+L'objectif de CPPI est le contrôle d'un plancher de richesse ; celui du volatility targeting est la stabilisation du risque anticipé. Les deux sont des règles de contrôle, pas nécessairement les solutions d'un problème global d'utilité. Notons $s$ la cible de vol annuelle, $\hat\sigma_{t+1}>0$ la prévision annuelle disponible à $t$ (EWMA ou GARCH), $L$ le levier maximal. Si le financement est déterministe, la volatilité du portefeuille risqué scalé est $|w_t|\hat\sigma_{t+1}$. On obtient :
+\[w_t=\min\left(L,\frac{s}{\hat\sigma_{t+1}}\right),\qquad w_{\rm cash}=1-w_t.\]
+Pour cible 10\%, prévision de 20\% et plafond 150\%, investir 50\% sur le risque. Si la prévision descend à 5\%, le poids non contraint serait 200\%, mais le plafond impose 150\% ; la vol prévisionnelle est alors 7.5\%, sous la cible. Dans CPPI, la protection dépend du cushion et du multiplicateur ; pour $m=4$, un gap de -25\% épuise exactement le cushion dans le cas à taux zéro. Une règle de levier plafonné réduit certains risques mais ne protège pas de tous les gaps. L'utilisation de prévisions datées après exécution est du look-ahead. Intégrer frais, cash, dérive des poids, contraintes de marché et modalités de rebalancement.
+
+\subsection{Synthèse opérationnelle : quel objectif pour quelle méthode ?}
+Cette grille ne classe pas les méthodes par performance. Elle distingue les objectifs d’optimisation, les données requises et les risques propres à chaque méthode. Les méthodes de clustering ne sont pas en elles-mêmes des règles de pondération ; les modèles de covariance et Black--Litterman fournissent des entrées au problème d’allocation.
+\begin{center}\footnotesize\begin{tabularx}{\linewidth}{@{}p{2.6cm}YYYY@{}}\toprule
+Méthode & Objectif & Entrées & Avantage & Limite\\\midrule
+EW / Cap-weight & Règle mécanique & Univers / capitalisations & Transparence & Concentration, dérive\\
+Inverse Vol & Égaliser $w_i\sigma_i$ & Vols individuelles & Simple, adaptatif & Ignore les corrélations\\
+GMV & Min. variance & Covariance & Pas de moyenne & Concentration, instabilité\\
+Mean-Variance & Max. utilité ou cible & Moyennes, covariance & Compromis explicite & Moyennes bruitées\\
+Tangency & Max. Sharpe & Moyennes, covariance, $r_f$ & Meilleure pente théorique & Levier et normalisation\\
+Max. Diversification & Max. $DR$ & Covariance, vols & Risque commun & Erreur de covariance\\
+ERC / RB & Parts de risque cibles & Covariance, budgets & Risque réparti & Caps incompatibles\\
+HRP & Bisection inverse variance & Arbre, covariance & Pas d’inverse globale & Arbre instable\\
+\bottomrule\end{tabularx}\end{center}
+\begin{center}\footnotesize\begin{tabularx}{\linewidth}{@{}p{2.6cm}YYYY@{}}\toprule
+Méthode & Objectif & Entrées & Avantage & Limite\\\midrule
+HERC / Cluster ERC & Budgets hiérarchiques & Clusters, risque & Risque par groupe & Dépend de la coupe\\
+AP & Max. similarités cohérentes & Similarités, préférences & Exemplaires réels & Non-convergence\\
+Black--Litterman & Prior et vues & Prior, vues, confiance & Moyenne stabilisée & Vues subjectives\\
+Robust & Pire rendement pénalisé & Ensemble d’incertitude & Sensibilité réduite & Conservatisme\\
+CVaR / ES & Min. risque de queue & Scénarios & Pertes extrêmes & Queue peu observée\\
+TE / IR & Risque actif, alpha & Benchmark, covariance & Mandat relatif & Benchmark dépendant\\
+CPPI / Vol Target & Plancher / cible vol & NAV, plancher, prévision & Réactif & Gap, coûts, retard\\
+\bottomrule\end{tabularx}\end{center}
+\key{En production, valider séparément l'estimation des entrées, la solution mathématique (KKT, résidus ou contraintes), la transformation en ordres exécutables et les résultats de portefeuille. Un algorithme peut être correct et néanmoins produire une allocation économiquement inadaptée.}
+\Needspace{6\baselineskip}\section{Questions d’entretien et exercices corrigés}
+\qa{1. Pourquoi la covariance est-elle semi-définie positive ?}{$w^\top\Sigma w=\Var(w^\top R)\ge0$ pour tout $w$. Une valeur propre négative impliquerait une variance négative.}
+\qa{2. Pourquoi Markowitz peut-il être instable ?}{Petites valeurs propres de covariance amplifiées par l'inversion et moyennes bruitées. Contraintes, shrinkage, facteurs et OOS réduisent le risque d'estimation.}
+\qa{3. Démontrer le poids GMV en deux lignes.}{Stationnarité $\Sigma w=\lambda\mathbf1$, puis budget $\lambda=(\mathbf1^\top\Sigma^{-1}\mathbf1)^{-1}$.}
+\qa{4. GMV utilise-t-il la moyenne ?}{Non, mais peut concentrer sur actifs faiblement volatils. La moyenne-variance ajoute $\mu$.}
+\qa{5. Pourquoi solve plutôt qu'inverse ?}{Résoudre directement le système évite calcul et stockage inutiles de l'inverse ; ne guérit pas la singularité.}
+\qa{6. Quand IV=ERC ?}{Covariance diagonale, corrélation constante avec budgets égaux, ou deux actifs avec risque non nul. Pas en général.}
+\qa{7. Démontrer Euler pour la volatilité.}{$f(aw)=af(w)$ ; dériver en $a=1$ donne $\sum_iw_i\partial_i f=f$.}
+\qa{8. Quel est le trick ERC ?}{Minimiser $\tfrac12x^\top\Sigma x-\sum b_i\log x_i$ sur $x>0$ ; FOC $x_i(\Sigma x)_i=b_i$, puis normaliser.}
+\qa{9. Que signifie une RC négative ?}{L'actif contribue localement à réduire le risque total, souvent hedge. Impossible dans ERC avec budgets positifs exacts.}
+\qa{10. Peut-on imposer des caps après ERC ?}{Oui comme heuristique, mais les budgets exacts changent. Réoptimiser sous contraintes et mesurer résidus.}
+\qa{11. Différence HRP/GMV ?}{HRP construit hiérarchie et alloue récursivement sans inverse globale ; GMV minimise la variance globale sous hypothèses.}
+\qa{12. HRP est-il un ERC ?}{Non, sa bisection utilise les variances de clusters et non les contributions individuelles égales.}
+\qa{13. Comment passer de corrélation à similarité AP ?}{$d=\sqrt{(1-\rho)/2}$ puis $s=-d^2$ hors diagonale ; préférences distinctes sur diagonale.}
+\qa{14. Comment favoriser un centre AP ?}{Augmenter sa préférence ; pour l'imposer, utiliser contrainte explicite ou algorithme contraint.}
+\qa{15. Pourquoi damping ?}{Réduire oscillations des messages ; ralentit convergence et ne garantit pas optimum.}
+\qa{16. Qu'est-ce qu'un facteur latent ?}{Une direction non directement observable, estimable par PCA ou modèle d'état. Son signe et son interprétation économique ne sont pas uniques.}
+\qa{17. CML vs SML ?}{CML utilise volatilité pour portefeuilles efficients ; SML utilise bêta pour actifs/portefeuilles selon CAPM.}
+\qa{18. Pourquoi diversification ne garantit pas protection en crise ?}{Corrélations, liquidité et expositions peuvent changer ; la covariance historique est un estimateur conditionnel imparfait.}
+\qa{19. Pourquoi Black-Litterman ?}{Combiner prior d'équilibre et vues incertaines en pondérant leur précision. Ne supprime pas le risque de modèle.}
+\qa{20. Comment neutraliser le bêta ?}{Imposer $\beta^\top w=0$ ou prendre hedge $-\beta_p$ en unités de notionnel marché appropriées. Contrôler beta dynamique.}
+\qa{21. Exercice : actifs 10\%, 30\%, covariance nulle.}{IV/ERC $(.75,.25)$ ; GMV $(.9,.1)$ car inverse variance $100:11.111$.}
+\qa{22. Exercice : vol portefeuille 10\%, RC 0.02,0.03,0.05.}{Parts relatives 20,30,50\%. Somme 0.10. Ce n'est pas ERC à trois budgets égaux.}
+\qa{23. Exercice : $T=60$, $n=100$.}{Rang maximal 59. Au moins 41 directions nulles : inverse impossible. Shrinkage SPD ou facteur structuré.}
+\qa{24. Exercice : deux clusters variances .01,.09.}{Allocation HRP .9,.1. Le calcul néglige covariance inter-clusters.}
+\qa{25. Exercice : actifs +10\%, -10\% sur deux périodes.}{Richesse $1.1\times.9=.99$, soit -1\%, malgré moyenne arithmétique nulle.}
+\qa{26. Exercice : tracking error 4\%, rendement actif 2\% par an.}{IR=.5. Vérifier horizon et même benchmark.}
+\qa{27. Pourquoi tester des contraintes de liquidité ?}{Un poids théorique peut être impossible à exécuter au prix mid. Intégrer ADV, impact et capacité avant d'évaluer stratégie.}
+\qa{28. Comment vérifier une allocation AP+ERC ?}{Contrôler PSD, convergence AP, éligibilité et stabilité des clusters, budgets de risque à chaque niveau, somme des poids, dates, turnover et OOS.}
+
+\subsection{Questions complémentaires de raisonnement}
+\qa{1. Pourquoi la covariance empirique devient-elle singulière ?}{Le centrage réduit le rang à au plus $T-1$ ; si $n\ge T$, une inverse n'existe pas.}
+\qa{2. Le shrinkage améliore-t-il nécessairement le rendement ?}{Non. Il stabilise l'estimation de covariance au prix d'un biais ; la performance hors échantillon dépend du problème.}
+\qa{3. Pourquoi inverse vol est ERC à deux actifs ?}{Les contributions croisées à la variance s'annulent dans l'égalité, d'où $w_1\sigma_1=w_2\sigma_2$.}
+\qa{4. Pourquoi HRP n'est pas ERC global ?}{Il alloue récursivement des branches selon leur variance interne, sans imposer l'égalité des contributions individuelles globales.}
+\qa{5. Peut-on imposer un centre AP par préférence élevée ?}{Elle favorise la sélection mais ne constitue pas une garantie ; imposer une contrainte explicite si nécessaire.}
+\qa{6. Qu'est-ce que le portfolio tangent ?}{Sous hypothèses non contraintes et normalisation admissible, direction $\Sigma^{-1}(\mu-r_f\mathbf1)$ de Sharpe maximal.}
+\qa{7. Pourquoi ne pas clipper Markowitz puis renormaliser ?}{Cette opération ne résout pas nécessairement les conditions KKT du problème long-only.}
+\qa{8. Que signifie une vue Black-Litterman incertaine ?}{Une variance de bruit élevée donne une précision faible et déplace peu le prior.}
+\qa{9. Le score neutralisé garantit-il les poids neutres ?}{Non, les sélections et contraintes peuvent réintroduire des expositions ; tester $X^\top w$.}
+\qa{10. Différence entre allocation et sélection ?}{Allocation décide du poids sectoriel ; sélection du rendement des titres au sein du secteur.}
+
+\subsection{Questions d’entretien supplémentaires : formulation et validation}
+\qa{Quelle différence entre ERC et GMV ?}{ERC impose des budgets relatifs ; GMV minimise la variance. Pour covariance SPD, ERC positif résout un problème quadratique-logarithmique ; GMV un programme quadratique budgété.}
+\qa{Pourquoi ne pas inverser directement la covariance ?}{Une résolution par factorisation évite un calcul inutile de toutes les colonnes de l'inverse. Si la matrice est mal conditionnée, il faut aussi régulariser les entrées.}
+\qa{Comment garantir un centre AP ?}{Imposer $z_{kk}=1$ dans un problème d'affectation cohérent ; une préférence élevée n'est pas une garantie algorithmique.}
+\qa{Pourquoi le HRP n’a-t-il pas un objectif global de minimum variance ?}{La bisection utilise les risques internes des branches et omet leur covariance croisée. Son optimum local n'est pas l'optimum de Markowitz général.}
+\qa{Comment vérifier une migration d’allocateur ?}{Geler les entrées et les conventions, comparer covariance, clusters, poids avant/après contraintes, contributions, résidus d'optimalité, coût de turnover, puis NAV et P\&L de bout en bout.}
+\qa{Pourquoi le CVaR peut être optimisé par LP ?}{La partie positive de la perte affine est représentée par un auxiliaire et deux contraintes linéaires. L'objectif est linéaire en seuil et auxiliaires.}
+\qa{Dans un modèle time-series, quelles sont les inconnues ?}{Les expositions et l'intercept sont estimés par régression de chaque actif sur des facteurs observés dans le temps.}\qa{Dans un modèle cross-sectional fondamental, quelles sont les inconnues ?}{Les rendements factoriels de la période ; les expositions sont déterminées avant la période. WLS utilise les rendements des différents titres à la même date.}\qa{Quel est l'objectif d'une PCA et pourquoi imposer une norme unitaire ?}{Maximiser la variance expliquée, ou minimiser l'erreur de reconstruction. Sans contrainte de norme, la variance peut être augmentée arbitrairement par changement d'échelle.}\qa{Pourquoi l'objectif ERC direct contient-il des écarts au carré ?}{La somme simple des écarts est toujours nulle. Les carrés mesurent l'erreur de répartition ; zéro équivaut à respecter chaque budget.}\qa{Pourquoi la reformulation ERC utilise-t-elle des logarithmes ?}{Le logarithme pondéré a pour dérivée $b_i/x_i$ ; la stationnarité donne exactement $x_i(\Sigma x)_i=b_i$. La normalisation en poids conserve ces parts de risque.}
+\Needspace{6\baselineskip}\section{Glossaire et références}
+\begin{tabularx}{\linewidth}{lY}\toprule
+$w,\mu,\Sigma$ & Portfolio weights, expected returns, covariance / poids, espérance, covariance\\
+GMV, MV & Global minimum variance, mean variance\\
+ERC, RC, MRC & Equal risk contribution, total and marginal risk contributions\\
+HRP, HERC & Hierarchical risk parity, hierarchical equal risk contribution\\
+AP, PSD, SPD & Affinity propagation, positive semidefinite, positive definite\\
+CAPM, APT & Capital asset pricing model, arbitrage pricing theory\\
+TE, IR, SR & Tracking error, information ratio, Sharpe ratio\\
+MAD, PCA & Median absolute deviation, principal component analysis\\\bottomrule
+\end{tabularx}
+Markowitz (1952), Portfolio Selection; Ledoit and Wolf (2004), A well-conditioned estimator for large-dimensional covariance matrices; Spinu (2013), An algorithm for computing risk parity weights; López de Prado (2016), Building diversified portfolios that outperform out of sample; Frey and Dueck (2007), Clustering by passing messages between data points; Black and Litterman (1992), Global portfolio optimization; Roncalli, \emph{Introduction to Risk Parity and Budgeting}.
+
+
+\subsection{Références complémentaires et conventions}
+Pour approfondir : Choueifaty et Coignard (2008), Toward Maximum Diversification ; Rockafellar et Uryasev (2000), Optimization of Conditional Value-at-Risk ; Raffinot (2018), The Hierarchical Equal Risk Contribution Portfolio. Les formules ci-dessus supposent des rendements et risques exprimés dans des unités cohérentes. Les nouveaux exemples sont synthétiques et ne représentent pas des données de marché.
+\end{document}
