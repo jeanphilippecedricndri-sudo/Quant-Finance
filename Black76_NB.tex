@@ -1,0 +1,158 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,fancyhdr}
+\usepackage[margin=21mm,top=23mm,bottom=23mm,headheight=15pt]{geometry}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[C]{\sffamily\bfseries Modèle de Black (1976) \quad\textbar\quad Du forward au prix des options}
+\fancyfoot[L]{\sffamily\small Modèle de Black \quad / \quad Démonstrations}
+\fancyfoot[R]{\sffamily\bfseries\thepage\quad / \quad 4}
+\setlength{\parindent}{0pt}\setlength{\parskip}{4pt}
+\newcommand{\titre}[1]{{\sffamily\bfseries\fontsize{23}{26}\selectfont #1\par}\medskip}
+\newcommand{\etape}[1]{\par\medskip{\sffamily\large\bfseries#1\par}}
+\newcommand{\res}[1]{\par\smallskip\begingroup\setlength{\fboxsep}{9pt}\fbox{\parbox{\dimexpr\linewidth-18pt-2\fboxrule}{\centering$\displaystyle #1$}}\par\endgroup\smallskip}
+\newcommand{\Q}{\mathbb Q}
+\newcommand{\E}{\mathbb E_t^{\Q}}
+\newcommand{\dd}{\,\mathrm d}
+\newcommand{\note}[2]{\par\vfill{\hrule}\smallskip{\small\textsf{\textbf{#1}}\enspace #2\par}}
+\begin{document}
+\titre{Le forward sous la mesure risque-neutre}
+On fixe une échéance $T$ et on écrit $F_t=F(t,T)$, $\tau=T-t$ et
+$\E[X]=\mathbb E^{\Q}[X\mid\mathcal F_t]$. Le taux sans risque $r$, le rendement continu des dividendes $q$ et la volatilité $\sigma>0$ sont constants.
+\etape{1 \quad Du spot au forward}
+Sous la mesure risque-neutre $\Q$, le rendement total espéré de l'action, dividendes compris, vaut $r$. Le portage donne le prix de livraison à terme.
+\[
+ \mathrm dS_t=(r-q)S_t\dd t+\sigma S_t\dd W_t^{\Q},
+ \qquad F_t=S_te^{(r-q)(T-t)}.
+\]
+À échéance fixée, le facteur de portage varie avec le temps. La règle du produit donne
+\[
+\begin{aligned}
+ \mathrm dF_t&=e^{(r-q)(T-t)}\dd S_t-(r-q)F_t\dd t\\
+ &= (r-q)F_t\dd t+\sigma F_t\dd W_t^{\Q}-(r-q)F_t\dd t.
+\end{aligned}
+\]
+\res{\mathrm dF_t=\sigma F_t\dd W_t^{\Q}}
+\etape{2 \quad De la dynamique à l'espérance conditionnelle}
+Pour toute date $u$ comprise entre $t$ et $T$, intégrons cette dynamique.
+\[
+ F_u=F_t+\int_t^u\sigma F_s\dd W_s^{\Q}.
+\]
+Le prix $F_t$ est connu à la date $t$. L'intégrale d'Itô a une espérance conditionnelle nulle car son intégrande est adapté et de carré intégrable. On obtient donc
+\[
+ \E[F_u]=F_t+\underbrace{\E\!\left[\int_t^u\sigma F_s\dd W_s^{\Q}\right]}_{0}=F_t.
+\]
+À l'échéance, $F_T=S_T$. La propriété de martingale donne en particulier
+\res{F_t=\E[F_T]=\E[S_T].}
+\etape{3 \quad Vérification par le prix du contrat}
+Un forward de prix de livraison $K$ verse $S_T-K$. À la signature, on choisit $K=F_t$ pour que la valeur du contrat soit nulle. On retrouve ainsi le même résultat.
+\[
+ 0=e^{-r\tau}\E[S_T-F_t]=e^{-r\tau}\big(\E[S_T]-F_t\big).
+\]
+\note{Si les taux sont aléatoires.}{Le facteur d'actualisation reste dans l'espérance. En prenant le zéro-coupon d'échéance $T$ comme numéraire, on obtient $F_t=\mathbb E^{\Q^T}[S_T\mid\mathcal F_t]$.}
+\newpage
+\titre{La PDE de Black par actualisation}
+Peut-on remplacer immédiatement $\mathrm dF_t$ par $\sigma F_t\dd W_t^\Q$ dans la formule d'Itô ? \textbf{Oui, dès que l'on travaille sous $\Q$.} La propriété de martingale du prix actualisé suffit alors pour obtenir l'équation aux dérivées partielles (PDE).
+\etape{1 \quad Appliquer le lemme d'Itô}
+Soit $V(t,F)$ le prix d'une option sans flux avant $T$, de payoff $h(F_T)$. Pour $t<T$, on suppose $V$ de classe $C^{1,2}$. Les symboles $V_t$, $V_F$ et $V_{FF}$ désignent les dérivées partielles évaluées en $(t,F_t)$.
+\[
+ \mathrm dV=V_t\dd t+V_F\dd F_t+\tfrac12 V_{FF}(\mathrm dF_t)^2.
+\]
+La variation quadratique du brownien donne $(\mathrm dW_t^\Q)^2=\mathrm dt$. Il faut donc effectuer \textbf{deux substitutions} dans la même équation.
+\[
+ \mathrm dF_t=\sigma F_t\dd W_t^\Q,\qquad
+ (\mathrm dF_t)^2=\sigma^2 F_t^2\dd t.
+\]
+\res{\mathrm dV=\left(V_t+\tfrac12\sigma^2 F_t^2V_{FF}\right)\dd t
+       +\sigma F_t V_F\dd W_t^\Q}
+Même si le forward a un drift nul, la convexité de l'option produit un terme en $\mathrm dt$. C'est la contribution du gamma $\Gamma_F=V_{FF}$.
+\etape{2 \quad Actualiser le prix de l'option}
+Sous $\Q$, le prix actualisé $M_t=e^{-rt}V(t,F_t)$ est une martingale. Le facteur $e^{-rt}$ étant déterministe, la règle du produit s'écrit
+\[
+\begin{aligned}
+ \mathrm dM_t&=e^{-rt}(\mathrm dV-rV\dd t)\\
+ &=e^{-rt}\underbrace{\left(V_t+\tfrac12\sigma^2 F_t^2V_{FF}-rV\right)}_{\text{coefficient de }\mathrm dt}
+ \dd t+e^{-rt}\sigma F_t V_F\dd W_t^\Q.
+\end{aligned}
+\]
+\etape{3 \quad Annuler le drift du prix actualisé}
+Le coefficient de $\mathrm dt$ doit être nul. Comme $e^{-rt}>0$, on obtient la PDE de Black avec sa condition terminale.
+\res{\partial_t V+\tfrac12\sigma^2 F^2\partial_{FF}V-rV=0,\qquad V(T,F)=h(F).}
+Pour un call, $h(F)=(F-K)^+$. Pour un put, $h(F)=(K-F)^+$, avec $x^+=\max(x,0)$.
+\note{Point de vigilance.}{Le drift de $V$ sous $\Q$ vaut $rV$. C'est celui de $e^{-rt}V$ qui s'annule. Le terme $-rV$ de la PDE vient donc de l'actualisation.}
+\newpage
+\titre{La PDE de Black par couverture en delta}
+Sous la mesure historique $\mathbb P$, on peut laisser le rendement espéré $\mu_F$ inconnu. La réplication montre pourquoi il n'intervient pas dans le prix de l'option.
+\etape{1 \quad Conserver le drift historique}
+Supposons un marché sans friction, avec couverture continue. À taux déterministes, le futures et le forward de même échéance ont le même prix coté $F_t$. On utilise le futures pour couvrir l'option.
+\[
+ \mathrm dF_t=\mu_FF_t\dd t+\sigma F_t\dd W_t^{\mathbb P}.
+\]
+Puisque $(\mathrm dt)^2=\mathrm dt\,\mathrm dW_t^{\mathbb P}=0$, la variation quadratique reste $\sigma^2F_t^2\dd t$. Le lemme d'Itô donne
+\[
+ \mathrm dV=\left(V_t+\mu_F F_tV_F+\tfrac12\sigma^2 F_t^2V_{FF}\right)\dd t
+ +\sigma F_t V_F\dd W_t^{\mathbb P}.
+\]
+\etape{2 \quad Couvrir le risque brownien}
+On détient une option et on vend $\delta$ futures de multiplicateur unitaire. Le gain instantané de la position, avant financement, est
+\[
+\begin{aligned}
+ \mathrm dG&=\mathrm dV-\delta\dd F_t\\
+ &=\left[V_t+\tfrac12\sigma^2 F_t^2V_{FF}
+       +\mu_F F_t(V_F-\delta)\right]\dd t\\
+ &\quad+\sigma F_t(V_F-\delta)\dd W_t^{\mathbb P}.
+\end{aligned}
+\]
+Le drift historique et le choc brownien sont tous deux multipliés par $V_F-\delta$. Un seul choix de couverture élimine les deux termes.
+\res{\delta=\Delta_F=V_F\quad\Longrightarrow\quad
+ \mathrm dG=\left(V_t+\tfrac12\sigma^2F_t^2V_{FF}\right)\dd t.}
+\etape{3 \quad Financer la position}
+L'option coûte $V$. Entrer dans le futures ne coûte rien dans ce cadre idéal où l'on néglige les contraintes de marge. Si l'on emprunte $V$ au taux $r$, le gain net de la position couverte est localement certain. L'absence d'arbitrage impose
+\[
+ 0=\mathrm dG-rV\dd t
+   =\left(V_t+\tfrac12\sigma^2 F_t^2V_{FF}-rV\right)\dd t.
+\]
+\res{\Theta+\tfrac12\sigma^2 F^2\Gamma_F=rV,\qquad
+ \Theta=\partial_tV,\quad\Gamma_F=\partial_{FF}V.}
+\note{Les deux raisonnements.}{Sous $\mathbb P$, la couverture élimine le drift inconnu. Sous $\Q$, la martingale actualisée donne directement la même équation. Dans les deux cas, le theta est calculé à forward fixé.}
+\newpage
+\titre{Les formules du call et du put}
+\etape{1 \quad Représentation de Feynman--Kac}
+La martingale de la page 2 vérifie $M_t=\E[M_T]$. En remplaçant $V(T,F_T)$ par le payoff, on obtient la représentation probabiliste de la solution de la PDE.
+\[
+ V(t,F_t)=e^{-r\tau}\E[h(F_T)].
+\]
+Appliquons Itô à $\ln F_t$. La dérivée seconde du logarithme introduit la correction $-\sigma^2/2$. En intégrant entre $t$ et $T$, avec $a=\sigma\sqrt{\tau}$, on trouve
+\[
+ \mathrm d\ln F_t=-\tfrac12\sigma^2\dd t+\sigma\dd W_t^\Q
+ \quad\Longrightarrow\quad F_T=F_t e^{-a^2/2+aZ},
+ \quad Z\sim\mathcal N(0,1).
+\]
+Ici $Z=(W_T^\Q-W_t^\Q)/\sqrt{\tau}$ est indépendant de $\mathcal F_t$. Cette solution donne aussi $\mathbb E^\Q[F_s^2]=F_0^2 e^{\sigma^2s}$, ce qui justifie l'intégrabilité utilisée page 1.
+\etape{2 \quad Séparer les deux termes du call}
+Notons $\phi$ la densité normale standard et $\Phi$ sa fonction de répartition. Pour $K>0$ et $\tau>0$, l'événement $A=\{F_T>K\}$ équivaut à $\{Z>-d_2\}$, avec
+\[
+ d_2=\frac{\ln(F_t/K)-a^2/2}{a},\qquad
+ d_1=d_2+a=\frac{\ln(F_t/K)+a^2/2}{a}.
+\]
+Comme $(F_T-K)^+=F_T\mathbf 1_A-K\mathbf 1_A$, on a
+\[
+ e^{r\tau} C=\E[F_T\mathbf 1_A]-K\underbrace{\Q(A\mid\mathcal F_t)}_{\Phi(d_2)}.
+\]
+\etape{3 \quad Retrouver la borne $-d_1$}
+Compléter le carré donne $-z^2/2+az-a^2/2=-(z-a)^2/2$. Ainsi
+\[
+\begin{aligned}
+ \E[F_T\mathbf 1_A]
+ &=F_t\int_{-d_2}^\infty e^{az-a^2/2}\phi(z)\dd z
+ =F_t\int_{-d_2}^\infty\phi(z-a)\dd z\\
+ &=F_t\int_{-d_1}^\infty\phi(u)\dd u=F_t\Phi(d_1),
+ \qquad u=z-a.
+\end{aligned}
+\]
+La parité $C-P=e^{-r\tau}(F_t-K)$ découle de $(x-K)^+-(K-x)^+=x-K$. En utilisant $\Phi(-x)=1-\Phi(x)$, on obtient les deux prix.
+\res{\begin{aligned}
+ C&=e^{-r\tau}\big[F_t\Phi(d_1)-K\Phi(d_2)\big],\\
+ P&=e^{-r\tau}\big[K\Phi(-d_2)-F_t\Phi(-d_1)\big].
+\end{aligned}}
+\note{Contrôle numérique.}{Pour $F_t=K=100$, $\sigma=20\,\%$, $r=3\,\%$ et $\tau=1$ an, $d_1=0{,}1$ et $d_2=-0{,}1$. La parité donne $C=P\simeq 7{,}73$ et la probabilité d'exercice du call vaut $46{,}02\,\%$.}
+\end{document}
